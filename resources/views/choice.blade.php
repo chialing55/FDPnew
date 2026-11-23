@@ -38,6 +38,10 @@
             background-color: #e5efd2dc;
         }
 
+        .choice-card--box5 {
+            background-color: #e3eef2;
+        }
+
         .choice-card .boxtext {
             padding: 5px;
             color: black;
@@ -202,6 +206,18 @@
                         'style' => 'box4',
                         'label' => '南仁山 小苗',
                     ],
+                    'hapen.tree' => [
+                        'img' => asset('/images/research/DSC03075-1.JPG'),
+                        'image_position' => 'center',
+                        'style' => 'box5',
+                        'label' => '福山哈盆溪 每木',
+                    ],
+                    'nanjenshan.mortality' => [
+                        'img' => '',
+                        'blank_image' => true,
+                        'style' => 'box4',
+                        'label' => '南仁山 樹木健康',
+                    ],
                 ];
 
                 $workDisplayOrder = [
@@ -211,8 +227,10 @@
                     'fushan.seedling-experiment',
                     'fushan.mortality',
                     'fushan.geo-tree-survey',
+                    'hapen.tree',
                     'shoushan.tree',
                     'nanjenshan.seedling',
+                    'nanjenshan.mortality',
                 ];
 
                 $sortedWorkItems = collect($workItems)

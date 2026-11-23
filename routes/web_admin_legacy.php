@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 // Controllers
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\ChoiceController;
+use App\Http\Controllers\ResearchWorkspaceController;
 
 use App\Http\Controllers\Fushan\SeedlingController;
 use App\Http\Controllers\Fushan\SeedlingExperimentController;
@@ -115,6 +116,26 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
 
     Route::post('/profile', [ProfileController::class, 'update'])
         ->name('profile.update');
+
+    Route::prefix('hapen/tree')->middleware('scope:hapen,tree')->name('hapen.tree.')->group(function () {
+        Route::redirect('/', '/admin/hapen/tree/documents')->name('index');
+        Route::get('/documents', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'documents')->name('documents');
+        Route::get('/upload', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'upload')->middleware('admin')->name('upload');
+        Route::get('/entry', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->name('entry');
+        Route::get('/process', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'process')->middleware('admin')->name('process');
+        Route::get('/viewer', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'viewer')->name('viewer');
+        Route::get('/download', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'download')->middleware('admin')->name('download');
+    });
+
+    Route::prefix('nanjenshan/mortality')->middleware('scope:nanjenshan,mortality')->name('nanjenshan.mortality.')->group(function () {
+        Route::redirect('/', '/admin/nanjenshan/mortality/documents')->name('index');
+        Route::get('/documents', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'documents')->name('documents');
+        Route::get('/upload', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'upload')->middleware('admin')->name('upload');
+        Route::get('/entry', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'entry')->name('entry');
+        Route::get('/process', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'process')->middleware('admin')->name('process');
+        Route::get('/viewer', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'viewer')->name('viewer');
+        Route::get('/download', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'download')->middleware('admin')->name('download');
+    });
 
     /*
     |--------------------------------------------------------------------------

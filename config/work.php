@@ -65,6 +65,20 @@ return [
         'module' => 'seedling',
     ],
     [
+        'key' => 'hapen.tree',
+        'title' => '福山哈盆溪｜每木',
+        'route' => 'admin.hapen.tree.documents',
+        'site' => 'hapen',
+        'module' => 'tree',
+    ],
+    [
+        'key' => 'nanjenshan.mortality',
+        'title' => '南仁山｜樹木健康',
+        'route' => 'admin.nanjenshan.mortality.documents',
+        'site' => 'nanjenshan',
+        'module' => 'mortality',
+    ],
+    [
         'key' => 'shoushan.all',
         'title' => '壽山｜全部',
         'route' => '',
