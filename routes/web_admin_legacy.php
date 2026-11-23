@@ -534,21 +534,25 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
 
             // 舊：/admin/fushan/tree/modifyPathway
             Route::get('/modify-pathway', [TreeController::class, 'modifyPathway'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('modify-pathway');
 
             // 舊：/admin/fushan/tree/updateTable
             Route::get('/update-table', [TreeController::class, 'updateTable'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('update-table');
 
             // 舊：/admin/fushan/tree/updateBackData
             Route::get('/update-back-data', [TreeController::class, 'updateBackData'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('update-back-data');
 
             // 舊：/admin/fushan/tree/addData
             Route::get('/add-data', [TreeController::class, 'addData'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('add-data');
 
@@ -653,14 +657,17 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('dataviewer');
 
             Route::get('/download', [NanjenshanSeedlingController::class, 'download'])
+                ->middleware('admin')
                 ->defaults('site', 'nanjenshan')
                 ->name('download');
 
             Route::get('/download/all-data', [NanjenshanSeedlingController::class, 'downloadAllData'])
+                ->middleware('admin')
                 ->defaults('site', 'nanjenshan')
                 ->name('download.all-data');
 
             Route::get('/download/quadrats', [NanjenshanSeedlingController::class, 'downloadQuadrats'])
+                ->middleware('admin')
                 ->defaults('site', 'nanjenshan')
                 ->name('download.quadrats');
         });
@@ -816,10 +823,12 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         // bulk ops
         // 舊：POST /fstree/deletecensusdata
         Route::post('/census/delete', [TreeSaveController::class, 'deleteCensusData'])
+            ->middleware('admin')
             ->name('census.delete');
 
         // 舊：POST /fstree/adddata
         Route::post('/adddata', [TreeSaveController::class, 'addData'])
+            ->middleware('admin')
             ->name('adddata');
     });
 

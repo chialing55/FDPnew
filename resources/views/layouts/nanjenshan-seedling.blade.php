@@ -26,12 +26,23 @@
     @yield('pagejs')
 @endsection
 
+@php
+    $routeName = request()->route()?->getName();
+    $activeTab = match ($routeName) {
+        'admin.nanjenshan.seedling.index', 'admin.nanjenshan.seedling.doc' => 'documents',
+        'admin.nanjenshan.seedling.dataviewer' => 'viewer',
+        'admin.nanjenshan.seedling.download', 'admin.nanjenshan.seedling.download.all-data', 'admin.nanjenshan.seedling.download.quadrats' => 'download',
+        default => null,
+    };
+    $navItems = [
+        ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'type' => 'doc', 'clickable' => true],
+        ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list2', 'type' => 'dataviewer', 'clickable' => true],
+        ['key' => 'download', 'label' => '資料下載', 'class' => 'list3', 'type' => 'download', 'clickable' => true, 'admin' => true],
+    ];
+@endphp
+
 @section('headerList')
-    <div class='headerlist iflex'>
-        <div class='list list1 listlink' type='doc'>相關文件<hr></div>
-        <div class='list list2 listlink' type='dataviewer'>資料檢視<hr></div>
-        <div class='list list3 listlink' type='download'>資料下載<hr></div>
-    </div>
+    <x-workspace-navigation :items="$navItems" :active="$activeTab" />
 @endsection
 
 @section('content')

@@ -27,7 +27,9 @@
 @endsection
 
 @section('headerList')
-    @php($isAdmin = (int) (auth()->user()?->is_admin ?? 0) === 1)
+    @php
+        $isAdmin = (int) (auth()->user()?->is_admin ?? 0) === 1;
+    @endphp
     <div class='headerlist iflex'>
         @if ($isAdmin)
             <div class='list list1 listlink admin-only-link' type='upload'>名錄上傳<hr></div>

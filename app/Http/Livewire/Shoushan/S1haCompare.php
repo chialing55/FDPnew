@@ -39,11 +39,7 @@ class S1haCompare extends Component
 
     public function mount(Request $request){
 
-        $this->user = $request->session()->get('user', function () {
-            return view('login1', [
-            'check' => 'no'
-            ]);
-        });
+        $this->user = $request->user()?->name ?? '';
 
         $entrydone1=[];
 

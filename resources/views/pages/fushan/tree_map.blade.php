@@ -7,8 +7,6 @@
 
 
   $("#mapTable").tablesorter();
-  $('.list7').addClass('now');
-  $('.list7 hr').css('color', '#91A21C');
 
 
 </script>

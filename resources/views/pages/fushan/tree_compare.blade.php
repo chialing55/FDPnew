@@ -2,7 +2,6 @@
 @section('pagejs')
 
 <script type="text/javascript">
-  $('.list4').addClass('now');
 </script>
 
 @endsection

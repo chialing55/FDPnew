@@ -40,66 +40,52 @@
 
 @endsection
 
+@php
+    $routeName = request()->route()?->getName();
+    $activeTab = match (true) {
+        in_array($routeName, ['admin.shoushan.tree.index', 'admin.shoushan.tree.doc'], true) => 'documents',
+        str_starts_with((string) $routeName, 'admin.shoushan.tree.10m.') => 'forest',
+        str_starts_with((string) $routeName, 'admin.shoushan.tree.1ha.') => 'one-ha',
+        default => null,
+    };
+    $activeChild = match ($routeName) {
+        'admin.shoushan.tree.1ha.note' => '1ha-note',
+        'admin.shoushan.tree.1ha.entry.1' => '1ha-entry1',
+        'admin.shoushan.tree.1ha.entry.2' => '1ha-entry2',
+        'admin.shoushan.tree.1ha.compare' => '1ha-compare',
+        'admin.shoushan.tree.1ha.update' => '1ha-update',
+        'admin.shoushan.tree.1ha.dataviewer' => '1ha-viewer',
+        'admin.shoushan.tree.1ha.map' => '1ha-map',
+        'admin.shoushan.tree.10m.note' => '10m-note',
+        'admin.shoushan.tree.10m.dataviewer' => '10m-viewer',
+        'admin.shoushan.tree.10m.map' => '10m-map',
+        default => null,
+    };
+    $navItems = [
+        ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'type' => 'doc', 'dataUrl' => route('admin.shoushan.tree.doc'), 'clickable' => true],
+        ['key' => 'forest', 'label' => '森林觀測樣區', 'class' => 'list6', 'children' => [
+            ['key' => '10m-note', 'label' => '輸入注意事項', 'class' => 'list61', 'type' => '10m_note', 'dataUrl' => route('admin.shoushan.tree.10m.note')],
+            ['key' => '10m-viewer', 'label' => '資料檢視', 'class' => 'list65', 'type' => '10m_dataviewer', 'dataUrl' => route('admin.shoushan.tree.10m.dataviewer')],
+            ['key' => '10m-map', 'label' => '植株位置輸入', 'class' => 'list67', 'type' => '10m_map', 'dataUrl' => route('admin.shoushan.tree.10m.map')],
+        ]],
+        ['key' => 'one-ha', 'label' => '1.05 ha 樣區', 'class' => 'list4', 'children' => [
+            ['key' => '1ha-note', 'label' => '輸入注意事項', 'class' => 'list41', 'type' => '1ha_note', 'dataUrl' => route('admin.shoushan.tree.1ha.note')],
+            ['key' => '1ha-entry1', 'label' => '第一次輸入', 'class' => 'list42', 'type' => '1ha_entry1', 'dataUrl' => route('admin.shoushan.tree.1ha.entry.1')],
+            ['key' => '1ha-entry2', 'label' => '第二次輸入', 'class' => 'list43', 'type' => '1ha_entry2', 'dataUrl' => route('admin.shoushan.tree.1ha.entry.2')],
+            ['key' => '1ha-compare', 'label' => '資料檢查／比對', 'class' => 'list44', 'type' => '1ha_compare', 'dataUrl' => route('admin.shoushan.tree.1ha.compare')],
+            ['key' => '1ha-update', 'label' => '資料修改', 'class' => 'list46', 'type' => '1ha_update', 'dataUrl' => route('admin.shoushan.tree.1ha.update')],
+            ['key' => '1ha-viewer', 'label' => '資料檢視', 'class' => 'list45', 'type' => '1ha_dataviewer', 'dataUrl' => route('admin.shoushan.tree.1ha.dataviewer')],
+            ['key' => '1ha-map', 'label' => '植株位置輸入', 'class' => 'list47', 'type' => '1ha_map', 'dataUrl' => route('admin.shoushan.tree.1ha.map')],
+        ]],
+    ];
+@endphp
+
 @section('headerList')
-    <div class='headerlist iflex'>
-        <div class='list list1 listlink' type='doc' data-url="{{ route('admin.shoushan.tree.doc') }}">相關文件
-            <hr>
-        </div>
-        <div class='list list6 '>森林觀測樣區
-            <hr>
-        </div>
-        <div class='list list4 '>1.05 ha 樣區
-            <hr>
-        </div>
-
-    </div>
-
+    <x-workspace-navigation :items="$navItems" :active="$activeTab" />
 @endsection
 
 @section('headerListinner')
-
-    <div class='listinner list4inner'>
-        <li class='innerlist list41 listlink' type='1ha_note' data-url="{{ route('admin.shoushan.tree.1ha.note') }}">資料輸入注意事項
-            <hr>
-        </li>
-        <li class='innerlist list42 listlink' type='1ha_entry1' data-url="{{ route('admin.shoushan.tree.1ha.entry.1') }}">第一次輸入
-            <hr>
-        </li>
-        <li class='innerlist list43 listlink' type='1ha_entry2' data-url="{{ route('admin.shoushan.tree.1ha.entry.2') }}">第二次輸入
-            <hr>
-        </li>
-        <li class='innerlist list44 listlink' type='1ha_compare' data-url="{{ route('admin.shoushan.tree.1ha.compare') }}">資料檢查/比對
-            <hr>
-        </li>
-        <li class='innerlist list46 listlink' type='1ha_update' data-url="{{ route('admin.shoushan.tree.1ha.update') }}">資料修改
-            <hr>
-        </li>
-        <li class='innerlist list45 listlink' type='1ha_dataviewer' data-url="{{ route('admin.shoushan.tree.1ha.dataviewer') }}">資料檢視
-            <hr>
-        </li>
-        <li class='innerlist list47 listlink' type='1ha_map' data-url="{{ route('admin.shoushan.tree.1ha.map') }}">植株位置輸入
-            <hr>
-        </li>
-
-    </div>
-
-    <div class='listinner list6inner'>
-        <li class='innerlist list61 listlink' type='10m_note' data-url="{{ route('admin.shoushan.tree.10m.note') }}">資料輸入注意事項
-            <hr>
-        </li>
-        {{--           <li class='innerlist list62 listlink' type='10m_entry1' >第一次輸入<hr></li>
-          <li class='innerlist list63 listlink' type='10m_entry2' >第二次輸入<hr></li> --}}
-        {{-- <li class='innerlist list64 listlink' type='10m_compare'>資料檢查/比對<hr></li> --}}
-        {{-- <li class='innerlist list66 listlink' type='10m_update'>資料修改<hr></li> --}}
-        <li class='innerlist list65 listlink' type='10m_dataviewer' data-url="{{ route('admin.shoushan.tree.10m.dataviewer') }}">資料檢視
-            <hr>
-        </li>
-        <li class='innerlist list67 listlink' type='10m_map' data-url="{{ route('admin.shoushan.tree.10m.map') }}">植株位置輸入
-            <hr>
-        </li>
-
-    </div>
-
+    <x-workspace-navigation :items="$navItems" :active="$activeTab" :active-child="$activeChild" part="secondary" />
 @endsection
 
 @section('content')

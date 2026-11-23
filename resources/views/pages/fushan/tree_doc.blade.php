@@ -4,10 +4,7 @@
   // var element = document.getElementById("#list1");
   // element.classList.add("now");
 $(function() {
-  $('.list1').addClass('now');
-  $('.list1 hr').css('color', '#91A21C');
 })
-// $('.list1 hr').css('color', '#91A21C');
 
 </script>
 
@@ -34,7 +31,9 @@ $(function() {
                 <p style='margin-top: 10px; text-align: right;'><button class="button1"  >送出</button></p>
             </div>
         </div>
-        @php($isAdmin = (int) (auth()->user()?->is_admin ?? 0) === 1)
+        @php
+            $isAdmin = (int) (auth()->user()?->is_admin ?? 0) === 1;
+        @endphp
         @if($isAdmin)
         <div style='flex-direction: column;' >            
             <div style='margin: 20px 0px;' class='iflex'>

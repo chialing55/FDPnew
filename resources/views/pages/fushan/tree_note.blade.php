@@ -3,16 +3,12 @@
 <script>
   // var element = document.getElementById("#list1");
   // element.classList.add("now");
-// $('.list41').addClass('now');
 // $('.list4').addClass('listhover');
 // $('.list4').unbind();
 // $('.list4inner').unbind();
 // $('.list4inner').css('display', 'inline-flex');
-// $('.list41 hr').css('color', '#91A21C');
 
 $(function() {
-  $('.list4').addClass('now');
-  $('.list4 hr').css('color', '#91A21C');
 })
 
 

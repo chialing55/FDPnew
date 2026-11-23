@@ -6,8 +6,6 @@
   // element.classList.add("now");
 
 $(function() {
-  $('.list6').addClass('now');
-  $('.list6 hr').css('color', '#91A21C');
 })
 
 </script>

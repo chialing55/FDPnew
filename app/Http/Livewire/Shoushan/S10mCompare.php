@@ -48,11 +48,7 @@ class S10mCompare extends Component
 
     public function mount(Request $request){
 
-        $this->user = $request->session()->get('user', function () {
-            return view('login1', [
-            'check' => 'no'
-            ]);
-        });
+        $this->user = $request->user()?->name ?? '';
 
 
         $this->plots1['A'] = array('A1', 'A2', 'A3');

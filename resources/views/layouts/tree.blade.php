@@ -41,47 +41,56 @@
 
 @endsection
 
+@php
+  $routeName = request()->route()?->getName();
+  $activeTab = match (true) {
+    in_array($routeName, ['admin.fushan.tree.index', 'admin.fushan.tree.doc'], true) => 'documents',
+    $routeName === 'admin.fushan.tree.progress' => 'progress',
+    in_array($routeName, ['admin.fushan.tree.note', 'admin.fushan.tree.entry.1', 'admin.fushan.tree.entry.2', 'admin.fushan.tree.compare', 'admin.fushan.tree.map', 'admin.fushan.tree.entryprogress'], true) => 'entry',
+    in_array($routeName, ['admin.fushan.tree.modify-pathway', 'admin.fushan.tree.update-table', 'admin.fushan.tree.update-back-data', 'admin.fushan.tree.add-data'], true) => 'process',
+    $routeName === 'admin.fushan.tree.dataviewer' => 'viewer',
+    default => null,
+  };
+  $activeChild = match ($routeName) {
+    'admin.fushan.tree.note' => 'note',
+    'admin.fushan.tree.entry.1' => 'entry1',
+    'admin.fushan.tree.entry.2' => 'entry2',
+    'admin.fushan.tree.compare' => 'compare',
+    'admin.fushan.tree.map' => 'map',
+    'admin.fushan.tree.entryprogress' => 'entry-progress',
+    'admin.fushan.tree.modify-pathway' => 'process-guide',
+    'admin.fushan.tree.update-table' => 'update-census5',
+    'admin.fushan.tree.update-back-data' => 'modify',
+    'admin.fushan.tree.add-data' => 'add',
+    default => null,
+  };
+  $navItems = [
+    ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'type' => 'doc', 'clickable' => true],
+    ['key' => 'progress', 'label' => '調查進度', 'class' => 'list3', 'type' => 'progress', 'clickable' => true],
+    ['key' => 'entry', 'label' => '資料輸入', 'class' => 'list4', 'children' => [
+      ['key' => 'note', 'label' => '輸入注意事項', 'class' => 'list41', 'type' => 'note'],
+      ['key' => 'entry1', 'label' => '第一次輸入', 'class' => 'list42', 'type' => 'entry1'],
+      ['key' => 'entry2', 'label' => '第二次輸入', 'class' => 'list43', 'type' => 'entry2'],
+      ['key' => 'compare', 'label' => '資料比對', 'class' => 'list44', 'type' => 'compare'],
+      ['key' => 'map', 'label' => '植株位置輸入', 'class' => 'list47', 'type' => 'map'],
+      ['key' => 'entry-progress', 'label' => '資料輸入進度', 'class' => 'list45', 'type' => 'entryprogress'],
+    ]],
+    ['key' => 'process', 'label' => '資料處理', 'class' => 'list6', 'admin' => true, 'children' => [
+      ['key' => 'process-guide', 'label' => '資料處理說明', 'class' => 'list61', 'type' => 'modify-pathway', 'admin' => true],
+      ['key' => 'update-census5', 'label' => '更新 census5', 'class' => 'list62', 'type' => 'update-table', 'admin' => true],
+      ['key' => 'modify', 'label' => '資料修改', 'class' => 'list63', 'type' => 'update-back-data', 'admin' => true],
+      ['key' => 'add', 'label' => '資料新增', 'class' => 'list64', 'type' => 'add-data', 'admin' => true],
+    ]],
+    ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list5', 'type' => 'dataviewer', 'clickable' => true],
+  ];
+@endphp
+
 @section('headerList')
-  @php($isAdmin = (int) (auth()->user()?->is_admin ?? 0) === 1)
-  <div class='headerlist iflex'>
-      <div class='list list1 listlink' type='doc'>相關文件<hr></div>
-      <div class='list list3 listlink' type='progress'>調查進度<hr></div>
-      <div class='list list4 ' >資料輸入<hr></div>
-
-      <div class='list list5 listlink' type='dataviewer' >資料檢視<hr></div>
-     
-      <div class='list list6 ' type='modify'>資料處理<hr>
-      </div>
-  {{--         <div class='listinner list6inner'>
-            <li>每木調查資料修改流程</li>
-            <li>更新census5資料表</li>
-            <li>後端資料更正</li>
-            <li>新增資料</li>
-          </div> --}}
-      
-      <div class='list list7 listlink' type='map'>植株位置輸入<hr></div>
-  </div>
-
+  <x-workspace-navigation :items="$navItems" :active="$activeTab" />
 @endsection
 
 @section('headerListinner')
-      @php($isAdmin = (int) (auth()->user()?->is_admin ?? 0) === 1)
-      <div class='listinner list4inner'>
-          <li class='innerlist list41 listlink' type='note'>資料輸入注意事項<hr></li>
-          <li class='innerlist list42 listlink' type='entry1' >第一次輸入<hr></li>
-          <li class='innerlist list43 listlink' type='entry2' >第二次輸入<hr></li>
-          <li class='innerlist list44 listlink' type='compare'>資料比對<hr></li>
-          <li class='innerlist list45 listlink' type='entryprogress'>資料輸入進度<hr></li>
-      </div>
-      <div class='listinner list6inner'>
-          <li class='innerlist list61 listlink' type='modify-pathway'>每木調查資料修改流程<hr></li>
-           @if($isAdmin)
-          <li class='innerlist list62 listlink admin-only-link' type='update-table' >更新census5資料表<hr></li>
-          <li class='innerlist list63 listlink admin-only-link' type='update-back-data' >後端資料更正<hr></li>
-           @endif
-          <li class='innerlist list64 listlink' type='add-data'>新增資料<hr></li>
-
-      </div>
+  <x-workspace-navigation :items="$navItems" :active="$activeTab" :active-child="$activeChild" part="secondary" />
 @endsection
 
 @section('content') 

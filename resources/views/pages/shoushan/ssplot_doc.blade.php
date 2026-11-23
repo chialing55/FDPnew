@@ -3,8 +3,6 @@
 <script>
   // var element = document.getElementById("#list1");
   // element.classList.add("now");
-$('.list1').addClass('now');
-$('.list1 hr').css('color', '#91A21C');
 
 </script>
 
@@ -21,6 +19,12 @@ $plot = array('B-F-01', 'B-F-04', 'B-F-06', 'B-F-13', 'B-F-14', 'B-F-19', 'G-F-0
 
 {{-- 紀錄紙 --}}
 <div class='flex text_outbox'>
+
+    <div class='text_box'>
+        <h2>暫停維護</h2>
+        <hr>
+        <p>壽山每木工作項目目前暫停使用與維護，既有頁面及資料僅供保存。重新啟用調查前，應依最新的工作項目與資料輸入規範重新檢查及調整功能。</p>
+    </div>
 
     <div class='text_box'>
         <h2>下載紀錄紙</h2>
