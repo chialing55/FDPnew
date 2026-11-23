@@ -76,11 +76,23 @@ docker compose --env-file .env.production -f docker-compose.prod.yml build
 docker compose --env-file .env.production -f docker-compose.prod.yml up -d
 ```
 
-Run Laravel migrations manually after the database is ready:
+Audit the central migration ledger before running migrations. All migrations,
+including migrations that modify a research database, must be tracked in the
+default `laravel.migrations` table:
 
 ```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml exec app php artisan migration:audit
 docker compose --env-file .env.production -f docker-compose.prod.yml exec app php artisan migrate --force
+docker compose --env-file .env.production -f docker-compose.prod.yml exec app php artisan migration:audit --fail-on-pending
 ```
+
+Do not run `migrate --database=<research connection>`. That creates a second
+`migrations` table in the research database and makes the central ledger report
+incorrect Pending entries. When restoring SQL dumps, restore the application
+schemas and the matching `laravel.migrations` table from the same backup set.
+Never combine a current schema dump with an older migration ledger. If an audit
+unexpectedly reports many Pending migrations, stop and reconcile the ledger
+against the actual schemas before running `migrate`.
 
 The production entrypoint caches config, routes, and views. It does not generate
 a new app key and it does not run migrations automatically.
