@@ -2,8 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list1').addClass('now');
-        $('.list1 hr').css('color', '#91A21C');
 
         $('#download-record-paper').on('click', function () {
             const qx = $('#record-paper-qx').val();

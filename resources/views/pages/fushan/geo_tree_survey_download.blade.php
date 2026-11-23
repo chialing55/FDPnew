@@ -2,8 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list5').addClass('now');
-        $('.list5 hr').css('color', '#91A21C');
     </script>
 @endsection
 

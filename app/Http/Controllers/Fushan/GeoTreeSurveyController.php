@@ -33,6 +33,11 @@ class GeoTreeSurveyController extends Controller
         return $this->page($request, 'pages.fushan.geo_tree_survey_compare');
     }
 
+    public function process(Request $request): View
+    {
+        return $this->page($request, 'pages.fushan.geo_tree_survey_process');
+    }
+
     public function dataviewer(Request $request): View
     {
         return $this->page($request, 'pages.fushan.geo_tree_survey_dataviewer');

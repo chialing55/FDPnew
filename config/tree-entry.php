@@ -89,17 +89,6 @@ return [
                 'confirm' => '縮水',
                 'alternote' => '特殊修改',
             ],
-            // 只比對實際由調查員輸入的欄位；背景欄位來自同一份 census5_part。
-            'compareColumns' => [
-                'date' => '日期',
-                'status' => 'status',
-                'code' => 'code',
-                'dbh' => 'DBH',
-                'pom' => 'POM',
-                'note' => 'note',
-                'confirm' => '縮水',
-                'alternote' => '特殊修改',
-            ],
             'columns' => [
                 ['data' => 'date', 'header' => 'Date', 'width' => 120, 'type' => 'date', 'dateFormat' => 'YYYY-MM-DD', 'allowInvalid' => false, 'emptyValues' => ['0000-00-00']],
                 ['data' => 'qx', 'header' => '20x', 'width' => 25, 'readOnly' => true],

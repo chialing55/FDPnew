@@ -197,11 +197,17 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->defaults('site', 'fushan')
                 ->name('compare');
 
+            Route::get('/process', [GeoTreeSurveyController::class, 'process'])
+                ->middleware('admin')
+                ->defaults('site', 'fushan')
+                ->name('process');
+
             Route::get('/dataviewer', [GeoTreeSurveyController::class, 'dataviewer'])
                 ->defaults('site', 'fushan')
                 ->name('dataviewer');
 
             Route::get('/download', [GeoTreeSurveyController::class, 'download'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('download');
 

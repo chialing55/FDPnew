@@ -2,9 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list4').addClass('now');
-        $('.list4 hr').css('color', '#91A21C');
-        $('.list41').addClass('now');
     </script>
 @endsection
 
@@ -113,7 +110,7 @@
                         <ol>
                             <li>第一次輸入寫入 record1，第二次輸入寫入 record2，兩次資料彼此獨立。</li>
                             <li>第二次輸入時請重新依紙本輸入，不應參考第一次輸入的內容。</li>
-                            <li>完成兩次輸入後，後續使用「資料比對」檢查 record1 與 record2；資料比對功能尚待製作。</li>
+                            <li>完成兩次輸入後，使用「資料比對」檢查 record1 與 record2 的缺漏及欄位差異；確認相符後，再由管理員進行後續正式資料整理。</li>
                         </ol>
                     </div>
                 </div>
