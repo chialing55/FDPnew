@@ -1,0 +1,51 @@
+# 福山小苗資料下載
+
+> 文件維護日期：2026-11-21
+
+> 權限：管理員
+
+本頁依 census 範圍輸出福山小苗正式資料。
+
+## 下載方式
+
+1. 在「從」選擇起始 census。
+2. 在「到」選擇結束 census。
+3. 確認起始 census 不晚於結束 census。
+4. 按「下載 txt」。
+
+下拉選單同時顯示 census 與調查年月；沒有正式調查資料時不提供下載。
+
+## 資料來源
+
+下載查詢下列正式資料：
+
+- `seedling_records`：census、調查日期、量測、Status、Recruit 與 Note。
+- `seedling_stems`：mtag、tag、枝號與 Sprout。
+- `seedling_individuals`：Trap、Plot、物種及位置。
+
+三張表依 tag 與 mtag 連接，並排除已軟刪除的 records、stems 與 individuals。下載不是直接匯出第一次、第二次輸入工作表，也不是匯出 `seedling` 整併檢視表。
+
+## 檔案格式與範圍
+
+- 檔名格式為 `seedling_all_data_起始census_結束census_YYYYMMDD.txt`。
+- 檔案包含 UTF-8 BOM，使用 Tab 分隔，第一列為英文欄位名稱。
+- 檔案內容涵蓋所選起訖 census，並依 census、Trap、Plot、tag 排列。
+- 個體、枝幹與調查紀錄是一對多關係，分析時應使用 mtag、tag 與 census 正確連接。
+- 欄位中的特殊數值須依[福山小苗資料說明](data-spec.md#四調查欄位與代碼)判讀，空白不可一律轉為 0。
+
+## 下載欄位
+
+欄位依序為：
+
+`id`、`census`、`year`、`month`、`date`、`trap`、`plot`、`tag`、`mtag`、`csp`、`ht`、`cotno`、`leafno`、`ind`、`note`、`recruit`、`status`、`sprout`、`x`、`y`、`updated_id`。
+
+後台資料下載頁下方顯示各下載欄位的中文意義與來源資料表。
+
+## 下載後查核
+
+- 核對檔名、起訖 census、最早與最晚調查年月。
+- 核對筆數及同一 tag 在各 census 的出現狀況。
+- 確認軟刪除資料未被輸出。
+- 保存產檔日期、使用目的及分析程式版本。
+
+完整輸出程式位置見[程式維護對照](technical-maintenance.md#資料下載)。

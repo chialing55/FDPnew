@@ -2,6 +2,8 @@
 
 本區記錄森林動態樣區調查資料的輸入、檢查、檢視、下載、研究成果輸出及系統維運。
 
+- [更新記錄](CHANGELOG.md)
+
 ## 介面規範
 
 - [介面規範索引](interface-specs/README.md)
@@ -18,3 +20,5 @@
 ## 系統維運
 
 - [正式站備份與還原](operations/backup.md)
+- [研究工作項目資料庫部署](operations/research-databases.md)
+- [新增研究工作項目 SOP](operations/adding-research-workspace.md)

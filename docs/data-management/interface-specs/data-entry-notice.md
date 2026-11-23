@@ -86,5 +86,5 @@
 ## 六、參考實作
 
 - [既有小苗調查注意事項](../../../resources/views/pages/fushan/seedling_note.blade.php)
-- [小苗實驗資料輸入注意事項](../research/seedling-experiment/entry-guide.md)
+- [小苗實驗資料輸入注意事項、介面與操作流程](../research/fushan/seedling-experiment/data-entry.md)
 - [資料輸入與修改介面規範](data-editing.md)

@@ -1,26 +1,20 @@
-# 資料管理系統各研究工作項目
+# 研究工作項目文件
 
-## GEO-TREES
+> 文件維護日期：2026-11-20
 
-- [`census5_part` 產生方式](geo-trees/census5-part.md)
+本區以「樣區 → 工作項目」分類。每個工作項目的 `README.md` 記錄用途、狀態、頁面、權限、資料來源及待補文件；跨樣區規格集中在「共用規格」。
 
-## 小苗實驗
+## 樣區
 
-- [小苗實驗資料說明](seedling-experiment/data-spec.md)
-- [小苗實驗資料輸入](seedling-experiment/data-entry.md)
-- [小苗實驗資料檢視](seedling-experiment/data-viewer.md)
-- [小苗實驗記錄紙](seedling-experiment/record-paper.md)
-- [第一期原始資料人工修正紀錄](seedling-experiment/phase1-manual-corrections.md)
-- [第二期人工修正紀錄](seedling-experiment/phase2-manual-corrections.md)
+- [福山](fushan/README.md)：[每木](fushan/tree/README.md)、[小苗](fushan/seedling/README.md)、[小苗實驗](fushan/seedling-experiment/README.md)、[死亡率調查](fushan/mortality/README.md)、[GEO-TREES](fushan/geo-tree-survey/README.md)、[種子雨](fushan/seeds/README.md)
+- [福山哈盆溪](hapen/README.md)：[每木](hapen/tree/README.md)
+- [南仁山](nanjenshan/README.md)：[小苗](nanjenshan/seedling/README.md)、[樹木健康](nanjenshan/mortality/README.md)
+- [壽山](shoushan/README.md)：[每木](shoushan/tree/README.md)
+- [跨樣區共用規格](shared/README.md)
 
-## 種子
+## 維護原則
 
-- [`fs_base.seeds_spinfo` 淘汰待辦](seeds/spinfo-retirement.md)
-
-## 每木
-
-- [福山每木調查資料輸入與驗證指南](tree/administrator-guide.md)
-- [輸入介面重整待辦](tree/entry-refactor.md)
-- [公版每木輸入介面](tree/shared-entry-interface.md)
-- [每木資料輸入與驗證規格](tree/validation.md)
-- [壽山每木輸入驗證現況](tree/shoushan-validation.md)
+- 單一調查的欄位與例外放在該工作項目資料夾。
+- 跨樣區研究規格放在 `shared`；通用介面規格放在 `interface-specs`。
+- 新增工作項目時同步建立樣區索引、工作項目資料夾及 `README.md`。
+- 未確認的資料表、欄位與流程標為「待確認」，不從相似項目推定。
