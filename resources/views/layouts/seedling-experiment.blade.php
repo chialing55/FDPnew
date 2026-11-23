@@ -53,40 +53,28 @@
     </style>
 @endsection
 
+@php
+    $activeTab = in_array($page, ['entry-guide', 'groundcover-phase2', 'greenhouse'], true) ? 'entry' : $page;
+    $activeChild = in_array($page, ['entry-guide', 'groundcover-phase2', 'greenhouse'], true) ? $page : null;
+    $navItems = [
+        ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'url' => route('admin.fushan.seedling-experiment.documents'), 'linkClass' => 'experiment-nav-link'],
+        ['key' => 'upload', 'label' => '資料上傳', 'class' => 'list2', 'url' => route('admin.fushan.seedling-experiment.upload'), 'linkClass' => 'experiment-nav-link', 'admin' => true],
+        ['key' => 'entry', 'label' => '資料輸入', 'class' => 'list4', 'children' => [
+            ['key' => 'entry-guide', 'label' => '輸入注意事項', 'class' => 'list41', 'url' => route('admin.fushan.seedling-experiment.entry-guide'), 'linkClass' => 'experiment-nav-link'],
+            ['key' => 'groundcover-phase2', 'label' => '地被實驗第二期', 'class' => 'list42', 'url' => route('admin.fushan.seedling-experiment.groundcover-phase2'), 'linkClass' => 'experiment-nav-link'],
+            ['key' => 'greenhouse', 'label' => '溫室實驗', 'class' => 'list43', 'url' => route('admin.fushan.seedling-experiment.greenhouse'), 'linkClass' => 'experiment-nav-link'],
+        ]],
+        ['key' => 'data', 'label' => '資料檢視', 'class' => 'list5', 'url' => route('admin.fushan.seedling-experiment.data'), 'linkClass' => 'experiment-nav-link'],
+        ['key' => 'download', 'label' => '資料下載', 'class' => 'list6', 'url' => route('admin.fushan.seedling-experiment.download'), 'linkClass' => 'experiment-nav-link', 'admin' => true],
+    ];
+@endphp
+
 @section('headerList')
-    <div class="headerlist iflex">
-        <div class="list {{ $page === 'documents' ? 'now' : '' }}">
-            <a class="experiment-nav-link" href="{{ route('admin.fushan.seedling-experiment.documents') }}">相關文件<hr></a>
-        </div>
-        @if((int) (auth()->user()?->is_admin ?? 0) === 1)
-            <div class="list {{ $page === 'upload' ? 'now' : '' }} admin-only-link">
-                <a class="experiment-nav-link" href="{{ route('admin.fushan.seedling-experiment.upload') }}">上傳資料<hr></a>
-            </div>
-        @endif
-        <div class="list list4 {{ in_array($page, ['entry-guide', 'groundcover-phase2', 'greenhouse'], true) ? 'now' : '' }}">資料輸入<hr></div>
-        <div class="list {{ $page === 'data' ? 'now' : '' }}">
-            <a class="experiment-nav-link" href="{{ route('admin.fushan.seedling-experiment.data') }}">資料檢視<hr></a>
-        </div>
-        @if((int) (auth()->user()?->is_admin ?? 0) === 1)
-            <div class="list {{ $page === 'download' ? 'now' : '' }} admin-only-link">
-                <a class="experiment-nav-link" href="{{ route('admin.fushan.seedling-experiment.download') }}">資料下載<hr></a>
-            </div>
-        @endif
-    </div>
+    <x-workspace-navigation :items="$navItems" :active="$activeTab" />
 @endsection
 
 @section('headerListinner')
-    <div class="listinner list4inner" style="display:none;">
-        <li class="innerlist {{ $page === 'entry-guide' ? 'now' : '' }}">
-            <a class="experiment-nav-link" href="{{ route('admin.fushan.seedling-experiment.entry-guide') }}">資料輸入注意事項</a>
-        </li>
-        <li class="innerlist {{ $page === 'groundcover-phase2' ? 'now' : '' }}">
-            <a class="experiment-nav-link" href="{{ route('admin.fushan.seedling-experiment.groundcover-phase2') }}">地被實驗第二期</a>
-        </li>
-        <li class="innerlist {{ $page === 'greenhouse' ? 'now' : '' }}">
-            <a class="experiment-nav-link" href="{{ route('admin.fushan.seedling-experiment.greenhouse') }}">溫室實驗<hr></a>
-        </li>
-    </div>
+    <x-workspace-navigation :items="$navItems" :active="$activeTab" :active-child="$activeChild" part="secondary" />
 @endsection
 
 @section('js')

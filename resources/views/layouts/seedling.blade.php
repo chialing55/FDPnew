@@ -36,38 +36,51 @@
 
 @endsection
 
+@php
+  $routeName = request()->route()?->getName();
+  $activeTab = match (true) {
+    in_array($routeName, ['admin.fushan.seedling.index', 'admin.fushan.seedling.doc'], true) => 'documents',
+    in_array($routeName, ['admin.fushan.seedling.note', 'admin.fushan.seedling.entry.1', 'admin.fushan.seedling.entry.2', 'admin.fushan.seedling.compare'], true) => 'entry',
+    in_array($routeName, ['admin.fushan.seedling.update', 'admin.fushan.seedling.import', 'admin.fushan.seedling.copybook'], true) => 'process',
+    $routeName === 'admin.fushan.seedling.dataviewer' => 'viewer',
+    str_starts_with((string) $routeName, 'admin.fushan.seedling.download') => 'download',
+    str_starts_with((string) $routeName, 'admin.fushan.seedling.research-output') => 'research-output',
+    default => null,
+  };
+  $activeChild = match ($routeName) {
+    'admin.fushan.seedling.note' => 'note',
+    'admin.fushan.seedling.entry.1' => 'entry1',
+    'admin.fushan.seedling.entry.2' => 'entry2',
+    'admin.fushan.seedling.compare' => 'compare',
+    'admin.fushan.seedling.update' => 'modify',
+    'admin.fushan.seedling.import' => 'import',
+    'admin.fushan.seedling.copybook' => 'copybook',
+    default => null,
+  };
+  $navItems = [
+    ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'type' => 'doc', 'clickable' => true],
+    ['key' => 'entry', 'label' => '資料輸入', 'class' => 'list4', 'clickable' => true, 'children' => [
+      ['key' => 'note', 'label' => '輸入注意事項', 'class' => 'list41', 'type' => 'note'],
+      ['key' => 'entry1', 'label' => '第一次輸入', 'class' => 'list42', 'type' => 'entry1'],
+      ['key' => 'entry2', 'label' => '第二次輸入', 'class' => 'list43', 'type' => 'entry2'],
+      ['key' => 'compare', 'label' => '資料比對', 'class' => 'list44', 'type' => 'compare'],
+    ]],
+    ['key' => 'process', 'label' => '資料處理', 'class' => 'list3', 'clickable' => true, 'admin' => true, 'children' => [
+      ['key' => 'modify', 'label' => '資料修改', 'class' => 'list31', 'type' => 'update', 'admin' => true],
+      ['key' => 'import', 'label' => '資料匯入大表', 'class' => 'list32', 'type' => 'import', 'admin' => true],
+      ['key' => 'copybook', 'label' => '硬筆書法練習', 'class' => 'list34', 'type' => 'copybook', 'admin' => true],
+    ]],
+    ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list2', 'type' => 'dataviewer', 'clickable' => true],
+    ['key' => 'download', 'label' => '資料下載', 'class' => 'list6', 'type' => 'download', 'clickable' => true, 'admin' => true],
+    ['key' => 'research-output', 'label' => '研究成果', 'class' => 'list5', 'type' => 'research-output', 'clickable' => true],
+  ];
+@endphp
+
 @section('headerList')
-  <div class='headerlist iflex'>
-      <div class='list list1 listlink' type='doc'>相關文件<hr></div>
-
-      <div class='list list4 listlink' >資料輸入<hr></div>
-      <div class='list list2 listlink' type='dataviewer'>資料檢視<hr></div>
-      <div class='list list5 listlink' type='research-output'>計畫成果<hr></div>
-      @if((int) (auth()->user()?->is_admin ?? 0) === 1)
-      <div class='list list3 listlink admin-only-link'>資料處理<hr></div>
-      @endif
-  </div>
-
+  <x-workspace-navigation :items="$navItems" :active="$activeTab" />
 @endsection
 @section('headerListinner')
-
-      @php($isAdmin = (int) (auth()->user()?->is_admin ?? 0) === 1)
-      <div class='listinner list4inner' style='display:none;'>
-          <li class='innerlist list41 listlink' type='note'>資料輸入注意事項</li>
-          <li class='innerlist list42 listlink' type='entry1' >第一次輸入</li>
-          <li class='innerlist list43 listlink' type='entry2' >第二次輸入</li>
-          <li class='innerlist list44 listlink' type='compare'>資料比對<hr></li>
-      </div>
-
-      @if($isAdmin)
-      <div class='listinner list3inner' style='display:none;'>
-          <li class='innerlist list31 listlink admin-only-link' type='update'>資料修改</li>
-          <li class='innerlist list32 listlink admin-only-link' type='import'>將資料匯入大表</li>
-          <li class='innerlist list33 listlink admin-only-link' type='download'>下載資料</li>
-          <li class='innerlist list34 listlink admin-only-link' type='copybook'>硬筆書法練習<hr></li>
-      </div>
-      @endif
-
+  <x-workspace-navigation :items="$navItems" :active="$activeTab" :active-child="$activeChild" part="secondary" />
 @endsection
 
 @section('content') 

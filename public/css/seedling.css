@@ -3,6 +3,19 @@
 	line-height: 1.5em;
 }
 
+.research-output-method-link {
+	color: #365314;
+	font-weight: 800;
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
+}
+
+.research-output-method-link:hover,
+.research-output-method-link:focus {
+	color: #6b7f00;
+}
+
 
 .text_note_li {
 	cursor: pointer;

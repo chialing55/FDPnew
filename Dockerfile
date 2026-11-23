@@ -33,7 +33,8 @@ RUN apt-get update && apt-get install -y \
         intl \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-RUN Rscript -e "install.packages(c('showtext','sysfonts','jsonlite'), repos='https://cloud.r-project.org')"
+RUN Rscript -e "install.packages(c('showtext','sysfonts','jsonlite'), repos='https://cloud.r-project.org')" \
+    && Rscript -e "stopifnot(all(vapply(c('showtext','sysfonts','jsonlite'), requireNamespace, logical(1), quietly=TRUE)))"
 
 
 

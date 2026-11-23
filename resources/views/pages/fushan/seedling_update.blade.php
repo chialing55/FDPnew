@@ -12,8 +12,6 @@ window.seedlingRoutes = {
 };
 </script>
 <script type="text/javascript">
-  jQuery(".list3").addClass("now");
-  jQuery(".list3 hr").css("color", "#91A21C");
 </script>
 @endsection
 

@@ -371,6 +371,15 @@ class SeedlingController extends Controller
         ]);
     }
 
+    public function researchOutputMethod(Request $request)
+    {
+        return view('pages/fushan/seedling_research_output_method', [
+            'site' => $request->route('site'),
+            'project' => '小苗',
+            'user' => $request->user()->account ?? $request->user()->name,
+        ]);
+    }
+
     public function researchOutputItem(Request $request, string $item)
     {
         $startCensus = $request->input('start_census');
@@ -542,7 +551,7 @@ class SeedlingController extends Controller
 
     private function seedlingResearchOutputCacheKey(string $item, int $minCensus, int $maxCensus): string
     {
-        return "seedling_research_output.v14.{$this->researchChartRuntimeVersion($item)}.{$minCensus}.{$maxCensus}.{$item}";
+        return "seedling_research_output.v16.{$this->researchChartRuntimeVersion($item)}.{$minCensus}.{$maxCensus}.{$item}";
     }
 
     private function researchChartStyleVersion(): int
@@ -589,14 +598,15 @@ class SeedlingController extends Controller
             ->whereNotNull('year')
             ->whereNotNull('month')
             ->groupBy('census', 'year', 'month')
-            ->orderBy('census')
+            ->orderByDesc('census')
             ->get();
 
         $surveys = [];
 
-        foreach ($censusRows as $index => $censusRow) {
+        foreach ($this->seedlingSurvivalGrowthComparisons($censusRows) as $index => $comparison) {
+            $previousCensusRow = $comparison['previous'];
+            $censusRow = $comparison['current'];
             $census = (int) $censusRow->census;
-            $previousCensusRow = $this->previousSeedlingCensusRow($census);
             $aliveRows = $this->seedlingSpeciesCounts($census, "r.recruit IN ('O', 'R') AND r.status IN ('A', 'T', 'S')");
             $newRows = $this->seedlingSpeciesCounts($census, "r.recruit = 'R' AND r.status IN ('A', 'T', 'S')");
             $deadRows = $this->seedlingSpeciesCounts($census, "r.recruit IN ('O', 'R') AND r.status IN ('G', 'D', 'N')");
@@ -609,9 +619,7 @@ class SeedlingController extends Controller
             $topNewFive = collect($newRows)->take(5)->values()->all();
             $topDeadFive = collect($deadRows)->take(5)->values()->all();
             $topAliveTotal = collect($aliveRows)->take(10)->sum('count');
-            $previousAliveRows = $previousCensusRow
-                ? $this->seedlingSpeciesCounts((int) $previousCensusRow->census, "r.recruit IN ('O', 'R') AND r.status IN ('A', 'T', 'S')")
-                : [];
+            $previousAliveRows = $this->seedlingSpeciesCounts((int) $previousCensusRow->census, "r.recruit IN ('O', 'R') AND r.status IN ('A', 'T', 'S')");
             $speciesChange = $this->seedlingSpeciesChange($previousAliveRows, $aliveRows);
 
             $surveys[] = [
@@ -621,8 +629,10 @@ class SeedlingController extends Controller
                 'month' => (int) $censusRow->month,
                 'survey_date_text' => $this->formatSeedlingSurveyMonth((int) $censusRow->year, (int) $censusRow->month),
                 'survey_month_text' => $this->formatSeedlingMonth((int) $censusRow->year, (int) $censusRow->month),
-                'previous_census' => $previousCensusRow?->census,
-                'previous_month_text' => $previousCensusRow ? $this->formatSeedlingMonth((int) $previousCensusRow->year, (int) $previousCensusRow->month) : null,
+                'previous_census' => (int) $previousCensusRow->census,
+                'previous_month_text' => $this->formatSeedlingMonth((int) $previousCensusRow->year, (int) $previousCensusRow->month),
+                'comparison_type' => $comparison['type'],
+                'comparison_key' => (int) $previousCensusRow->census . '-' . $census . '-' . $comparison['type'],
                 'family_count' => $taxonomy['family_count'],
                 'genus_count' => $taxonomy['genus_count'],
                 'species_count' => count($speciesNames),
@@ -751,18 +761,15 @@ class SeedlingController extends Controller
             ->whereNotNull('year')
             ->whereNotNull('month')
             ->groupBy('census', 'year', 'month')
-            ->orderBy('census')
+            ->orderByDesc('census')
             ->get();
 
         $intervals = [];
 
-        foreach ($censusRows as $censusRow) {
+        foreach ($this->seedlingSurvivalGrowthComparisons($censusRows) as $comparison) {
+            $previousCensusRow = $comparison['previous'];
+            $censusRow = $comparison['current'];
             $currentCensus = (int) $censusRow->census;
-            $previousCensusRow = $this->previousSeedlingCensusRow($currentCensus);
-
-            if (! $previousCensusRow) {
-                continue;
-            }
 
             $previousCensus = (int) $previousCensusRow->census;
             $years = $this->seedlingIntervalYears($previousCensusRow, $censusRow);
@@ -788,6 +795,7 @@ class SeedlingController extends Controller
             $intervals[] = [
                 'previous_census' => $previousCensus,
                 'current_census' => $currentCensus,
+                'comparison_type' => $comparison['type'],
                 'previous_month_text' => $this->formatSeedlingMonth((int) $previousCensusRow->year, (int) $previousCensusRow->month),
                 'current_month_text' => $this->formatSeedlingMonth((int) $censusRow->year, (int) $censusRow->month),
                 'years' => $years,
@@ -802,6 +810,40 @@ class SeedlingController extends Controller
         }
 
         return ['intervals' => $intervals];
+    }
+
+    private function seedlingSurvivalGrowthComparisons($censusRows): array
+    {
+        $rows = collect($censusRows)->sortByDesc('census')->values();
+        $comparisons = [];
+        $adjacentCount = min(4, max(0, $rows->count() - 1));
+
+        for ($index = 0; $index < $adjacentCount; $index++) {
+            $comparisons[] = [
+                'previous' => $rows[$index + 1],
+                'current' => $rows[$index],
+                'type' => 'recent',
+            ];
+        }
+
+        if ($rows->count() >= 2) {
+            $oldest = $rows->last();
+            $latest = $rows->first();
+            $alreadyIncluded = collect($comparisons)->contains(
+                fn ($comparison) => (int) $comparison['previous']->census === (int) $oldest->census
+                    && (int) $comparison['current']->census === (int) $latest->census
+            );
+
+            if (! $alreadyIncluded) {
+                $comparisons[] = [
+                    'previous' => $oldest,
+                    'current' => $latest,
+                    'type' => 'range',
+                ];
+            }
+        }
+
+        return $comparisons;
     }
 
     private function seedlingSurvivalGrowthRows(int $previousCensus, int $currentCensus, float $years): array
@@ -1062,7 +1104,7 @@ class SeedlingController extends Controller
         $isSingleCompositionFigure = count($summary['surveys']) === 1;
 
         foreach ($summary['surveys'] as $survey) {
-            $fileBase = "composition-{$hash}-census-{$survey['census']}";
+            $fileBase = "composition-{$hash}-comparison-{$survey['comparison_key']}";
             $pngToken = "{$fileBase}-png";
             $pdfToken = "{$fileBase}-pdf";
             $plots[] = [
@@ -1080,7 +1122,7 @@ class SeedlingController extends Controller
                 ],
                 'rows' => $survey['figure_rows'],
             ];
-            $figures[$survey['census']] = [
+            $figures[$survey['comparison_key']] = [
                 'png_url' => null,
                 'pdf_url' => route('admin.fushan.seedling.research-output.asset', ['token' => $pdfToken, 'extension' => 'pdf']),
             ];
@@ -1172,8 +1214,8 @@ class SeedlingController extends Controller
 
             if (is_string($pngPath) && is_file($pngPath)) {
                 foreach ($summary['surveys'] as $survey) {
-                    if ($plot['file_base'] === "composition-{$hash}-census-{$survey['census']}") {
-                        $figures[$survey['census']]['png_url'] = $this->inlineResearchOutputImage($pngPath);
+                    if ($plot['file_base'] === "composition-{$hash}-comparison-{$survey['comparison_key']}") {
+                        $figures[$survey['comparison_key']]['png_url'] = $this->inlineResearchOutputImage($pngPath);
                         break;
                     }
                 }
@@ -1662,7 +1704,35 @@ class SeedlingController extends Controller
             'dateOptions' => $dateOptions,
             'selectedStartCensus' => $selectedStartCensus,
             'selectedEndCensus' => $selectedEndCensus,
+            'downloadFields' => $this->seedlingDownloadFields(),
         ]);
+    }
+
+    private function seedlingDownloadFields(): array
+    {
+        return [
+            ['name' => 'id', 'meaning' => '調查紀錄的資料列識別碼。', 'source' => 'seedling_records.id', 'note' => '不代表個體編號或時間順序。'],
+            ['name' => 'census', 'meaning' => '調查期次。', 'source' => 'seedling_records.census', 'note' => '須搭配 year、month 及 date 判讀。'],
+            ['name' => 'year', 'meaning' => '調查年份。', 'source' => 'seedling_records.year', 'note' => '工作資料匯入時保存的年份。'],
+            ['name' => 'month', 'meaning' => '調查月份。', 'source' => 'seedling_records.month', 'note' => '福山小苗原則上為 2 月或 8 月。'],
+            ['name' => 'date', 'meaning' => '實際調查日期，格式 YYYY-MM-DD。', 'source' => 'seedling_records.date', 'note' => '資料庫空值輸出為 0000-00-00。'],
+            ['name' => 'trap', 'meaning' => '樣站編號。', 'source' => 'seedling_individuals.trap', 'note' => '個體層級背景資料。'],
+            ['name' => 'plot', 'meaning' => 'Trap 內的 Plot 編號。', 'source' => 'seedling_individuals.plot', 'note' => '須與 trap 一起判讀。'],
+            ['name' => 'tag', 'meaning' => '枝幹識別碼。', 'source' => 'seedling_stems.tag', 'note' => '用來連接 seedling_records；為個體的 mtag 與分枝編號的組合，同一個體可有多個 tag。'],
+            ['name' => 'mtag', 'meaning' => '小苗個體識別碼。', 'source' => 'seedling_stems.mtag', 'note' => '用來連接 seedling_individuals。'],
+            ['name' => 'csp', 'meaning' => '物種中文名稱或調查使用名稱。', 'source' => 'seedling_individuals.csp', 'note' => '名稱為個體層級資料。'],
+            ['name' => 'ht', 'meaning' => '苗高。', 'source' => 'seedling_records.ht', 'note' => '可能包含 999、-1、-2、-4、-6、-7 等特殊值。'],
+            ['name' => 'cotno', 'meaning' => '子葉數。', 'source' => 'seedling_records.cotno', 'note' => '可能包含與 ht 對應的負值代碼。'],
+            ['name' => 'leafno', 'meaning' => '真葉數。', 'source' => 'seedling_records.leafno', 'note' => '99 表示超過 50；亦可能包含負值代碼。'],
+            ['name' => 'ind', 'meaning' => '主幹或萌蘗枝號。', 'source' => 'seedling_stems.ind', 'note' => '枝幹層級資料，須搭配 tag、mtag 與 sprout。'],
+            ['name' => 'note', 'meaning' => '本次調查備註。', 'source' => 'seedling_records.note', 'note' => '空值輸出為空字串；內容可能包含歷史用語。'],
+            ['name' => 'recruit', 'meaning' => '招募或新舊苗類型。', 'source' => 'seedling_records.recruit', 'note' => '常用 R、O、T；須依 census 與 note 判讀。'],
+            ['name' => 'status', 'meaning' => '本次調查狀態。', 'source' => 'seedling_records.status', 'note' => 'A、G、D、N；空白與各代碼意義不同。'],
+            ['name' => 'sprout', 'meaning' => '是否為萌蘗枝幹。', 'source' => 'seedling_stems.sprout', 'note' => '通常為 TRUE 或 FALSE。'],
+            ['name' => 'x', 'meaning' => '個體在 Plot 內的 X 位置。', 'source' => 'seedling_individuals.x', 'note' => '個體層級相對位置；-1 可能表示沒有位置。'],
+            ['name' => 'y', 'meaning' => '個體在 Plot 內的 Y 位置。', 'source' => 'seedling_individuals.y', 'note' => '個體層級相對位置；-1 可能表示沒有位置。'],
+            ['name' => 'updated_id', 'meaning' => '最後更新該調查紀錄的帳號。', 'source' => 'seedling_records.updated_id', 'note' => '空值輸出為空字串；不是現場調查者名單。'],
+        ];
     }
 
     public function downloadSeedling(): StreamedResponse
@@ -1694,29 +1764,7 @@ class SeedlingController extends Controller
         abort_if($validated === null, 422, '資料範圍不正確，請重新選擇。');
 
         [$minCensus, $maxCensus] = $validated;
-        $columns = [
-            'id',
-            'census',
-            'year',
-            'month',
-            'date',
-            'trap',
-            'plot',
-            'tag',
-            'mtag',
-            'csp',
-            'ht',
-            'cotno',
-            'leafno',
-            'ind',
-            'note',
-            'recruit',
-            'status',
-            'sprout',
-            'x',
-            'y',
-            'updated_id',
-        ];
+        $columns = array_column($this->seedlingDownloadFields(), 'name');
         $filename = 'seedling_all_data_' . $minCensus . '_' . $maxCensus . '_' . now()->format('Ymd') . '.txt';
 
         return $this->streamTxt($filename, $columns, function ($handle) use ($columns, $minCensus, $maxCensus) {

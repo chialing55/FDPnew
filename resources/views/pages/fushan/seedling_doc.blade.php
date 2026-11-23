@@ -3,8 +3,6 @@
 <script>
   // var element = document.getElementById("#list1");
   // element.classList.add("now");
-$('.list1').addClass('now');
-$('.list1 hr').css('color', '#91A21C');
 
 </script>
 

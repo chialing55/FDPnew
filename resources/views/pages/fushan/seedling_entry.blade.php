@@ -26,8 +26,6 @@ window.seedlingRoutes = {
   // element.classList.add("now");
 
 $(function() {
-  $('.list4').addClass('now');
-  $('.list4 hr').css('color', '#91A21C');
 })
 
 </script> 

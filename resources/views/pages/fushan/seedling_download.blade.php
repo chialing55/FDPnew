@@ -2,12 +2,19 @@
 
 @section('pagejs')
 <script type="text/javascript">
-  $('.list3').addClass('now');
-  $('.list3 hr').css('color', '#91A21C');
 </script>
 @endsection
 
 @section('rightbox')
+<style>
+    .seedling-field-guide { margin-top: 32px; }
+    .seedling-field-guide table { width: 96%; max-width: 1180px; margin: 0 auto; }
+    .seedling-field-guide th, .seedling-field-guide td { padding: 5px 8px; vertical-align: top; line-height: 1.45; }
+    .seedling-field-guide td:first-child { width: 1%; font-family: monospace; font-weight: 700; white-space: nowrap; }
+    .seedling-field-guide td:nth-child(3) { font-family: monospace; white-space: nowrap; }
+    .seedling-field-guide td:last-child { color: #4b5563; }
+    .seedling-field-table-wrap { overflow-x: auto; }
+</style>
 <div class='flex text_outbox' style='flex-direction: column; align-items: center;'>
     <div class='text_box'>
         <h2>小苗資料下載</h2>
@@ -56,6 +63,29 @@
                 </tr>
             </tbody>
         </table>
+    </div>
+
+    <div class='text_box seedling-field-guide'>
+        <h2 style='margin-top:0;'>下載欄位說明</h2>
+        <hr>
+        <p style='margin:8px 0 14px; color:#4b5563;'>下載欄位由三張正式資料表組成；空白、0、負值及狀態代碼不可互相代用，分析時請配合 census、status、recruit、sprout 與 note 判讀。</p>
+        <div class='seedling-field-table-wrap'>
+            <table class='tablesorter'>
+                <thead>
+                    <tr><th>欄位</th><th>資料意義</th><th>來源資料表／欄位</th><th>限制與判讀</th></tr>
+                </thead>
+                <tbody>
+                    @foreach ($downloadFields as $field)
+                        <tr>
+                            <td>{{ $field['name'] }}</td>
+                            <td>{{ $field['meaning'] }}</td>
+                            <td>{{ $field['source'] }}</td>
+                            <td>{{ $field['note'] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 @endsection

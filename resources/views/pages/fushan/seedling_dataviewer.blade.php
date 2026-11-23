@@ -5,8 +5,6 @@
   // element.classList.add("now");
 
 
-$('.list2').addClass('now');
-$('.list2 hr').css('color', '#91A21C');
 
 </script>
 @endsection

@@ -65,15 +65,17 @@ it('shows three direct downloads without metadata input forms', function (): voi
         ->toContain('<th>說明</th>')
         ->toContain('<th>下載</th>')
         ->toContain('<x-seedling-experiment.download-note />')
-        ->and($note)->toContain('不需輸入日期、輸入者或其他下載條件。');
+        ->and($note)->toContain('檔案為 UTF-8、Tab 分隔的 TXT。');
 });
 
 it('protects both the download page and txt endpoint with admin permission', function (): void {
     $routes = file_get_contents(dirname(__DIR__, 2).'/routes/web_admin_legacy.php');
     $layout = file_get_contents(dirname(__DIR__, 2).'/resources/views/layouts/seedling-experiment.blade.php');
+    $navigation = file_get_contents(dirname(__DIR__, 2).'/resources/views/components/workspace-navigation.blade.php');
 
     expect($routes)
         ->toContain("Route::get('/download', 'download')->middleware('admin')->name('download');")
         ->toMatch("/Route::get\('\/download\/\{experiment\}', 'downloadExperimentTxt'\)\s*->middleware\('admin'\)/")
-        ->and($layout)->toContain("auth()->user()?->is_admin");
+        ->and($layout)->toContain('x-workspace-navigation')
+        ->and($navigation)->toContain("auth()->user()?->is_admin");
 });

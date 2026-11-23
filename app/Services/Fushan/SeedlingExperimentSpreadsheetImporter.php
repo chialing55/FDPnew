@@ -159,7 +159,7 @@ class SeedlingExperimentSpreadsheetImporter
 
             if ($formal['stopped'] !== null) {
                 throw ValidationException::withMessages([
-                    'spreadsheet' => '原始資料上傳及修改後資料整理已完成，但正式資料匯入停在 '
+                    'spreadsheet' => '原始資料上傳及修改後資料整理已完成，但資料匯入大表停在 '
                         .$formal['stopped'].'：'.implode('；', array_slice($formal['errors'], 0, 5)),
                 ]);
             }
@@ -168,7 +168,7 @@ class SeedlingExperimentSpreadsheetImporter
             $recordCount = collect($formal['imported'])->sum('createdRecords');
             $individualCount = collect($formal['imported'])->sum('createdIndividuals');
 
-            return "原始資料上傳完成：{$result['count']} 筆。修改後資料產生及整理完成：{$cleanedCount} 筆，共處理 {$stats['total']} 筆異動（移除重複 {$stats['duplicate_rows_deleted']} 筆）。正式資料匯入完成：{$batchCount} 批，新增個體 {$individualCount} 筆、調查紀錄 {$recordCount} 筆。";
+            return "原始資料上傳完成：{$result['count']} 筆。修改後資料產生及整理完成：{$cleanedCount} 筆，共處理 {$stats['total']} 筆異動（移除重複 {$stats['duplicate_rows_deleted']} 筆）。資料匯入大表完成：{$batchCount} 批，新增個體 {$individualCount} 筆、調查紀錄 {$recordCount} 筆。";
         }
 
         if ($dataset === 'phase2_raw') {
@@ -179,7 +179,7 @@ class SeedlingExperimentSpreadsheetImporter
 
             if ($formal['stopped'] !== null) {
                 throw ValidationException::withMessages([
-                    'spreadsheet' => '原始資料上傳及修改後資料整理已完成，但正式資料匯入停在 '
+                    'spreadsheet' => '原始資料上傳及修改後資料整理已完成，但資料匯入大表停在 '
                         .$formal['stopped'].'：'.implode('；', array_slice($formal['errors'], 0, 5)),
                 ]);
             }
@@ -190,7 +190,7 @@ class SeedlingExperimentSpreadsheetImporter
             $individualCount = collect($formal['imported'])->sum('createdIndividuals');
             $backfilledCount = collect($formal['imported'])->sum('backfilledRecords');
 
-            return "原始資料上傳完成：{$result['count']} 筆。修改後資料產生及整理完成：{$cleanedCount} 筆，共執行 {$correctedCount} 項修正（移除 {$stats['known_rows_deleted']} 筆、補登 {$stats['known_rows_inserted']} 筆）。正式資料匯入完成：{$batchCount} 批，新增樣區 {$plotCount} 個、個體 {$individualCount} 株、調查紀錄 {$recordCount} 筆（補登 {$backfilledCount} 筆）。";
+            return "原始資料上傳完成：{$result['count']} 筆。修改後資料產生及整理完成：{$cleanedCount} 筆，共執行 {$correctedCount} 項修正（移除 {$stats['known_rows_deleted']} 筆、補登 {$stats['known_rows_inserted']} 筆）。資料匯入大表完成：{$batchCount} 批，新增樣區 {$plotCount} 個、個體 {$individualCount} 株、調查紀錄 {$recordCount} 筆（補登 {$backfilledCount} 筆）。";
         }
 
         if (($config['kind'] ?? null) === 'greenhouse') {
@@ -198,7 +198,7 @@ class SeedlingExperimentSpreadsheetImporter
             $formal = app(GreenhouseFormalDataImporter::class)->importRemaining();
             if ($formal['stopped'] !== null) {
                 throw ValidationException::withMessages([
-                    'spreadsheet' => '溫室原始資料上傳及整理完成，但正式資料匯入停在 '
+                    'spreadsheet' => '溫室原始資料上傳及整理完成，但資料匯入大表停在 '
                         .$formal['stopped'].'：'.implode('；', array_slice($formal['errors'], 0, 5)),
                 ]);
             }
@@ -208,7 +208,7 @@ class SeedlingExperimentSpreadsheetImporter
             $individualCount = collect($formal['imported'])->sum('createdIndividuals');
             $recordCount = collect($formal['imported'])->sum('createdRecords');
 
-            return "溫室原始資料上傳完成：{$result['count']} 筆。整理完成：{$cleanedCount} 筆。正式資料匯入完成：{$batchCount} 批，新增處理 {$plotCount} 個、個體 {$individualCount} 株、調查紀錄 {$recordCount} 筆。";
+            return "溫室原始資料上傳完成：{$result['count']} 筆。整理完成：{$cleanedCount} 筆。資料匯入大表完成：{$batchCount} 批，新增處理 {$plotCount} 個、個體 {$individualCount} 株、調查紀錄 {$recordCount} 筆。";
         }
 
         $count = $config['cleaned'] ? $result : $result['count'];

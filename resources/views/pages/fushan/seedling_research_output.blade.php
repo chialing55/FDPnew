@@ -3,7 +3,6 @@
 @section('pagejs')
 <script>
 $(function () {
-  $('.list5').addClass('now');
 
   const hasAppliedRange = @json($hasAppliedRange);
   const startCensus = @json($selectedStartCensus);
@@ -101,6 +100,9 @@ $(function () {
 
 <div class='flex text_outbox'>
     <div style='width: min(960px, 100%);'>
+        <div style='display:flex; justify-content:flex-end; margin:0 0 6px;'>
+            <a href='{{ route('admin.fushan.seedling.research-output.method') }}' class='research-output-method-link'>圖表計算說明</a>
+        </div>
         <form method='GET' action='{{ url()->current() }}' style='display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:12px 0 18px;'>
             <strong>資料範圍</strong>
 
@@ -125,8 +127,12 @@ $(function () {
             <button type='submit' class='datasavebutton' style='width:auto;'>套用</button>
         </form>
 
+        <p style='margin:-6px 0 18px; color:#4b5563; line-height:1.7;'>
+            選擇資料範圍並按「套用」後，展開研究成果項目即可產生圖表；重新選擇範圍並套用，圖表會依新的資料範圍更新。
+        </p>
+
         @if (! $hasAppliedRange)
-            <p style='margin:0;'>請先選擇資料範圍並按「套用」，再開啟各項計畫成果。</p>
+            <p style='margin:0;'>請先選擇資料範圍並按「套用」，再開啟各項研究成果。</p>
         @else
             <div style='display:flex; flex-direction:column; gap:10px;'>
                 @foreach ($outputItems as $item)
