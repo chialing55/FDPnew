@@ -765,7 +765,7 @@ class MortalityController extends Controller
         if (!$surveyImportContext['nextCensus']) {
             $generateBlockedReason = '找不到下一次要處理的 census，請先到調查年度確認設定。';
         } elseif (!$surveyImportContext['targetTableHasData']) {
-            $generateBlockedReason = "請先在匯入調查資料頁準備 `{$surveyImportContext['targetTable']}` 的資料。";
+            $generateBlockedReason = "請先在匯入原始資料頁準備 `{$surveyImportContext['targetTable']}` 的資料。";
         } elseif (!$record1HasData && !$record2HasData) {
             $recordTablesStatusMessage = '目前輸入表單尚未有資料，請先建立本次輸入表單。';
         } elseif ($recordTablesMatchTargetCensus) {
@@ -1001,17 +1001,32 @@ class MortalityController extends Controller
         ]);
     }
 
+    public function modify(Request $request)
+    {
+        $this->ensureProcessAdmin($request);
+
+        $user = $request->user();
+        $site = $request->route('site');
+
+        return view('pages/fushan/mortality_modify', [
+            'site' => $site,
+            'project' => '死亡率調查',
+            'user' => $user->account ?? $user->name,
+        ]);
+    }
+
     public function download(Request $request)
     {
         $user = $request->user();
         $site = $request->route('site');
         $hasCensusRecords = DB::connection('fs_mortality')->table('census_records')->exists();
         $hasTreeIndividuals = DB::connection('fs_mortality')->table('tree_individuals')->exists();
-        $latestDownloadYear = $hasCensusRecords
+        $downloadYearRange = $hasCensusRecords
             ? DB::connection('fs_mortality')
                 ->table('census_records as cr')
                 ->join('censuses as c', 'c.census', '=', 'cr.census')
-                ->max('c.survey_year')
+                ->selectRaw('MIN(c.survey_year) as first_year, MAX(c.survey_year) as last_year')
+                ->first()
             : null;
 
         return view('pages/fushan/mortality_download', [
@@ -1020,7 +1035,8 @@ class MortalityController extends Controller
             'user' => $user->account ?? $user->name,
             'hasCensusRecords' => $hasCensusRecords,
             'hasTreeIndividuals' => $hasTreeIndividuals,
-            'latestDownloadYear' => $latestDownloadYear !== null ? (int) $latestDownloadYear : null,
+            'firstDownloadYear' => $downloadYearRange?->first_year !== null ? (int) $downloadYearRange->first_year : null,
+            'lastDownloadYear' => $downloadYearRange?->last_year !== null ? (int) $downloadYearRange->last_year : null,
         ]);
     }
 

@@ -3,8 +3,6 @@
 @section('pagejs')
     <script>
         $(function() {
-            $('.list4').addClass('now');
-            $('.list4 hr').css('color', '#91A21C');
 
             $('#mortality-note-comment-toggle').on('click', function() {
                 const $panel = $('#mortality-note-comment-list');

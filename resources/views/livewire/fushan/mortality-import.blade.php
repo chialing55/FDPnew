@@ -1,7 +1,10 @@
 <div>
     <div class='text_box'>
-        <h2>資料匯入 (限管理者)</h2>
+        <h2>資料匯入大表（限管理員）</h2>
         <hr>
+        <div class="app-feedback-note app-feedback-note--warning" style="margin:10px 0 16px;">
+            死亡率正式資料目前尚未提供「資料修改」介面。匯入前請先完成雙次輸入比對與人工確認；若匯入後發現錯誤，請先停止後續作業並由資料管理員評估處理方式。
+        </div>
         <p style='margin: 10px 0; font-weight: 800;'>{{ $importNote }}</p>
         <ol>
             <li>先完成兩次資料輸入。</li>

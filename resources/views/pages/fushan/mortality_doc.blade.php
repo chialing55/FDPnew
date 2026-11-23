@@ -2,8 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list1').addClass('now');
-        $('.list1 hr').css('color', '#91A21C');
     </script>
 @endsection
 
@@ -20,46 +18,25 @@
         .record-paper-button {
             display: inline-block;
             padding: 7px 14px;
-            border-radius: 6px;
             border: 0;
+            border-radius: 6px;
             background: #5f857b;
             color: #fff !important;
             text-decoration: none !important;
-            transition: background-color 0.2s cubic-bezier(0.3, 0, 0.5, 1);
-            font-size: 14px;
-            font-weight: 500;
-            line-height: 15px;
-            cursor: pointer;
-        }
-
-        .record-paper-button:hover,
-        .record-paper-button:active,
-        .record-paper-button:visited {
-            color: #fff !important;
-            text-decoration: none !important;
-        }
-
-        .record-paper-button:hover {
-            background: #52756d;
         }
 
         .record-paper-button:disabled {
             background: #d1d5db;
             color: #6b7280 !important;
-            cursor: default;
         }
 
-        .record-paper-hint {
+        .record-paper-hint,
+        .record-paper-alert {
             margin-top: 8px;
             color: #6b7280;
             font-size: 14px;
         }
 
-        .record-paper-alert {
-            margin: 8px 0 0;
-            color: #92400e;
-            font-size: 14px;
-        }
     </style>
     <div class='text_outbox flex'>
         <div class='text_box'>
@@ -84,7 +61,6 @@
             <h3 class="workflow-role-title">管理員</h3>
             <ol>
                 <li>先在<a href="{{ route('admin.fushan.mortality.census') }}">調查年度</a>確認本次調查與年份。</li>
-                <li>到<a href="{{ route('admin.fushan.mortality.survey-import') }}">匯入調查資料</a>上傳新資料或確認本次調查清單。</li>
                 @if ((int) (auth()->user()?->is_admin ?? 0) === 1)
                     <li>到<a class="admin-only-body-link"
                             href="{{ route('admin.fushan.mortality.import') }}">資料處理</a>頁面下方產生最新輸入表單。</li>
@@ -108,11 +84,11 @@
                     <li>確認無誤後，到<a class="admin-only-body-link" href="{{ route('admin.fushan.mortality.import') }}">資料處理</a>將
                         record1 匯入大表。</li>
                     <li>檢查是否需更新 stem 的基本資料。</li>
-                    <li>更新後可產生下一年度資料表，或是匯入新一期資料。</li>
+                    <li>更新後可產生下一年度輸入表。</li>
                 @else
                     <li>確認無誤後，由管理員將 record1 匯入大表。</li>
                     <li>檢查是否需更新 stem 的基本資料。</li>
-                    <li>更新後可產生下一年度資料表，或是匯入新一期資料。</li>
+                    <li>更新後可產生下一年度輸入表。</li>
                 @endif
             </ol>
         </div>

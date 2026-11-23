@@ -17,8 +17,6 @@
 
 @section('pagejs')
     <script>
-        $('.list4').addClass('now');
-        $('.list4 hr').css('color', '#91A21C');
 
         document.addEventListener('DOMContentLoaded', function() {
             const container = document.getElementById('mortality-census-table');

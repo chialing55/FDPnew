@@ -371,6 +371,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('entry.2');
 
             Route::post('/entry/generate', [MortalityController::class, 'generateMortalityEntryTables'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('entry.generate');
 
@@ -383,10 +384,12 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('census.save');
 
             Route::get('/survey-import', [MortalityController::class, 'surveyImport'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('survey-import');
 
             Route::post('/survey-import', [MortalityController::class, 'uploadSurveyImport'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('survey-import.upload');
 
@@ -399,19 +402,27 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->defaults('site', 'fushan')
                 ->name('import');
 
+            Route::get('/modify', [MortalityController::class, 'modify'])
+                ->middleware('admin')
+                ->defaults('site', 'fushan')
+                ->name('modify');
+
             Route::get('/dataviewer', [MortalityController::class, 'dataviewer'])
                 ->defaults('site', 'fushan')
                 ->name('dataviewer');
 
             Route::get('/download', [MortalityController::class, 'download'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('download');
 
             Route::get('/download/census-records', [MortalityController::class, 'downloadCensusRecords'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('download.census-records');
 
             Route::get('/download/tree-individuals', [MortalityController::class, 'downloadTreeIndividuals'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('download.tree-individuals');
 

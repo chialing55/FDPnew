@@ -2,8 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list3').addClass('now');
-        $('.list3 hr').css('color', '#91A21C');
 
         function buildCommentOptionFullLabel(option) {
             const zh = option.comment_zh ? ` / ${option.comment_zh}` : '';

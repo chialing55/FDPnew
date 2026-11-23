@@ -2,14 +2,12 @@
 
 @section('pagejs')
     <script>
-        $('.list4').addClass('now');
-        $('.list4 hr').css('color', '#91A21C');
     </script>
 @endsection
 
 @section('rightbox')
     <div class='text_box' style="width:min(900px, 92vw); text-align:left;">
-        <h2>匯入調查資料</h2>
+        <h2>匯入原始資料</h2>
         <hr>
 
         @if (session('status'))
@@ -27,7 +25,9 @@
         @endif
 
         @if (session('survey_import_summary'))
-            @php($summary = session('survey_import_summary'))
+            @php
+                $summary = session('survey_import_summary');
+            @endphp
             <div style="margin:14px 0; padding:12px; border:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.72); border-radius:6px;">
                 <div style="font-weight:700; margin-bottom:8px;">匯入結果</div>
                 <div>目標 census：{{ $summary['target_census'] ?? '—' }}</div>
@@ -96,7 +96,7 @@
                     style="display:block; margin-bottom:14px; height:38px; border:1px solid rgba(0,0,0,.15); border-radius:6px; background:rgba(255,255,255,.9); padding:12px 12px 0 12px; cursor:pointer;">
                 <button type="submit"
                     style="padding:10px 18px; border:0; border-radius:6px; background:#3f5f5b; color:#fff; cursor:pointer;">
-                    匯入調查資料
+                    匯入原始資料
                 </button>
             </form>
         @else

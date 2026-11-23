@@ -2,8 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list3').addClass('now');
-        $('.list3 hr').css('color', '#91A21C');
     </script>
 @endsection
 
@@ -42,7 +40,9 @@
 
             <form method="POST" action="{{ route('admin.fushan.mortality.entry.generate') }}" style="margin-top:14px;">
                 @csrf
-                @php($generateButtonDisabled = empty($canGenerateRecords) || $recordTablesMatchTargetCensus)
+                @php
+                    $generateButtonDisabled = empty($canGenerateRecords) || $recordTablesMatchTargetCensus;
+                @endphp
                 <button type="submit"
                     {{ $generateButtonDisabled ? 'disabled' : '' }}
                     onclick="{{ $generateButtonDisabled ? 'return false;' : ($recordTablesNeedRefresh ? "return confirm('目前偵測到輸入表單仍有舊年度資料，確定要清除後更新為此次資料嗎？');" : "return confirm('確定要建立第一次與第二次輸入表單資料嗎？');") }}"

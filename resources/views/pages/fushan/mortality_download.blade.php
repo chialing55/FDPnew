@@ -2,8 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list5').addClass('now');
-        $('.list5 hr').css('color', '#91A21C');
     </script>
 @endsection
 
@@ -97,8 +95,8 @@
             <hr>
             <p style="margin: 10px 0 18px;">
                 下載完整死亡率調查資料與個體基本資料（UTF-8、Tab 分隔）。
-                @if ($latestDownloadYear !== null)
-                    目前可下載的最新資料年份為 {{ $latestDownloadYear }} 年。
+                @if ($firstDownloadYear !== null && $lastDownloadYear !== null)
+                    資料年度範圍為 {{ $firstDownloadYear }} - {{ $lastDownloadYear }} 年。
                 @endif
             </p>
             <table class="tablesorter" style="min-width: 720px;">

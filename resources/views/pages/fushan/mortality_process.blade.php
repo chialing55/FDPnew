@@ -2,8 +2,6 @@
 
 @section('pagejs')
     <script>
-        $('.list3').addClass('now');
-        $('.list3 hr').css('color', '#91A21C');
 
         document.addEventListener('DOMContentLoaded', function() {
             const importButton = document.getElementById('census-record-import-button');
@@ -76,7 +74,9 @@
         @endif
 
         @if (session('process_summary'))
-            @php($summary = session('process_summary'))
+            @php
+                $summary = session('process_summary');
+            @endphp
             <div
                 style="margin:14px 0; padding:12px; border:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.72); border-radius:6px;">
                 <div style="font-weight:700; margin-bottom:8px;">處理結果</div>
@@ -90,7 +90,9 @@
     @endif
 
     @if (session('people_process_summary'))
-        @php($peopleSummary = session('people_process_summary'))
+        @php
+            $peopleSummary = session('people_process_summary');
+        @endphp
         <div
             style="margin:14px 0; padding:12px; border:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.72); border-radius:6px;">
             <div style="font-weight:700; margin-bottom:8px;">調查者處理結果</div>
@@ -102,7 +104,9 @@
     @endif
 
     @if (session('tree_individual_process_summary'))
-        @php($treeSummary = session('tree_individual_process_summary'))
+        @php
+            $treeSummary = session('tree_individual_process_summary');
+        @endphp
         <div
             style="margin:14px 0; padding:12px; border:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.72); border-radius:6px;">
             <div style="font-weight:700; margin-bottom:8px;">tree_individuals 同步結果</div>
@@ -113,7 +117,9 @@
     @endif
 
     @if (session('comment_process_summary'))
-        @php($commentSummary = session('comment_process_summary'))
+        @php
+            $commentSummary = session('comment_process_summary');
+        @endphp
         <div
             style="margin:14px 0; padding:12px; border:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.72); border-radius:6px;">
             <div style="font-weight:700; margin-bottom:8px;">Comments 整理結果</div>
@@ -124,7 +130,9 @@
     @endif
 
     @if (session('census_record_import_summary'))
-        @php($importSummary = session('census_record_import_summary'))
+        @php
+            $importSummary = session('census_record_import_summary');
+        @endphp
         <div
             style="margin:14px 0; padding:12px; border:1px solid rgba(0,0,0,.08); background:rgba(255,255,255,.72); border-radius:6px;">
             <div style="font-weight:700; margin-bottom:8px;">`census_records` 匯入結果</div>
