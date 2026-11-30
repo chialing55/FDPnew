@@ -23,7 +23,9 @@ mkdir -p \
     storage/framework/livewire-tmp \
     storage/logs \
     bootstrap/cache \
-    public/FDPfiles/splist/photo
+    public/FDPfiles/splist/photo \
+    public/FDPfiles/fushan/seeds/census \
+    public/FDPfiles/fushan/seeds/survey-scans
 
 for image in public/images/plots/*_thumb.jpg; do
     [ -f "$image" ] || continue
@@ -33,6 +35,8 @@ done
 chown -R www-data:www-data storage bootstrap/cache || true
 chown -R www-data:www-data public/FDPfiles/splist/photo || true
 chmod -R 775 public/FDPfiles/splist/photo || true
+chown -R www-data:www-data public/FDPfiles/fushan/seeds || true
+chmod -R 775 public/FDPfiles/fushan/seeds || true
 chown www-data:www-data public || true
 
 if [ ! -f .env ] && [ -f .env.production ]; then

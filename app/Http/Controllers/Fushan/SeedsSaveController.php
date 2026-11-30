@@ -14,6 +14,8 @@ use App\Models\FsSeedsFulldata;
 use App\Models\FsSeedsRecord1;
 use App\Models\FsSeedsFixlog;
 use App\Services\PlantCatalog\FushanSeedSpeciesService;
+use App\Support\Fushan\SeedTrap;
+use App\Support\Fushan\SeedRecordDefaults;
 
 use App\Jobs\FsSeedsCheck;
 use App\Jobs\SeedsAddButton;
@@ -23,6 +25,56 @@ use App\Support\ResolvesActorAccount;
 class SeedsSaveController extends Controller
 {
     use ResolvesActorAccount;
+
+    private const REVIEW_SYSTEM_FIELDS = [
+        'row_uuid',
+        'admin_modified',
+        'admin_deleted',
+        'updated_at',
+        'updated_id',
+    ];
+
+    private function checknoteErrors(array $rows): array
+    {
+        return collect($rows)
+            ->values()
+            ->map(function (array $row, int $index): ?array {
+                $message = trim((string) ($row['checknote'] ?? ''));
+                if ($message === '') {
+                    return null;
+                }
+
+                return [
+                    'row' => $index,
+                    'recordKey' => (string) ($row['id'] ?? ''),
+                    'field' => 'checknote',
+                    'code' => 'seed_validation',
+                    'message' => $message,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function saveFeedback(string $successMessage, array $rows): array
+    {
+        $errors = $this->checknoteErrors($rows);
+
+        if ($errors !== []) {
+            return [
+                'status' => 'partial',
+                'message' => "資料已儲存，但有 ".count($errors).' 筆未通過檢查，請依檢查欄修正。',
+                'errors' => $errors,
+            ];
+        }
+
+        return [
+            'status' => $successMessage !== '' ? 'success' : 'noop',
+            'message' => $successMessage !== '' ? $successMessage : '沒有資料異動。',
+            'errors' => [],
+        ];
+    }
 
     protected function resolveSeedsPageById(array $rows, $targetId, int $perPage = 29): int
     {
@@ -60,10 +112,30 @@ class SeedsSaveController extends Controller
         return (string) (FsSeedsFulldata::query()->value('census') ?? '');
     }
 
+    protected function normalizeSeedInputRow(array $row): array
+    {
+        return array_merge([
+            'id' => '',
+            'census' => '',
+            'trap' => '',
+            'csp' => '',
+            'code' => '',
+            'count' => '',
+            'seeds' => '',
+            'viability' => '',
+            'fragments' => '',
+            'sex' => '',
+            'identifier' => '',
+            'note' => '',
+            'checknote' => '',
+        ], $row);
+    }
+
     protected function prepareInsertRow(array $row, array $spinfo, array $existingSigns, string $type, string $updatedBy, ?string $fallbackCensus = null): array
     {
+        $row = $this->normalizeSeedInputRow($row);
         $row['census'] = $this->resolveSeedsCensus($type, $row, $fallbackCensus);
-        $row['trap'] = str_pad($row['trap'] ?? '', 3, '0', STR_PAD_LEFT);
+        $row['trap'] = SeedTrap::normalize($row['trap'] ?? '');
         if (($row['code'] ?? '') === '') {
             $row['code'] = '0';
         }
@@ -86,7 +158,7 @@ class SeedsSaveController extends Controller
 
         $inlist = [];
         foreach ($checkedRow as $key => $value) {
-            if ($key === 'd') {
+            if ($key === 'd' || in_array($key, self::REVIEW_SYSTEM_FIELDS, true)) {
                 continue;
             }
             if ($value === null) {
@@ -101,6 +173,10 @@ class SeedsSaveController extends Controller
         $inlist['checknote'] = $checknote;
         $inlist['updated_id'] = $updatedBy;
         $inlist['updated_at'] = now();
+
+        if ($type === 'record') {
+            $inlist['row_uuid'] = (string) \Illuminate\Support\Str::uuid();
+        }
 
         if ($type === 'fulldata') {
             $inlist['id'] = '0';
@@ -141,10 +217,9 @@ class SeedsSaveController extends Controller
     public $identifier = '黃小俊';
 
     //重新載入資料
-    public function getRedata()
+    public function getRedata($census)
     {
-
-        $data1 = FsSeedsRecord1::query()->orderBy('id')->get()->toArray();
+        $data1 = FsSeedsRecord1::query()->where('census', $census)->orderBy('id')->get()->toArray();
         $ob_table = new SeedsAddButton;
         $redata = $ob_table->addbutton($data1, 'record');
 
@@ -181,6 +256,7 @@ class SeedsSaveController extends Controller
     //已輸入資料的修改與儲存
     public function savedata(Request $request, $type)
     {
+        $this->authorizeFormalDataChange($type);
         $table = $this->getTableInstance($type);
         $data_all = $request->all();
         $data = $data_all['data'];
@@ -189,10 +265,13 @@ class SeedsSaveController extends Controller
 
         $spinfo = $this->spinfo();
         $requestCensus = (string) ($request->input('currentCensus') ?? '');
+        $this->authorizeRecordChange($type, $requestCensus);
         $ids = collect($data)->pluck('id')->filter()->unique()->toArray();
 
         // 一次取得舊資料，用 id 建立 map
-        $existingRows = $table::whereIn('id', $ids)->get()->keyBy('id')->toArray();
+        $existingRows = $table::whereIn('id', $ids)
+            ->when($type === 'record', fn ($query) => $query->where('census', $requestCensus))
+            ->get()->keyBy('id')->toArray();
 
         // 一次建立所有 checksign（重複比對用）
         $census = $data[0]['census'] ?? '';
@@ -204,7 +283,7 @@ class SeedsSaveController extends Controller
             ->toArray();
         $existingSigns = array_count_values(
             ($type === 'record')
-                ? \App\Models\FsSeedsRecord1::selectRaw("CONCAT(census, trap, csp, code) AS sign")->pluck('sign')->toArray()
+                ? \App\Models\FsSeedsRecord1::where('census', $requestCensus)->where('admin_deleted', false)->selectRaw("CONCAT(census, trap, csp, code) AS sign")->pluck('sign')->toArray()
                 : \App\Models\FsSeedsFulldata::query()
                     ->when($requestCensuses !== [], fn ($query) => $query->whereIn('census', $requestCensuses))
                     ->when($requestCensuses === [], fn ($query) => $query->where('census', $census))
@@ -216,9 +295,11 @@ class SeedsSaveController extends Controller
         $hasUpdatedRows = false;
         $hasInsertedRows = false;
         $insertedIds = [];
+        $savedCells = [];
 
         foreach ($data as $item) {
-            $id = $item['id'];
+            $item = $this->normalizeSeedInputRow($item);
+            $id = $item['id'] ?? null;
             if (!isset($existingRows[$id])) {
                 if (trim((string)($item['trap'] ?? '')) === '') {
                     continue;
@@ -249,18 +330,18 @@ class SeedsSaveController extends Controller
             }
 
             $original = $existingRows[$id];
-            $item['trap'] = str_pad($item['trap'], 3, '0', STR_PAD_LEFT);
+            $item['trap'] = SeedTrap::normalize($item['trap']);
             $originalSign = ($original['census'] ?? '') . ($original['trap'] ?? '') . ($original['csp'] ?? '') . ($original['code'] ?? '');
 
-            $excludeFields = ['checknote', 'updated_at', 'updated_id'];
+            $excludeFields = array_merge(self::REVIEW_SYSTEM_FIELDS, ['checknote']);
             $hasChange = false;
             $updatedes = [];
 
             foreach ($original as $key => $val) {
                 if (in_array($key, $excludeFields)) continue;
-                if ((string) $val !== (string) $item[$key]) {
+                if ((string) $val !== (string) ($item[$key] ?? '')) {
                     $hasChange = true;
-                    $updatedes[$key] = $val . "=>" . $item[$key];
+                    $updatedes[$key] = $val . "=>" . ($item[$key] ?? '');
                 }
             }
 
@@ -277,7 +358,7 @@ class SeedsSaveController extends Controller
 
             $uplist = [];
             foreach ($updated as $key => $val) {
-                if ($key === 'd') continue;
+                if ($key === 'd' || in_array($key, self::REVIEW_SYSTEM_FIELDS, true)) continue;
                 $uplist[$key] = $val ?? '';
             }
 
@@ -287,6 +368,12 @@ class SeedsSaveController extends Controller
             $table::where('id', $id)->update($uplist);
             $hasUpdatedRows = true;
             $lastUpdatedId = $id;
+            foreach (array_keys($updatedes) as $field) {
+                $savedCells[] = [
+                    'recordKey' => (string) $id,
+                    'field' => $field,
+                ];
+            }
 
             if ($type === 'fulldata' && !empty($updatedes)) {
                 $updatedes['id'] = $id;
@@ -311,7 +398,7 @@ class SeedsSaveController extends Controller
 
         // 回傳更新後頁面與資料
         if ($type === 'record') {
-            $redata = $this->getRedata();
+            $redata = $this->getRedata($requestCensus);
             $thispage = $this->resolveSeedsPageById($redata, $lastUpdatedId);
         } else {
             $redata = $this->getRedata2($data[0]['census']);
@@ -320,23 +407,26 @@ class SeedsSaveController extends Controller
         if ($lastUpdatedId === null) {
             $thispage = 1; // 如果沒有更新，則回到第一頁
         }
+        $feedback = $this->saveFeedback($datasavenote, $redata);
         return [
-            'result' => 'ok',
+            'ok' => true,
+            ...$feedback,
             'data' => $redata,
             'thispage' => $thispage,
-            'seedssavenote' => $datasavenote,
-            'seedssavenote_type' => $datasavenote !== '' ? 'success' : '',
             'inserted_ids' => $insertedIds,
+            'saved_cells' => $savedCells,
         ];
     }
 
     //空白表單的輸入與儲存
     public function savedata1(Request $request, $type)
     {
+        $this->authorizeFormalDataChange($type);
         $table = $this->getTableInstance($type);
         $data_all = $request->all();
         $data = $data_all['data'];
         $requestCensus = (string) ($request->input('currentCensus') ?? '');
+        $this->authorizeRecordChange($type, $requestCensus);
 
         $user = $this->actorAccount($request);
 
@@ -347,7 +437,7 @@ class SeedsSaveController extends Controller
         $census = $data[0]['census'];
         if ($type === 'record') {
             $existingSigns = array_count_values(
-                FsSeedsRecord1::selectRaw("CONCAT(census, trap, csp, code) AS sign")->pluck('sign')->toArray()
+                FsSeedsRecord1::where('census', $requestCensus)->where('admin_deleted', false)->selectRaw("CONCAT(census, trap, csp, code) AS sign")->pluck('sign')->toArray()
             );
         } else {
             $requestCensuses = collect($data)
@@ -370,7 +460,7 @@ class SeedsSaveController extends Controller
         $fixlogList = [];
 
         foreach ($data as $row) {
-            if (trim($row['trap']) === '') continue;
+            if (trim((string) ($row['trap'] ?? '')) === '') continue;
             $inlist = $this->prepareInsertRow($row, $spinfo, $existingSigns, $type, $user, $requestCensus);
 
             $newId = $table::insertGetId($inlist);
@@ -399,7 +489,7 @@ class SeedsSaveController extends Controller
         }
 
         // 回傳空表格
-        $redata = ($type === 'record') ? $this->getRedata() : $this->getRedata2($census);
+        $redata = ($type === 'record') ? $this->getRedata($requestCensus) : $this->getRedata2($census);
         $emptytable = [];
         for ($k = 0; $k < 29; $k++) {
             $emptytable[] = [
@@ -418,13 +508,15 @@ class SeedsSaveController extends Controller
             ];
         }
 
+        $feedback = $this->saveFeedback($insertedIds !== [] ? '已新增資料' : '', $redata);
+
         return [
-            'result' => 'ok',
+            'ok' => true,
+            ...$feedback,
             'data' => $redata,
             'emptytable' => $emptytable,
-            'seedssavenote' => '已新增資料',
-            'seedssavenote_type' => 'success',
             'inserted_ids' => $insertedIds,
+            'saved_cells' => [],
         ];
     }
 
@@ -432,6 +524,7 @@ class SeedsSaveController extends Controller
     //刪除已輸入資料
     public function deletedata(Request $request, $id, $info, $thispage, $type)
     {
+        $this->authorizeFormalDataChange($type);
         $user = $this->actorAccount($request);
 
 
@@ -443,13 +536,15 @@ class SeedsSaveController extends Controller
 
         if (!$record) {
             return [
-                'result' => 'error',
+                'ok' => false,
+                'status' => 'error',
                 'message' => '指定資料不存在',
-                'seedssavenote_type' => 'error',
+                'errors' => [],
             ];
         }
 
         $census = $record->census;
+        $this->authorizeRecordChange($type, (string) $census);
         $trap = $record->trap;
 
         // 儲存用於 fixlog 的描述
@@ -493,7 +588,7 @@ class SeedsSaveController extends Controller
                     'viability' => '0',
                     'fragments' => '0',
                     'sex' => '',
-                    'identifier' => $this->identifier,
+                    'identifier' => SeedRecordDefaults::NOTHING_IDENTIFIER,
                     'note' => '',
                     'checknote' => '',
                     'updated_id' => $user,
@@ -504,21 +599,43 @@ class SeedsSaveController extends Controller
 
         // 重新取得資料與頁碼
         if ($type === 'record') {
-            $redata = $this->getRedata();
-            $thispage = ceil($id / 29);
+            $redata = $this->getRedata($census);
         } else {
             $redata = $this->getRedata2($census);
-            $k = ($id - $redata[0]['id']) + 1;
-            $thispage = ceil($k / 29);
         }
 
+        // 刪除後原頁可能已不存在；回傳最後一個有效頁碼，避免前端停在空白頁。
+        $lastPage = max(1, (int) ceil(count($redata) / 29));
+        $thispage = max(1, min((int) $thispage, $lastPage));
+
+        $feedback = $this->saveFeedback($datasavenote, $redata);
+
         return [
-            'result' => 'ok',
+            'ok' => true,
+            ...$feedback,
             'data' => $redata,
             'thispage' => $thispage,
-            'seedssavenote' => $datasavenote,
-            'seedssavenote_type' => 'success',
+            'saved_cells' => [],
         ];
+    }
+
+    private function authorizeFormalDataChange(string $type): void
+    {
+        if ($type === 'fulldata') {
+            abort_unless((int) (auth()->user()?->is_admin ?? 0) === 1, 403);
+        }
+    }
+
+    private function authorizeRecordChange(string $type, string $census): void
+    {
+        if ($type !== 'record') {
+            return;
+        }
+
+        abort_if($census === '', 422, 'census 不得為空白。');
+        $status = FsSeedsDateinfo::query()->where('census', $census)->value('status');
+        $isAdmin = (bool) (auth()->user()?->is_admin ?? false);
+        abort_unless($status === 'in_progress' || ($isAdmin && $status === 'pending_review'), 409, '此期次目前不可修改。');
     }
 
     public function saveUnknownData(Request $request, string $unk, string $type)
@@ -566,10 +683,10 @@ class SeedsSaveController extends Controller
 
             if ($hasContent && trim((string) ($row['census'] ?? '')) === '') {
                 return [
-                    'result' => 'error',
+                    'ok' => false,
+                    'status' => 'error',
                     'message' => '新增 UNKNOWN 資料時，census 不得為空白。',
-                    'seedssavenote' => '新增 UNKNOWN 資料時，census 不得為空白。',
-                    'seedssavenote_type' => 'error',
+                    'errors' => [],
                 ];
             }
         }
@@ -589,113 +706,14 @@ class SeedsSaveController extends Controller
     }
 
 
-    //輸入完成檢查，並匯入大表
+    // 舊版直接匯入入口已停用；新流程由 SeedsWorkflowController 送審與結案。
     public function finishnote(Request $request)
     {
-        $user = $this->actorAccount($request);
-
-
-        $finishnote = '';
-        $spinfo = $this->spinfo();
-
-        // 檢查是否有未修正錯誤資料
-        $hasErrors = FsSeedsRecord1::where('checknote', '!=', '')->exists();
-        if ($hasErrors) {
-            return [
-                'result' => 'ok',
-                'finishnote' => '有資料錯誤未更正',
-                'finishnote_type' => 'error',
-            ];
-        }
-
-        // 取得所有 record 資料（用 trap 分組）
-        $records = FsSeedsRecord1::all()->groupBy('trap');
-        if ($records->isEmpty()) {
-            return [
-                'result' => 'ok',
-                'finishnote' => '無可匯入資料',
-                'finishnote_type' => 'error',
-            ];
-        }
-
-        // 用其中一筆資料的欄位建立預設空值 inlistf
-        $datacol = FsSeedsRecord1::first();
-        $inlistf = [];
-        foreach ($datacol->toArray() as $key => $val) {
-            $inlistf[$key] = '';
-        }
-        $inlistf['id'] = '0';
-        $inlistf['census'] = $datacol->census;
-
-        $insertList = [];
-        $trapHasData = [];
-
-        // 遍歷每個有資料的 trap
-        foreach ($records as $trap => $dataGroup) {
-            $trap = str_pad($trap, 3, '0', STR_PAD_LEFT);
-            $trapHasData[] = $trap;
-
-            foreach ($dataGroup as $record) {
-                $row = $record->toArray();
-                $row['id'] = '0';
-
-                foreach ($row as $key => $val) {
-                    if ($val === null) $val = '';
-                    $inlist[$key] = $val;
-                }
-
-                if (isset($spinfo[$inlist['csp']])) {
-                    $inlist['sp'] = $spinfo[$inlist['csp']]['sp'];
-                    $inlist['identified'] = $spinfo[$inlist['csp']]['identified'];
-                } else {
-                    $inlist['sp'] = '';
-                    $inlist['identified'] = 'N';
-                }
-
-                $inlist['updated_id'] = $user;
-                $inlist['updated_at'] = now();
-
-                $insertList[] = $inlist;
-            }
-        }
-
-        // 生成 001~107 的 trap，補缺漏
-        for ($j = 1; $j <= 107; $j++) {
-            $trap = str_pad($j, 3, '0', STR_PAD_LEFT);
-            if (!in_array($trap, $trapHasData)) {
-                $inlist = $inlistf;
-                $inlist['trap'] = $trap;
-                $inlist['csp'] = 'nothing';
-                $inlist['sp'] = 'NOTHING';
-                $inlist['identified'] = 'Y';
-                $inlist['code'] = '0';
-                $inlist['count'] = '0';
-                $inlist['seeds'] = '0';
-                $inlist['viability'] = '0';
-                $inlist['fragments'] = '0';
-                $inlist['sex'] = '';
-                $inlist['identifier'] = $this->identifier;
-                $inlist['note'] = '';
-                $inlist['checknote'] = '';
-                $inlist['updated_id'] = $user;
-                $inlist['updated_at'] = now();
-
-                $insertList[] = $inlist;
-            }
-        }
-
-        // 寫入資料
-        if (!empty($insertList)) {
-            FsSeedsFulldata::insert($insertList);
-        }
-
-        // 清空暫存表
-        FsSeedsRecord1::truncate();
-
-        return [
-            'result' => 'ok',
-            'finishnote' => '',
-            'finishnote_type' => '',
-        ];
+        return response()->json([
+            'ok' => false,
+            'status' => 'error',
+            'message' => '請使用「輸入完成，進行檢查」的新送審流程。',
+            'errors' => [],
+        ], 409);
     }
 }

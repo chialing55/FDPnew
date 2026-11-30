@@ -34,7 +34,7 @@ class SeedsAddButton
             $escapedType = htmlspecialchars($type);
 
 
-            $button1 = "<button name='deletedata' onclick='deleteid(\"$escapedTag\",\"$escapedInfo\", \"$escapedThispage\", \"$escapedType\")')><i class='fa-solid fa-xmark'></button>";
+            $button1 = "<button type='button' name='deletedata' onclick='deleteid(\"$escapedTag\",\"$escapedInfo\",\"$escapedThispage\",\"$escapedType\",this)'><i class='fa-solid fa-xmark'></i></button>";
             $entrytable[$i]['d']=$button1;
         }
 

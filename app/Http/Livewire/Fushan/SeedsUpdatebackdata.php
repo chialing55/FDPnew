@@ -21,12 +21,18 @@ use App\Jobs\SeedsAddButton;
 class SeedsUpdatebackdata extends Component
 {
 
+    public $user = '';
+    public $site = '';
     public $selectCensus = '';
+    public $selectCensusDate = '';
     public $censuslist = [];
+    public $checkErrorCounts = [];
     // public $censusdata=[];
 
-    public function mount()
+    public function mount($user = '', $site = '')
     {
+        $this->user = $user;
+        $this->site = $site;
 
         $census = FsSeedsFulldata::select('census')->groupBy('census')->orderByDesc('census')->get()->toArray();
         // dd($census);
@@ -35,13 +41,26 @@ class SeedsUpdatebackdata extends Component
         }
 
         $this->censuslist = $censuslist;
+        $this->checkErrorCounts = FsSeedsFulldata::query()
+            ->select('census', DB::raw('count(*) as error_count'))
+            ->whereNotNull('checknote')
+            ->whereRaw("TRIM(checknote) <> ''")
+            ->groupBy('census')
+            ->orderByDesc('census')
+            ->get()
+            ->mapWithKeys(fn ($row) => [(string) $row->census => (int) $row->error_count])
+            ->all();
         // dd($censuslist);
 
 
     }
 
-    public function searchCensus()
+    public function searchCensus($census = null)
     {
+        if ($census !== null) {
+            $this->selectCensus = $census;
+        }
+
         $census = $this->selectCensus;
 
         $this->createTable($census);
@@ -53,6 +72,9 @@ class SeedsUpdatebackdata extends Component
     //建立檢視表單
     public function createTable($census)
     {
+        $this->selectCensusDate = (string) (FsSeedsDateinfo::query()
+            ->where('census', $census)
+            ->value('date') ?? '');
 
         // $entrytable1=FsSeedsRecord1::query()->orderBy('trap', 'asc')->orderBy('csp', 'asc')->orderBy('code', 'asc')->get()->toArray();
 

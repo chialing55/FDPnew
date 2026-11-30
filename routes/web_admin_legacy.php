@@ -32,6 +32,7 @@ use App\Http\Controllers\Fushan\SeedlingSaveController;
 use App\Http\Controllers\Fushan\SeedlingAlternote;
 
 use App\Http\Controllers\Fushan\SeedsSaveController;
+use App\Http\Controllers\Fushan\SeedsWorkflowController;
 
 // Shoushan actions
 use App\Http\Controllers\Shoushan\S10mTreePDFController;
@@ -124,7 +125,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         Route::get('/entry', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->name('entry');
         Route::get('/process', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'process')->middleware('admin')->name('process');
         Route::get('/viewer', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'viewer')->name('viewer');
-        Route::get('/download', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'download')->middleware('admin')->name('download');
+        Route::get('/download', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'download')->middleware('project-feature:hapen,tree,download')->name('download');
     });
 
     Route::prefix('nanjenshan/mortality')->middleware('scope:nanjenshan,mortality')->name('nanjenshan.mortality.')->group(function () {
@@ -134,7 +135,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         Route::get('/entry', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'entry')->name('entry');
         Route::get('/process', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'process')->middleware('admin')->name('process');
         Route::get('/viewer', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'viewer')->name('viewer');
-        Route::get('/download', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'download')->middleware('admin')->name('download');
+        Route::get('/download', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'download')->middleware('project-feature:nanjenshan,mortality,download')->name('download');
     });
 
     /*
@@ -207,7 +208,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('dataviewer');
 
             Route::get('/download', [GeoTreeSurveyController::class, 'download'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,geo-tree-survey,download')
                 ->defaults('site', 'fushan')
                 ->name('download');
 
@@ -261,17 +262,17 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('import');
 
             Route::get('/download', [SeedlingController::class, 'download'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,seedling,download')
                 ->defaults('site', 'fushan')
                 ->name('download');
 
             Route::get('/download/seedling', [SeedlingController::class, 'downloadSeedling'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,seedling,download')
                 ->defaults('site', 'fushan')
                 ->name('download.seedling');
 
             Route::get('/download/all-data', [SeedlingController::class, 'downloadAllSeedling'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,seedling,download')
                 ->defaults('site', 'fushan')
                 ->name('download.all-data');
 
@@ -342,9 +343,11 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 Route::get('/groundcover-phase2', 'groundcoverPhase2')->name('groundcover-phase2');
                 Route::get('/greenhouse', 'greenhouse')->name('greenhouse');
                 Route::get('/data', 'data')->name('data');
-                Route::get('/download', 'download')->middleware('admin')->name('download');
+                Route::get('/download', 'download')
+                    ->middleware('project-feature:fushan,seedling-experiment,download')
+                    ->name('download');
                 Route::get('/download/{experiment}', 'downloadExperimentTxt')
-                    ->middleware('admin')
+                    ->middleware('project-feature:fushan,seedling-experiment,download')
                     ->whereIn('experiment', ['groundcover_phase1', 'groundcover_phase2', 'greenhouse'])
                     ->name('download.txt');
             });
@@ -416,17 +419,17 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('dataviewer');
 
             Route::get('/download', [MortalityController::class, 'download'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,mortality,download')
                 ->defaults('site', 'fushan')
                 ->name('download');
 
             Route::get('/download/census-records', [MortalityController::class, 'downloadCensusRecords'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,mortality,download')
                 ->defaults('site', 'fushan')
                 ->name('download.census-records');
 
             Route::get('/download/tree-individuals', [MortalityController::class, 'downloadTreeIndividuals'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,mortality,download')
                 ->defaults('site', 'fushan')
                 ->name('download.tree-individuals');
 
@@ -579,10 +582,54 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->defaults('site', 'fushan')
                 ->name('note');
 
+            Route::get('/workflow', [SeedsController::class, 'workflow'])
+                ->defaults('site', 'fushan')
+                ->name('workflow');
+
             // 舊：/admin/fushan/seeds/entry
             Route::get('/entry', [SeedsController::class, 'entry'])
                 ->defaults('site', 'fushan')
                 ->name('entry');
+
+            Route::get('/submission-check/{census}', [SeedsWorkflowController::class, 'check'])
+                ->whereNumber('census')->name('submission-check');
+            Route::post('/submission-check/{census}/submit', [SeedsWorkflowController::class, 'submit'])
+                ->whereNumber('census')->name('submission-submit');
+            Route::get('/submissions', [SeedsWorkflowController::class, 'submissions'])->name('submissions');
+            Route::get('/submissions/{census}', [SeedsWorkflowController::class, 'submissionDetail'])
+                ->whereNumber('census')->name('submissions.show');
+            Route::get('/pending-data/{census?}', [SeedsWorkflowController::class, 'pendingData'])
+                ->whereNumber('census')->name('pending-data');
+            Route::get('/scans', [SeedsWorkflowController::class, 'scans'])->name('scans');
+            Route::get('/reviews', [SeedsWorkflowController::class, 'reviews'])->middleware('admin')->name('reviews');
+            Route::get('/reviews/{census}/edit', [SeedsWorkflowController::class, 'edit'])
+                ->middleware('admin')->whereNumber('census')->name('reviews.edit');
+            Route::put('/reviews/{census}/table', [SeedsWorkflowController::class, 'saveTable'])
+                ->middleware('admin')->whereNumber('census')->name('reviews.table.save');
+            Route::get('/reviews/{census}/items', [SeedsWorkflowController::class, 'reviewItems'])
+                ->middleware('admin')->whereNumber('census')->name('reviews.items');
+            Route::post('/reviews/{census}/rows/{id}/review', [SeedsWorkflowController::class, 'createRowReview'])
+                ->middleware('admin')->whereNumber('census')->whereNumber('id')->name('reviews.rows.review');
+            Route::patch('/reviews/{census}/rows/{id}/delete', [SeedsWorkflowController::class, 'toggleDelete'])
+                ->middleware('admin')->whereNumber('census')->whereNumber('id')->name('reviews.rows.delete');
+            Route::post('/reviews/items/{item}/request', [SeedsWorkflowController::class, 'requestSupplement'])
+                ->middleware('admin')->whereNumber('item')->name('reviews.items.request');
+            Route::post('/reviews/items/{item}/respond', [SeedsWorkflowController::class, 'completeSupplement'])
+                ->whereNumber('item')->name('reviews.items.respond');
+            Route::post('/reviews/items/{item}/confirm', [SeedsWorkflowController::class, 'confirmItem'])
+                ->middleware('admin')->whereNumber('item')->name('reviews.items.confirm');
+            Route::post('/files/{census}', [SeedsWorkflowController::class, 'upload'])
+                ->whereNumber('census')->name('files.upload');
+            Route::get('/files/download/{file}', [SeedsWorkflowController::class, 'download'])
+                ->whereNumber('file')->name('files.download');
+            Route::get('/files/preview/{file}', [SeedsWorkflowController::class, 'preview'])
+                ->whereNumber('file')->name('files.preview');
+            Route::delete('/files/photos/{file}', [SeedsWorkflowController::class, 'destroyPhoto'])
+                ->whereNumber('file')->name('files.photos.destroy');
+            Route::post('/scans/{census}/confirm', [SeedsWorkflowController::class, 'confirmScan'])
+                ->middleware('admin')->whereNumber('census')->name('scans.confirm');
+            Route::post('/reviews/{census}/close', [SeedsWorkflowController::class, 'close'])
+                ->middleware('admin')->whereNumber('census')->name('reviews.close');
 
             // 舊：/admin/fushan/seeds/showdata
             Route::get('/showdata', [SeedsController::class, 'showdata'])
@@ -590,22 +637,22 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('showdata');
 
             Route::get('/download', [SeedsController::class, 'download'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,seeds,download')
                 ->defaults('site', 'fushan')
                 ->name('download');
 
             Route::get('/download/fulldata', [SeedsController::class, 'downloadFulldata'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,seeds,download')
                 ->defaults('site', 'fushan')
                 ->name('download.fulldata');
 
             Route::get('/download/fulldata-table', [SeedsController::class, 'downloadFulldataTable'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,seeds,download')
                 ->defaults('site', 'fushan')
                 ->name('download.fulldata-table');
 
             Route::get('/download/datainfo', [SeedsController::class, 'downloadDatainfo'])
-                ->middleware('admin')
+                ->middleware('project-feature:fushan,seeds,download')
                 ->defaults('site', 'fushan')
                 ->name('download.datainfo');
 
@@ -637,6 +684,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
 
             // 舊：/admin/fushan/seeds/updateBackData
             Route::get('/update-back-data', [SeedsController::class, 'updateBackData'])
+                ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('update-back-data');
         });
@@ -657,17 +705,17 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->name('dataviewer');
 
             Route::get('/download', [NanjenshanSeedlingController::class, 'download'])
-                ->middleware('admin')
+                ->middleware('project-feature:nanjenshan,seedling,download')
                 ->defaults('site', 'nanjenshan')
                 ->name('download');
 
             Route::get('/download/all-data', [NanjenshanSeedlingController::class, 'downloadAllData'])
-                ->middleware('admin')
+                ->middleware('project-feature:nanjenshan,seedling,download')
                 ->defaults('site', 'nanjenshan')
                 ->name('download.all-data');
 
             Route::get('/download/quadrats', [NanjenshanSeedlingController::class, 'downloadQuadrats'])
-                ->middleware('admin')
+                ->middleware('project-feature:nanjenshan,seedling,download')
                 ->defaults('site', 'nanjenshan')
                 ->name('download.quadrats');
         });

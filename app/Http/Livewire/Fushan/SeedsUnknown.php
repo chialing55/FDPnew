@@ -9,29 +9,45 @@ use Illuminate\Support\Facades\File;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-//unk種子資訊
+// unk種子資訊
 class SeedsUnknown extends Component
 {
     use WithFileUploads;
 
     public $unk = '%';
+
     public $unkdes = [];
+
     public $unkphoto = [];
+
     public $unklist = [];
+
     public $user;
 
     public $editorOpen = false;
+
     public $editorMode = 'edit';
+
     public $editingUnkName = '';
+
     public $editingUnkDes = '';
+
     public $editingPhotos = [];
+
     public $newUnkName = '';
+
     public $newUnkDes = '';
+
     public $newPhotoCode = '1';
+
     public $newPhotoCensusTime = '';
+
     public $newPhotoPhotoby = '';
+
     public $newPhotoDes = '';
+
     public $newPhotoFile;
+
     public $editorMessage = '';
 
     public $codelist = [
@@ -60,7 +76,8 @@ class SeedsUnknown extends Component
         $this->reloadData();
     }
 
-    public function openData($url, $unk){
+    public function openData($url, $unk)
+    {
         $request = request();
         $request->session()->put('unk', $unk);
 
@@ -75,6 +92,7 @@ class SeedsUnknown extends Component
 
     public function openCreateUnknown(): void
     {
+        $this->authorizeAdmin();
         $this->resetEditorState();
         $this->editorMode = 'create';
         $this->newUnkName = $this->suggestNextUnkName();
@@ -84,12 +102,14 @@ class SeedsUnknown extends Component
 
     public function openEditor(string $unkname): void
     {
+        $this->authorizeAdmin();
         $this->resetEditorState();
 
         $unk = FsSeedsUnk::query()->where('unkname', $unkname)->first();
 
-        if (!$unk) {
+        if (! $unk) {
             $this->editorMessage = "找不到 {$unkname}。";
+
             return;
         }
 
@@ -125,6 +145,7 @@ class SeedsUnknown extends Component
 
     public function createUnknown(): void
     {
+        $this->authorizeAdmin();
         $this->validate([
             'newUnkName' => ['required', 'string', 'max:20'],
             'newUnkDes' => ['nullable', 'string', 'max:1000'],
@@ -137,6 +158,7 @@ class SeedsUnknown extends Component
 
         if (FsSeedsUnk::query()->where('unkname', $name)->exists()) {
             $this->addError('newUnkName', "{$name} 已存在。");
+
             return;
         }
 
@@ -155,6 +177,7 @@ class SeedsUnknown extends Component
 
     public function saveUnknownDescription(): void
     {
+        $this->authorizeAdmin();
         $this->validate([
             'editingUnkDes' => ['nullable', 'string', 'max:1000'],
         ], [], [
@@ -175,12 +198,13 @@ class SeedsUnknown extends Component
 
     public function savePhoto(int $photoId): void
     {
-        if (!isset($this->editingPhotos[$photoId])) {
+        $this->authorizeAdmin();
+        if (! isset($this->editingPhotos[$photoId])) {
             return;
         }
 
         $this->validate([
-            "editingPhotos.{$photoId}.code" => ['required', 'in:' . implode(',', array_keys($this->codelist))],
+            "editingPhotos.{$photoId}.code" => ['required', 'in:'.implode(',', array_keys($this->codelist))],
             "editingPhotos.{$photoId}.censustime" => ['nullable', 'date_format:Y-m-d'],
             "editingPhotos.{$photoId}.photoby" => ['nullable', 'string', 'max:100'],
             "editingPhotos.{$photoId}.des" => ['nullable', 'string', 'max:1000'],
@@ -207,12 +231,13 @@ class SeedsUnknown extends Component
 
     public function deletePhoto(int $photoId): void
     {
+        $this->authorizeAdmin();
         $photo = FsSeedsUnkPhoto::query()
             ->where('id', $photoId)
             ->where('unkname', $this->editingUnkName)
             ->first();
 
-        if (!$photo) {
+        if (! $photo) {
             return;
         }
 
@@ -232,6 +257,7 @@ class SeedsUnknown extends Component
 
     public function updatedNewPhotoFile(): void
     {
+        $this->authorizeAdmin();
         if ($this->newPhotoFile) {
             $this->uploadPhoto();
         }
@@ -239,6 +265,7 @@ class SeedsUnknown extends Component
 
     public function uploadPhoto(): void
     {
+        $this->authorizeAdmin();
         $this->validate([
             'newPhotoFile' => ['required', 'image', 'max:10240'],
         ], [], [
@@ -291,7 +318,14 @@ class SeedsUnknown extends Component
             ->toArray();
 
         $this->unkphoto = [];
+        $visibleUnknownNames = collect($this->unkdes)->pluck('unkname')->all();
+
+        if ($visibleUnknownNames === []) {
+            return;
+        }
+
         FsSeedsUnkPhoto::query()
+            ->whereIn('unkname', $visibleUnknownNames)
             ->orderBy('unkname')
             ->orderBy('id')
             ->get()
@@ -318,6 +352,11 @@ class SeedsUnknown extends Component
         $this->resetErrorBag();
     }
 
+    private function authorizeAdmin(): void
+    {
+        abort_unless((bool) Auth::user()?->is_admin, 403);
+    }
+
     private function suggestNextUnkName(): string
     {
         $max = collect($this->unklist)
@@ -327,7 +366,7 @@ class SeedsUnknown extends Component
             ->filter()
             ->max() ?? 0;
 
-        return 'UNK' . str_pad((string) ($max + 1), 3, '0', STR_PAD_LEFT);
+        return 'UNK'.str_pad((string) ($max + 1), 3, '0', STR_PAD_LEFT);
     }
 
     private function storeUnknownPhoto(string $unkname): string
@@ -343,7 +382,7 @@ class SeedsUnknown extends Component
 
         $image = \imagecreatefromstring(file_get_contents($this->newPhotoFile->getRealPath()));
 
-        if (!$image) {
+        if (! $image) {
             $this->addError('newPhotoFile', '無法讀取這張照片。');
             throw new \RuntimeException('Unable to read uploaded unknown photo.');
         }
@@ -361,6 +400,7 @@ class SeedsUnknown extends Component
 
         if ($width <= $maxWidth) {
             \imagejpeg($source, $targetPath, 85);
+
             return;
         }
 

@@ -96,6 +96,17 @@ h3 {
   margin: 20px 20px 20px  0;
 }
 
+/* 共用小視窗標題：避免沿用特殊展示用途的全域 h3 樣式。 */
+.app-dialog-title {
+  margin: 0;
+  font-size: 100%;
+  font-weight: 700;
+  font-family: inherit;
+  font-variant: normal;
+  text-decoration: none;
+  text-transform: none;
+}
+
 h4{
   margin: 0px 20px 10px  0;
 }
@@ -771,4 +782,84 @@ button:-webkit-details-marker {
 
 .visible {
     display: flex; /* 在 loading 時顯示 */
+}
+.admin-task-reminder {
+  position: relative;
+  margin-right: 24px;
+  color: #ffffff;
+}
+
+.admin-task-reminder > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 5px;
+  background: #9f3a24;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-task-reminder > summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-task-count {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #8b2f1d;
+  font-size: 12px;
+}
+
+.admin-task-panel {
+  position: absolute;
+  z-index: 1000;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 290px;
+  padding: 14px;
+  border: 1px solid #c8c8c8;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #303030;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+}
+
+.admin-task-group {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 8px;
+  color: #304d12;
+  text-decoration: none;
+}
+
+.admin-task-panel > :first-child {
+  margin-top: 2px;
+}
+
+.admin-task-group:hover {
+  background: #edf4e6;
+  color: #304d12;
+}
+
+.admin-task-panel ul {
+  margin: 0 0 8px;
+  padding: 0 8px 8px 24px;
+  border-bottom: 1px solid #dddddd;
+}
+
+.admin-task-panel li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 5px;
 }

@@ -3,7 +3,8 @@
 <script>
 window.seedsConfig = {
   user: @json($user),
-  isAdmin: @json((bool) auth()->user()?->is_admin)
+  isAdmin: @json((bool) auth()->user()?->is_admin),
+  sessionAdapter: 'seeds-entry'
 };
 window.seedsRoutes = {
   base: @json(url('/admin/fushan/seeds')),
@@ -11,25 +12,10 @@ window.seedsRoutes = {
   saveDataBase: @json(url('/admin/fushan/seeds/data')),
   saveData1Base: @json(url('/admin/fushan/seeds/data1')),
   deleteDataBase: @json(url('/admin/fushan/seeds/data')),
-  finish: @json(url('/admin/fushan/seeds/finish'))
+  finish: @json(url('/admin/fushan/seeds/submission-check'))
 };
 </script>
-
-<script>
-  // var element = document.getElementById("#list1");
-  // element.classList.add("now");
-
-$(function() {
-  $('.list4').addClass('now');
-  $('.list4 hr').css('color', '#91A21C');
-})
-
-</script>
 @endsection
-@section('rightbox')
-
-{{-- <h2>輸入資料</h2> --}}
-@livewire($site.'.seeds-showentry', ['user' => $user, 'site' => $site])
-
-
+@section('workspace')
+@livewire($site.'.seeds-showentry', ['user' => $user, 'site' => $site, 'openCensus' => $openCensus])
 @endsection

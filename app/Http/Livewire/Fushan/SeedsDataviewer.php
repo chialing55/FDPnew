@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\Fushan;
 
+use App\Support\Fushan\SeedTrap;
+
 use Carbon\Carbon;
 use Livewire\Component;
 use Illuminate\Http\Request;
@@ -58,7 +60,7 @@ class SeedsDataviewer extends Component
         $year2 = $year;
         $month2 = $month;
         $trap2 = $trap;
-        $trapValue = ($trap === 'all' || $trap === 'each') ? null : str_pad($trap, 3, '0', STR_PAD_LEFT);
+        $trapValue = ($trap === 'all' || $trap === 'each') ? null : SeedTrap::normalize($trap);
         $speciesValue = trim($species);
         $codeValue = $code === 'all' ? null : $code;
 

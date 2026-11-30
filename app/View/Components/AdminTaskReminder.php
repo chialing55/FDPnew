@@ -1,0 +1,105 @@
+<?php
+
+namespace App\View\Components;
+
+use App\Models\FsSeedsDateinfo;
+use App\Models\FsSeedsRecord1;
+use App\Models\FsSeedsReviewItem;
+use App\Models\User;
+use Illuminate\Contracts\View\View;
+use Illuminate\View\Component;
+use Throwable;
+
+class AdminTaskReminder extends Component
+{
+    public int $pendingUsers = 0;
+
+    public int $seedBatchCount = 0;
+
+    public array $seedTasks = [];
+
+    public function __construct()
+    {
+        if ((int) (auth()->user()?->is_admin ?? 0) !== 1) {
+            return;
+        }
+
+        try {
+            $this->pendingUsers = User::query()->where('status', 'pending')->count();
+        } catch (Throwable) {
+            $this->pendingUsers = 0;
+        }
+
+        try {
+            $actionable = collect();
+            $counts = [
+                '尚未開始審核' => 0,
+                '有待確認項目' => 0,
+                '有新補件' => 0,
+                '新版掃描檔待確認' => 0,
+                '可以結案' => 0,
+            ];
+
+            FsSeedsDateinfo::query()
+                ->where('status', 'pending_review')
+                ->orderByDesc('census')
+                ->get()
+                ->each(function (FsSeedsDateinfo $batch) use (&$counts, $actionable): void {
+                    $items = FsSeedsReviewItem::query()->where('census', $batch->census);
+                    $itemCount = (clone $items)->count();
+                    $confirmedCount = (clone $items)->where('status', 'confirmed')->count();
+                    $pendingCount = (clone $items)->where('status', 'pending')->count();
+                    $respondedCount = (clone $items)
+                        ->where('status', 'needs_supplement')
+                        ->whereNotNull('responded_at')
+                        ->count();
+                    $hasChanges = FsSeedsRecord1::query()
+                        ->where('census', $batch->census)
+                        ->where('admin_modified', true)
+                        ->exists();
+                    $ready = $itemCount === $confirmedCount
+                        && in_array($batch->scan_status, $hasChanges ? ['confirmed'] : ['uploaded', 'confirmed'], true);
+
+                    $reasons = [];
+                    if (! $batch->review_started) {
+                        $reasons[] = '尚未開始審核';
+                    }
+                    if ($pendingCount > 0) {
+                        $reasons[] = '有待確認項目';
+                    }
+                    if ($respondedCount > 0) {
+                        $reasons[] = '有新補件';
+                    }
+                    if ($batch->scan_status === 'reuploaded') {
+                        $reasons[] = '新版掃描檔待確認';
+                    }
+                    if ($ready) {
+                        $reasons[] = '可以結案';
+                    }
+
+                    if ($reasons !== []) {
+                        $actionable->put($batch->census, true);
+                        foreach (array_unique($reasons) as $reason) {
+                            $counts[$reason]++;
+                        }
+                    }
+                });
+
+            $this->seedBatchCount = $actionable->count();
+            $this->seedTasks = array_filter($counts);
+        } catch (Throwable) {
+            $this->seedBatchCount = 0;
+            $this->seedTasks = [];
+        }
+    }
+
+    public function total(): int
+    {
+        return $this->pendingUsers + $this->seedBatchCount;
+    }
+
+    public function render(): View
+    {
+        return view('components.admin-task-reminder');
+    }
+}

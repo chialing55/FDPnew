@@ -1,0 +1,692 @@
+<?php
+
+namespace App\Http\Controllers\Fushan;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\FsSeedsCheck;
+use App\Models\FsSeedsCensusFile;
+use App\Models\FsSeedsDateinfo;
+use App\Models\FsSeedsFulldata;
+use App\Models\FsSeedsRecord1;
+use App\Models\FsSeedsReviewItem;
+use App\Services\Fushan\SeedsReviewService;
+use App\Services\PlantCatalog\FushanSeedSpeciesService;
+use App\Support\Fushan\SeedTrap;
+use App\Support\Fushan\SeedRecordDefaults;
+use App\Support\ResolvesActorAccount;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class SeedsWorkflowController extends Controller
+{
+    use ResolvesActorAccount;
+
+    private const EDITABLE_FIELDS = [
+        'trap', 'csp', 'code', 'count', 'seeds', 'viability', 'fragments', 'sex', 'identifier', 'note',
+    ];
+
+    public function check(Request $request, int $census, SeedsReviewService $reviews)
+    {
+        $dateinfo = $this->dateinfo($census);
+        abort_unless($dateinfo->status === 'in_progress', 409, '只有輸入中的期次可以進行送審檢查。');
+
+        $validation = $reviews->validateCensus($census);
+        $items = $validation['valid']
+            ? $reviews->syncAutomaticItems($census, $this->actorAccount($request))
+            : collect();
+        $scan = $this->surveyScan($census);
+
+        return $this->view('pages.fushan.seeds_submission_check', compact('dateinfo', 'validation', 'items', 'scan'));
+    }
+
+    public function submit(Request $request, int $census, SeedsReviewService $reviews): RedirectResponse
+    {
+        $dateinfo = $this->dateinfo($census);
+        abort_unless($dateinfo->status === 'in_progress', 409);
+
+        $validation = $reviews->validateCensus($census);
+        if (! $validation['valid']) {
+            return back()->withErrors(['submission' => '基本資料檢查尚未通過，請返回輸入頁修正。']);
+        }
+
+        $reviews->syncAutomaticItems($census, $this->actorAccount($request));
+        if (! $reviews->automaticItemsHavePhotos($census)) {
+            return back()->withErrors(['submission' => '仍有人工檢查事項尚未上傳物種確認照片。']);
+        }
+
+        if (! $this->surveyScan($census)) {
+            return back()->withErrors(['submission' => '請先上傳本期調查資料掃描檔。']);
+        }
+
+        $dateinfo->update([
+            'status' => 'pending_review',
+            'review_started' => false,
+        ]);
+
+        return redirect()->route('admin.fushan.seeds.submissions')
+            ->with('status', "第 {$census} 次資料已送審，該期資料已鎖定。");
+    }
+
+    public function submissions(Request $request)
+    {
+        $pending = $this->pendingBatches();
+        $inProgress = FsSeedsDateinfo::query()->where('status', 'in_progress')->orderBy('census')->first();
+
+        return $this->view('pages.fushan.seeds_submissions', compact('pending', 'inProgress'));
+    }
+
+    public function submissionDetail(Request $request, int $census)
+    {
+        $dateinfo = $this->pendingDateinfo($census);
+        $items = FsSeedsReviewItem::query()->where('census', $census)->with('files')->orderBy('trap')->orderBy('id')->get();
+        $scan = $this->surveyScan($census);
+
+        return $this->view('pages.fushan.seeds_submission_detail', compact('dateinfo', 'items', 'scan'));
+    }
+
+    public function pendingData(Request $request, ?int $census = null)
+    {
+        if (! $census) {
+            return redirect()->route('admin.fushan.seeds.submissions');
+        }
+
+        $selected = $this->pendingDateinfo($census);
+        $query = FsSeedsRecord1::query()->where('census', $selected->census);
+        $activeCount = (clone $query)->where('admin_deleted', false)->count();
+        $modifiedCount = (clone $query)->where('admin_modified', true)->count();
+        $rows = $query->orderBy('id')->paginate(50)->withQueryString();
+
+        return $this->view('pages.fushan.seeds_pending_data', compact(
+            'selected', 'rows', 'activeCount', 'modifiedCount'
+        ));
+    }
+
+    public function scans(Request $request)
+    {
+        $query = FsSeedsDateinfo::query()->orderByDesc('census');
+        if ($request->filled('census')) {
+            $query->where('census', $request->integer('census'));
+        }
+        if ($request->filled('scan_status')) {
+            $query->where('scan_status', $request->string('scan_status')->toString());
+        }
+        $batches = $query->paginate(50)->withQueryString();
+        $files = FsSeedsCensusFile::query()
+            ->whereIn('census', $batches->pluck('census'))
+            ->where('file_type', 'survey_scan')
+            ->get()->keyBy('census');
+
+        return $this->view('pages.fushan.seeds_scans', compact('batches', 'files'));
+    }
+
+    public function reviews(Request $request)
+    {
+        $this->admin($request);
+        $pending = $this->pendingBatches();
+
+        return $this->view('pages.fushan.seeds_reviews', compact('pending'));
+    }
+
+    public function edit(Request $request, int $census)
+    {
+        $this->admin($request);
+        $dateinfo = $this->pendingDateinfo($census);
+        if (! $dateinfo->review_started) {
+            $dateinfo->update(['review_started' => true]);
+        }
+        $rows = FsSeedsRecord1::query()->where('census', $census)->orderBy('id')->get();
+        $reviewItems = FsSeedsReviewItem::query()->where('census', $census)->with('files')->orderBy('id')->get();
+        $species = (new FushanSeedSpeciesService)->cspList();
+        $scan = $this->surveyScan($census);
+
+        return $this->view('pages.fushan.seeds_review_edit', compact('dateinfo', 'rows', 'reviewItems', 'species', 'scan'));
+    }
+
+    public function reviewItems(Request $request, int $census)
+    {
+        $this->admin($request);
+        $dateinfo = $this->pendingDateinfo($census);
+        if (! $dateinfo->review_started) {
+            $dateinfo->update(['review_started' => true]);
+        }
+        $items = FsSeedsReviewItem::query()->where('census', $census)->with('files')->orderBy('trap')->orderBy('id')->get();
+        $recordRows = FsSeedsRecord1::query()->where('census', $census)->get()->keyBy('row_uuid');
+        $scan = $this->surveyScan($census);
+
+        return $this->view('pages.fushan.seeds_review_items', compact('dateinfo', 'items', 'recordRows', 'scan'));
+    }
+
+    public function saveTable(Request $request, int $census, SeedsReviewService $reviews)
+    {
+        $this->admin($request);
+        $dateinfo = $this->pendingDateinfo($census);
+        $payload = $request->validate(['rows' => ['required', 'array']]);
+        $inputRows = collect($payload['rows'])->filter(function ($row): bool {
+            if (! is_array($row)) {
+                return false;
+            }
+
+            return collect(self::EDITABLE_FIELDS)->contains(fn (string $field): bool => trim((string) ($row[$field] ?? '')) !== '')
+                || ! empty($row['id']);
+        })->values();
+
+        $normalized = [];
+        $errors = [];
+        foreach ($inputRows as $index => $row) {
+            $candidate = collect(self::EDITABLE_FIELDS)->mapWithKeys(
+                fn (string $field): array => [$field => $row[$field] ?? '']
+            )->all();
+            $candidate['trap'] = SeedTrap::validationValue($candidate['trap'] ?? '');
+            $validator = Validator::make($candidate, $this->rowRules());
+            if ($validator->fails()) {
+                foreach ($validator->errors()->messages() as $field => $messages) {
+                    $errors["rows.{$index}.{$field}"] = $messages;
+                }
+                continue;
+            }
+            $candidate = $validator->validated();
+            $candidate['trap'] = SeedTrap::normalize($candidate['trap']);
+            $candidate['id'] = isset($row['id']) && $row['id'] !== '' ? (int) $row['id'] : null;
+            $candidate['admin_deleted'] = filter_var($row['admin_deleted'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $candidate['request_sample_photo'] = filter_var($row['request_sample_photo'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            $normalized[] = $candidate;
+        }
+
+        $signs = array_count_values(array_map(
+            fn (array $row): string => $this->recordSign(array_merge($row, ['census' => $census])),
+            array_filter($normalized, fn (array $row): bool => ! $row['admin_deleted'])
+        ));
+        foreach ($signs as $sign => $count) {
+            if ($count > 1) {
+                $errors['duplicates'][] = 'Trap、種類與 Code 不可重複：'.$sign;
+            }
+        }
+        if ($errors) {
+            return response()->json(['message' => '基本資料檢查未通過。', 'errors' => $errors], 422);
+        }
+
+        $actor = $this->actorAccount($request);
+        $changed = false;
+        $requiresScanUpdate = false;
+        DB::connection('mysql2')->transaction(function () use ($normalized, $census, $actor, $reviews, &$changed, &$requiresScanUpdate): void {
+            $existing = FsSeedsRecord1::query()->where('census', $census)->lockForUpdate()->get()->keyBy('id');
+            $spinfo = (new FushanSeedSpeciesService)->keyedByCsp();
+            $signs = array_count_values(array_map(
+                fn (array $row): string => $this->recordSign(array_merge($row, ['census' => $census])),
+                array_filter($normalized, fn (array $row): bool => ! $row['admin_deleted'])
+            ));
+
+            foreach ($normalized as $data) {
+                $id = $data['id'];
+                $deleted = $data['admin_deleted'];
+                $requestSamplePhoto = $data['request_sample_photo'];
+                unset($data['id'], $data['admin_deleted'], $data['request_sample_photo']);
+                $row = $id ? $existing->get($id) : null;
+                abort_if($id && ! $row, 422, '包含不屬於本 census 的資料列。');
+                $candidate = array_merge($data, ['census' => $census]);
+                $check = (new FsSeedsCheck)->check(
+                    $candidate,
+                    $spinfo,
+                    $signs,
+                    $this->recordSign($candidate)
+                );
+                $checkedData = collect(self::EDITABLE_FIELDS)->mapWithKeys(
+                    fn (string $field): array => [$field => $check['result'][$field] ?? '']
+                )->all();
+                $attributes = array_merge($checkedData, [
+                    'census' => $census,
+                    'checknote' => $check['checknote'],
+                    'admin_deleted' => $deleted,
+                ]);
+
+                if (! $row) {
+                    $row = FsSeedsRecord1::query()->create(array_merge($attributes, [
+                        'admin_modified' => true, 'updated_id' => $actor, 'updated_at' => now(),
+                    ]));
+                    $reviews->recordAdminChange($row, [], collect($row->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all(), $actor);
+                    if ($requestSamplePhoto) {
+                        $reviews->requestSamplePhoto($row, $actor);
+                    }
+                    $changed = true;
+                    $requiresScanUpdate = true;
+                    continue;
+                }
+                $before = collect($row->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
+                $isChanged = collect(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->contains(
+                    fn (string $field): bool => (string) $row->{$field} !== (string) ($attributes[$field] ?? '')
+                );
+                if ($isChanged) {
+                    $row->forceFill(array_merge($attributes, [
+                        'admin_modified' => true, 'updated_id' => $actor, 'updated_at' => now(),
+                    ]))->save();
+                    $after = collect($row->fresh()->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
+                    $reviews->recordAdminChange($row, $before, $after, $actor);
+                    $changed = true;
+                    $requiresScanUpdate = true;
+                }
+                if ($requestSamplePhoto) {
+                    $reviews->requestSamplePhoto($row, $actor);
+                    $changed = true;
+                }
+            }
+        });
+
+        if ($changed) {
+            $dateinfo->update(array_filter([
+                'review_started' => true,
+                'scan_status' => $requiresScanUpdate ? 'update_required' : null,
+            ], fn ($value): bool => $value !== null));
+            $reviews->syncAutomaticItems($census, $actor);
+        }
+        $rows = FsSeedsRecord1::query()->where('census', $census)->orderBy('id')->get();
+
+        return response()->json([
+            'message' => ! $changed
+                ? '資料沒有變更。'
+                : ($requiresScanUpdate ? '完整表格已儲存；請調查者依修改結果更新紙本掃描檔。' : '樣本照片補件要求已建立。'),
+            'rows' => $rows,
+        ]);
+    }
+
+    public function createRowReview(Request $request, int $census, int $id, SeedsReviewService $reviews)
+    {
+        $this->admin($request);
+        $dateinfo = $this->pendingDateinfo($census);
+        $data = $request->validate([
+            'requires_sample_photo' => ['nullable', 'boolean'],
+            'delete_record' => ['nullable', 'boolean'],
+        ]);
+        $actor = $this->actorAccount($request);
+
+        DB::connection('mysql2')->transaction(function () use ($id, $census, $data, $actor, $reviews, $dateinfo): void {
+            $row = FsSeedsRecord1::query()->where('census', $census)->lockForUpdate()->findOrFail($id);
+            $requiresSample = (bool) ($data['requires_sample_photo'] ?? false);
+            $deleteRecord = (bool) ($data['delete_record'] ?? false);
+
+            if ($deleteRecord && ! $row->admin_deleted) {
+                $before = collect($row->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
+                $row->forceFill([
+                    'admin_deleted' => true,
+                    'admin_modified' => true,
+                    'updated_id' => $actor,
+                    'updated_at' => now(),
+                ])->save();
+                $after = collect($row->fresh()->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
+                $reviews->recordAdminChange($row, $before, $after, $actor);
+                $dateinfo->update(['review_started' => true, 'scan_status' => 'update_required']);
+            }
+
+            if ($requiresSample) {
+                $reviews->requestSamplePhoto($row, $actor);
+            }
+
+            if (! $requiresSample && ! $deleteRecord) {
+                $reviews->createAdminReview($row, $actor);
+            }
+
+            $dateinfo->update(['review_started' => true]);
+        });
+
+        return response()->json(['message' => '人工審核已新增。']);
+    }
+
+    public function toggleDelete(Request $request, int $census, int $id, SeedsReviewService $reviews): RedirectResponse
+    {
+        $this->admin($request);
+        $dateinfo = $this->pendingDateinfo($census);
+        $row = FsSeedsRecord1::query()->where('census', $census)->findOrFail($id);
+        $restoring = $row->admin_deleted;
+        $actor = $this->actorAccount($request);
+
+        DB::connection('mysql2')->transaction(function () use ($row, $restoring, $actor, $reviews, $census): void {
+            $before = collect($row->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
+            $row->update([
+                'admin_deleted' => ! $restoring,
+                'admin_modified' => true,
+                'updated_id' => $actor,
+                'updated_at' => now(),
+            ]);
+
+            if ($restoring) {
+                FsSeedsReviewItem::query()
+                    ->where('census', $census)
+                    ->where('row_uuid', $row->row_uuid)
+                    ->where('event_type', 'admin_delete')
+                    ->delete();
+
+                $hasOtherAdminChanges = FsSeedsReviewItem::query()
+                    ->where('census', $census)
+                    ->where('row_uuid', $row->row_uuid)
+                    ->where('source', 'admin')
+                    ->whereIn('event_type', ['admin_add', 'admin_change'])
+                    ->exists();
+                $row->forceFill(['admin_modified' => $hasOtherAdminChanges])->save();
+
+                return;
+            }
+
+            $reviews->recordAdminChange(
+                $row,
+                $before,
+                collect($row->fresh()->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all(),
+                $actor
+            );
+        });
+        $dateinfo->update(['review_started' => true, 'scan_status' => 'update_required']);
+
+        return back()->with('status', $restoring ? '已復原此筆資料，並移除原刪除審核紀錄。' : '已標記刪除。');
+    }
+
+    public function requestSupplement(Request $request, int $item): RedirectResponse
+    {
+        $this->admin($request);
+        $review = FsSeedsReviewItem::query()->findOrFail($item);
+        $this->pendingDateinfo((int) $review->census)->update(['review_started' => true]);
+        $data = $request->validate([
+            'requires_species_photo' => ['nullable', 'boolean'],
+            'requires_label_photo' => ['nullable', 'boolean'],
+        ]);
+        if (! $request->boolean('requires_species_photo') && ! $request->boolean('requires_label_photo')) {
+            return back()->withErrors(['supplement' => '請至少選擇一種要補的照片。']);
+        }
+        $review->update([
+            'requires_species_photo' => $request->boolean('requires_species_photo'),
+            'requires_label_photo' => $request->boolean('requires_label_photo'),
+            'status' => 'needs_supplement',
+            'supplement_requested_at' => now(),
+            'responded_at' => null,
+            'responded_by' => null,
+            'confirmed_at' => null,
+            'confirmed_by' => null,
+        ]);
+
+        return back()->with('status', '已提出補件要求。');
+    }
+
+    public function completeSupplement(Request $request, int $item): RedirectResponse
+    {
+        $review = FsSeedsReviewItem::query()->with('files')->findOrFail($item);
+        abort_unless($review->status === 'needs_supplement', 409);
+        $since = $review->supplement_requested_at;
+        $newFiles = $review->files->filter(fn ($file) => ! $since || $file->uploaded_at >= $since);
+        if ($review->requires_species_photo && ! $newFiles->contains('file_type', 'species_photo')) {
+            return back()->withErrors(['supplement' => '請先上傳新的物種確認照片。']);
+        }
+        if ($review->requires_label_photo && ! $newFiles->contains('file_type', 'label_photo')) {
+            return back()->withErrors(['supplement' => '請先上傳新的樣本標籤照片。']);
+        }
+        $review->update([
+            'response' => null,
+            'responded_by' => $this->actorAccount($request),
+            'responded_at' => now(),
+        ]);
+
+        return back()->with('status', '補件已送出，等待管理員確認。');
+    }
+
+    public function confirmItem(Request $request, int $item): RedirectResponse
+    {
+        $this->admin($request);
+        $review = FsSeedsReviewItem::query()->findOrFail($item);
+        $review->update([
+            'status' => 'confirmed',
+            'confirmed_by' => $this->actorAccount($request),
+            'confirmed_at' => now(),
+        ]);
+
+        return back()->with('status', '檢查事項已確認。');
+    }
+
+    public function upload(Request $request, int $census): RedirectResponse
+    {
+        $dateinfo = $this->dateinfo($census);
+        abort_if(in_array($dateinfo->status, ['imported', 'not_surveyed'], true), 409);
+        $data = $request->validate([
+            'file_type' => ['required', Rule::in(['survey_scan', 'species_photo', 'label_photo'])],
+            'review_item_id' => ['nullable', 'integer'],
+            'note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $type = $data['file_type'];
+        $fileData = $request->validate([
+            'file' => $type === 'survey_scan'
+                ? ['required', 'file', 'mimes:pdf', 'max:20480']
+                : ['required', 'file', 'mimes:jpg,jpeg,png', 'max:20480'],
+        ]);
+        $data['file'] = $fileData['file'];
+        $review = null;
+        if ($type !== 'survey_scan') {
+            $review = FsSeedsReviewItem::query()->where('census', $census)->findOrFail($data['review_item_id'] ?? 0);
+        }
+        $replace = $type === 'survey_scan' || $type === 'label_photo';
+        $query = FsSeedsCensusFile::query()->where('census', $census)->where('file_type', $type);
+        $type === 'survey_scan' ? $query->whereNull('review_item_id') : $query->where('review_item_id', $review->id);
+        $old = $replace ? $query->first() : null;
+
+        $file = $data['file'];
+        $path = $type === 'survey_scan'
+            ? $file->storeAs('fushan/seeds/survey-scans', "{$census}.pdf", 'fdp_files')
+            : $file->store("fushan/seeds/census/{$census}", 'fdp_files');
+        $attributes = [
+            'census' => $census,
+            'review_item_id' => $review?->id,
+            'file_type' => $type,
+            'original_filename' => $file->getClientOriginalName(),
+            'storage_path' => $path,
+            'mime_type' => $file->getMimeType(),
+            'file_size' => $file->getSize(),
+            'note' => $data['note'] ?? null,
+            'uploaded_by' => $this->actorAccount($request),
+            'uploaded_at' => now(),
+        ];
+        if ($old) {
+            $oldPath = $old->storage_path;
+            $old->update($attributes);
+            if ($oldPath !== $path) {
+                Storage::disk('fdp_files')->delete($oldPath);
+            }
+        } else {
+            FsSeedsCensusFile::query()->create($attributes);
+        }
+
+        if ($type === 'survey_scan') {
+            $dateinfo->update([
+                'scan_status' => $dateinfo->scan_status === 'update_required' ? 'reuploaded' : 'uploaded',
+                'scan_uploaded_at' => now(),
+            ]);
+        }
+
+        return back()->with('status', '檔案已上傳。');
+    }
+
+    public function download(Request $request, int $file): BinaryFileResponse
+    {
+        $item = FsSeedsCensusFile::query()->findOrFail($file);
+        abort_unless(Storage::disk('fdp_files')->exists($item->storage_path), 404);
+
+        if ($item->file_type === 'survey_scan') {
+            return response()->file(Storage::disk('fdp_files')->path($item->storage_path), [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'inline; filename="'.basename($item->storage_path).'"',
+            ]);
+        }
+
+        return response()->download(Storage::disk('fdp_files')->path($item->storage_path), $item->original_filename);
+    }
+
+    public function preview(Request $request, int $file): BinaryFileResponse
+    {
+        $item = FsSeedsCensusFile::query()->findOrFail($file);
+        abort_unless(in_array($item->file_type, ['species_photo', 'label_photo'], true), 404);
+        abort_unless(Storage::disk('fdp_files')->exists($item->storage_path), 404);
+
+        return response()->file(Storage::disk('fdp_files')->path($item->storage_path), [
+            'Content-Type' => $item->mime_type,
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    public function destroyPhoto(Request $request, int $file): RedirectResponse
+    {
+        $item = FsSeedsCensusFile::query()->with('reviewItem')->findOrFail($file);
+        abort_unless(in_array($item->file_type, ['species_photo', 'label_photo'], true), 404);
+        abort_if($item->reviewItem?->status === 'confirmed', 409, '已確認項目的照片不可刪除。');
+
+        $dateinfo = $this->dateinfo((int) $item->census);
+        abort_if(in_array($dateinfo->status, ['imported', 'not_surveyed'], true), 409, '已結案期次的照片不可刪除。');
+
+        Storage::disk('fdp_files')->delete($item->storage_path);
+        $item->delete();
+
+        return back()->with('status', '照片已刪除。');
+    }
+
+    public function confirmScan(Request $request, int $census): RedirectResponse
+    {
+        $this->admin($request);
+        $dateinfo = $this->pendingDateinfo($census);
+        abort_unless($dateinfo->scan_status === 'reuploaded', 409);
+        $dateinfo->update(['scan_status' => 'confirmed', 'review_started' => true]);
+
+        return back()->with('status', '新版掃描檔已確認。');
+    }
+
+    public function close(Request $request, int $census, SeedsReviewService $reviews): RedirectResponse
+    {
+        $this->admin($request);
+        $actor = $this->actorAccount($request);
+
+        DB::connection('mysql2')->transaction(function () use ($census, $reviews, $actor): void {
+            $dateinfo = FsSeedsDateinfo::query()->where('census', $census)->lockForUpdate()->firstOrFail();
+            abort_unless($dateinfo->status === 'pending_review', 409, '此期次不是待審核狀態。');
+            abort_if(FsSeedsFulldata::query()->where('census', $census)->exists(), 409, '此期次已存在正式資料。');
+
+            $validation = $reviews->validateCensus($census);
+            abort_unless($validation['valid'], 422, '基本資料驗證未通過。');
+            abort_if(FsSeedsReviewItem::query()->where('census', $census)->where('status', '<>', 'confirmed')->exists(), 422, '仍有未確認的檢查事項。');
+            abort_unless($this->surveyScan($census), 422, '尚未上傳調查資料掃描檔。');
+            $hasAdminChanges = FsSeedsRecord1::query()->where('census', $census)->where('admin_modified', true)->exists();
+            abort_if($hasAdminChanges && $dateinfo->scan_status !== 'confirmed', 422, '管理員修改資料後的新版掃描檔尚未確認。');
+
+            $rows = FsSeedsRecord1::query()->where('census', $census)->where('admin_deleted', false)->get();
+            $spinfo = (new FushanSeedSpeciesService)->keyedByCsp();
+            $insert = [];
+            $traps = [];
+            foreach ($rows as $row) {
+                $traps[] = SeedTrap::normalize($row->trap);
+                $data = collect($row->toArray())->only([
+                    'row_uuid', 'census', 'trap', 'csp', 'code', 'count', 'seeds', 'viability', 'fragments', 'sex', 'identifier', 'note', 'checknote',
+                ])->all();
+                $data['sp'] = $spinfo[$data['csp']]['sp'] ?? '';
+                $data['identified'] = $spinfo[$data['csp']]['identified'] ?? 'N';
+                $data['updated_id'] = $actor;
+                $data['updated_at'] = now();
+                $insert[] = $data;
+            }
+
+            for ($number = 1; $number <= 107; $number++) {
+                $trap = SeedTrap::normalize($number);
+                if (in_array($trap, $traps, true)) {
+                    continue;
+                }
+                $insert[] = [
+                    'row_uuid' => null, 'census' => $census, 'trap' => $trap, 'csp' => 'nothing', 'sp' => 'NOTHING',
+                    'identified' => 'Y', 'code' => '0', 'count' => '0', 'seeds' => '0', 'viability' => '0',
+                    'fragments' => '0', 'sex' => '', 'identifier' => SeedRecordDefaults::NOTHING_IDENTIFIER, 'note' => '', 'checknote' => '',
+                    'updated_id' => $actor, 'updated_at' => now(),
+                ];
+            }
+
+            FsSeedsFulldata::query()->insert($insert);
+            $dateinfo->update(['status' => 'imported']);
+            FsSeedsRecord1::query()->where('census', $census)->delete();
+        });
+
+        return redirect()->route('admin.fushan.seeds.reviews')->with('status', "第 {$census} 次已結案並匯入正式資料。");
+    }
+
+    private function pendingBatches()
+    {
+        $batches = FsSeedsDateinfo::query()->where('status', 'pending_review')->orderByDesc('census')->get();
+        $scans = FsSeedsCensusFile::query()
+            ->whereIn('census', $batches->pluck('census'))
+            ->where('file_type', 'survey_scan')
+            ->whereNull('review_item_id')
+            ->get()
+            ->keyBy('census');
+
+        return $batches->map(function ($dateinfo) use ($scans) {
+            $items = FsSeedsReviewItem::query()->where('census', $dateinfo->census);
+            $dateinfo->setRelation('surveyScanFile', $scans->get($dateinfo->census));
+            $dateinfo->record_count = FsSeedsRecord1::query()->where('census', $dateinfo->census)->where('admin_deleted', false)->count();
+            $dateinfo->modified_count = FsSeedsRecord1::query()->where('census', $dateinfo->census)->where('admin_modified', true)->count();
+            $dateinfo->pending_count = (clone $items)->where('status', 'pending')->count();
+            $dateinfo->supplement_count = (clone $items)->where('status', 'needs_supplement')->whereNull('responded_at')->count();
+            $dateinfo->responded_count = (clone $items)->where('status', 'needs_supplement')->whereNotNull('responded_at')->count();
+            $dateinfo->confirmed_count = (clone $items)->where('status', 'confirmed')->count();
+            $dateinfo->item_count = (clone $items)->count();
+
+            return $dateinfo;
+        });
+    }
+
+    private function rowRules(): array
+    {
+        return [
+            'trap' => ['required', 'integer', 'min:1', 'max:107', Rule::notIn([42])],
+            'csp' => ['required', 'string', 'max:100'],
+            'code' => ['required', Rule::in(['1', '2', '3', '4', '5', '6'])],
+            'count' => ['required'], 'seeds' => ['nullable'], 'viability' => ['nullable'],
+            'fragments' => ['nullable'], 'sex' => ['nullable', Rule::in(['', 'F', 'M', 'MF'])],
+            'identifier' => ['nullable', 'string', 'max:100'], 'note' => ['nullable', 'string', 'max:2000'],
+        ];
+    }
+
+    private function recordSigns(int $census): array
+    {
+        return array_count_values(FsSeedsRecord1::query()->where('census', $census)->where('admin_deleted', false)
+            ->get()->map(fn ($row) => $this->recordSign($row->toArray()))->all());
+    }
+
+    private function recordSign(array $row): string
+    {
+        return (string) ($row['census'] ?? '').SeedTrap::normalize($row['trap'] ?? '')
+            .(string) ($row['csp'] ?? '').(string) ($row['code'] ?? '');
+    }
+
+    private function surveyScan(int $census): ?FsSeedsCensusFile
+    {
+        return FsSeedsCensusFile::query()->where('census', $census)->where('file_type', 'survey_scan')->whereNull('review_item_id')->first();
+    }
+
+    private function dateinfo(int $census): FsSeedsDateinfo
+    {
+        return FsSeedsDateinfo::query()->where('census', $census)->firstOrFail();
+    }
+
+    private function pendingDateinfo(int $census): FsSeedsDateinfo
+    {
+        $dateinfo = $this->dateinfo($census);
+        abort_unless($dateinfo->status === 'pending_review', 409);
+
+        return $dateinfo;
+    }
+
+    private function admin(Request $request): void
+    {
+        abort_unless((bool) $request->user()?->is_admin, 403);
+    }
+
+    private function view(string $name, array $data = [])
+    {
+        return view($name, array_merge($data, [
+            'site' => 'fushan', 'project' => '種子雨',
+            'user' => auth()->user()?->account ?? auth()->user()?->name,
+        ]));
+    }
+}

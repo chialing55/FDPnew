@@ -1,41 +1,33 @@
+@php($gridId = 'seeds-unknown-grid')
 <div wire:init="loadUnknownData">
     <div class="loading-container" wire:loading.class="visible">
         <div class="loading-spinner"></div>
     </div>
 
-    <h2>{{ $unk }} 資料檢視 / 更新 (限管理者)</h2>
+    <div class="workspace-content-body workspace-content-body--table-width">
+        <x-workspace-page-header :title="$unk.' 資料檢視／更新'">
+            <p>
+                <a class="unknown-card-button workspace-button-link" href="{{ route('admin.fushan.seeds.unknown') }}">回 UNKNOWN</a>
+            </p>
+        </x-workspace-page-header>
 
-    <div style='margin-top: 20px;'>
-        <a class="unknown-card-button" href="{{ route('admin.fushan.seeds.unknown') }}">回 UNKNOWN</a>
-    </div>
+        <section class="text_box workspace-content-panel workspace-grid-panel--table-width" data-entry-section="grid" hidden>
+            <h2>{{ $unk }} 正式資料</h2>
+            <hr>
 
-    <div class="text_box entrytableout" style="display: none;">
+            <x-data-entry.note>
+                <ul>
+                    <li><b>修改資料後需按 <button type="button" class="datasavebutton button--auto-width">儲存</button>，資料才會寫入正式資料表。</b></li>
+                    <li>這一頁只列出 {{ $unk }} 的全部資料。</li>
+                    <li>此處會直接更新正式資料，請確認內容後再儲存。</li>
+                </ul>
+            </x-data-entry.note>
 
-
-        <div id="simplenote" class="text_box2">
-            <ul>
-                <li><b>輸入資料後需按 <button class="datasavebutton" style="width: auto;">儲存</button> ，才能確實將資料儲存。</b></li>
-                <li>這一頁只列出 {{ $unk }} 的全部資料。</li>
-                <li>更新資料即為更新大表，請小心謹慎。</li>
-            </ul>
-        </div>
-
-        <div class="entrytablediv">
-            <div class="seedssavenote app-feedback-note"></div>
-            <div id="seedstableout" class="seedstable fs100">
-                <div class="pages">
-                    <div class="totalnum"></div>
-                    <div class="pagenote"></div>
-                    <div class="prev">上一頁</div>
-                    <div class="next">下一頁</div>
-                </div>
-
-                <div id="datatableunknown" class="fs100">
-                    <div class="seedssavenote app-feedback-note"></div>
-                    <p style="margin-top:5px; text-align: center"><button name="datasave2unknown" class="datasavebutton"
-                            style="width:550px">儲存</button></p>
-                </div>
-            </div>
-        </div>
+                    <x-data-entry.handsontable :id="$gridId" save-label="儲存" :record-count="count($censusdata)">
+                        <x-slot:toolbar>
+                            <x-data-entry.pagination-navigation :id="$gridId" />
+                        </x-slot:toolbar>
+                    </x-data-entry.handsontable>
+        </section>
     </div>
 </div>

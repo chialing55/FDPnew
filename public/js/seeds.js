@@ -12,13 +12,16 @@ const currentUser = seedsConfig.user || '';
 const isAdmin = Boolean(seedsConfig.isAdmin);
 const defaultSeedsSortMode = seedsConfig.defaultSort === 'trap' ? 'trap' : 'input';
 const isUnknownAllView = seedsConfig.viewMode === 'unknown-all';
+const seedsAllowInsert = seedsConfig.allowInsert !== false;
+const seedsSessionAdapter = seedsConfig.sessionAdapter || (isUnknownAllView ? 'seeds-unknown-formal' : 'seeds-entry');
 
 let fdata = [];
 let seedsEmptyTable = [];
 let realemptytable = [];
 let seedsCsplist = [];
 let currentCensus = null;
-let ppsall = 29;
+const seedsPageSize = Number(seedsConfig.pageSize || 29);
+let ppsall = seedsPageSize;
 const seedIdentifierOptions = ['黃小俊', '張楊家豪'];
 let seedsSortMode = defaultSeedsSortMode;
 let seedsInsertedHighlightIds = [];
@@ -34,7 +37,10 @@ const seedsPage = {
     realemptytable,
   },
   noteTone(message, explicitTone = '') {
-    if (explicitTone === 'success' || explicitTone === 'error') {
+    if (explicitTone === 'partial') {
+      return 'warning';
+    }
+    if (['success', 'warning', 'error', 'info'].includes(explicitTone)) {
       return explicitTone;
     }
     return '';
@@ -45,18 +51,18 @@ const seedsPage = {
     }
 
     const tone = this.noteTone(message, explicitTone);
-    target.removeClass('app-feedback-note--success app-feedback-note--error');
+    target.removeClass('app-feedback-note--success app-feedback-note--warning app-feedback-note--error app-feedback-note--info');
 
     if (tone === 'success') {
       target.addClass('app-feedback-note--success');
-    } else if (tone === 'error') {
-      target.addClass('app-feedback-note--error');
+    } else if (tone) {
+      target.addClass(`app-feedback-note--${tone}`);
     }
   },
   clearNotes() {
-    const notes = $('.seedssavenote, .finishnote');
+    const notes = $('[data-entry-feedback="save"], [data-entry-feedback="completion"]');
     notes.html('');
-    notes.removeClass('app-feedback-note--success app-feedback-note--error');
+    notes.removeClass('app-feedback-note--success app-feedback-note--warning app-feedback-note--error app-feedback-note--info');
   },
   setNote(selector, message, tone = '') {
     const target = $(selector);
@@ -72,6 +78,15 @@ const seedsPage = {
 };
 
 window.seedsPage = seedsPage;
+
+function setSeedsEntrySection(name, visible) {
+  $(`[data-entry-section="${name}"]`).prop('hidden', !visible);
+}
+
+function showSeedsGridView(name) {
+  $('[data-seeds-grid-view]').prop('hidden', true);
+  $(`[data-seeds-grid-view="${name}"]`).prop('hidden', false);
+}
 
 function normalizeSeedsSortValue(value) {
   return `${value ?? ''}`.trim();
@@ -125,7 +140,7 @@ function setSeedsInsertedHighlights(ids = []) {
     : [];
 }
 
-function resolveSeedsTargetPage(displayData, insertedIds = [], fallbackPage = 1, pps = 29) {
+function resolveSeedsTargetPage(displayData, insertedIds = [], fallbackPage = 1, pps = seedsPageSize) {
   const normalizedIds = Array.isArray(insertedIds)
     ? insertedIds.map((id) => `${id}`).filter((id) => id !== '')
     : [];
@@ -142,30 +157,41 @@ function resolveSeedsTargetPage(displayData, insertedIds = [], fallbackPage = 1,
   return Math.floor(firstMatchIndex / pps) + 1;
 }
 
+function seedsInitialErrorPage(displayData, pps = seedsPageSize) {
+  if (seedsSessionAdapter !== 'seeds-formal') return 1;
+  const firstErrorIndex = displayData.findIndex((row) => String(row?.checknote ?? '').trim() !== '');
+  return firstErrorIndex < 0 ? 1 : Math.floor(firstErrorIndex / pps) + 1;
+}
+
 function updateSeedsSortButtons() {
   $('[data-seeds-sort-select]').val(seedsSortMode);
 }
 
 function renderSeedsTable(page = 1) {
+  const currentSite = seedsTableSite(seedsEmptyTable);
+  const currentId = seedsMainGridId(currentSite);
+  const currentDraft = window.SeedsDataGrid?.draft(currentId);
+  if (currentDraft) fdata = currentDraft;
   const displayData = getSeedsDisplayData();
   const site = seedsTableSite(seedsEmptyTable);
-  const container = $(`#datatable${site}`);
+  const container = $(`#${seedsMainGridId(site)}`);
 
-  if (container.length && container.data('handsontable')) {
-    fsseedstableupdate(displayData, page, 29);
+  if (container.length && window.SeedsDataGrid?.has(container.attr('id'))) {
+    fsseedstableupdate(displayData, page, seedsPageSize);
   } else {
-    seedstable(displayData, page, 29, seedsEmptyTable);
+    seedstable(displayData, page, seedsPageSize, seedsEmptyTable);
   }
 
   updateSeedsSortButtons();
 }
 
 function currentSeedsPage() {
-  const current = Number($('.next').first().attr('thispage') || $('.prev').first().attr('thispage') || 1);
+  const gridId = seedsMainGridId();
+  const current = Number(window.SeedsDataGrid?.page(gridId) || 1);
   return Number.isFinite(current) && current > 0 ? current : 1;
 }
 
-function clampSeedsPage(dataLength, requestedPage, pps = 29) {
+function clampSeedsPage(dataLength, requestedPage, pps = seedsPageSize) {
   const totalPages = Math.max(1, Math.ceil((dataLength || 0) / pps));
   const page = Number(requestedPage);
   if (!Number.isFinite(page) || page < 1) {
@@ -181,6 +207,29 @@ function seedsTableSite(emptytable = []) {
   }
 
   return emptytable?.[0]?.census ?? '';
+}
+
+function seedsMainGridId(site = seedsTableSite(seedsEmptyTable)) {
+  if (seedsSessionAdapter === 'seeds-unknown-formal') return 'seeds-unknown-grid';
+  if (seedsSessionAdapter === 'seeds-formal') return `seeds-formal-${site}-grid`;
+  return `seeds-entry-${site}-grid`;
+}
+
+function seedsBlankGridId(site = seedsTableSite(seedsEmptyTable)) {
+  return `seeds-entry-new-${site}-grid`;
+}
+
+function seedsSaveButtons(gridId) {
+  return $(`#${gridId}`).closest('[data-entry-grid]').find(`[data-data-entry-save="${gridId}"]`);
+}
+
+function updateSeedsRecordCount(gridId, count) {
+  const element = document.getElementById(`${gridId}-total`);
+  if (element) element.textContent = `共有 ${count} 筆資料。`;
+}
+
+function seedsPaginationId() {
+  return seedsMainGridId();
 }
 
 $('.listlink').on('click', function () {
@@ -212,8 +261,8 @@ function refreshSeedsDataViewerTable() {
 
 refreshSeedsDataViewerTable();
 
-//unknown照片顯示
-Fancybox.bind('[data-fancybox="gallery"]', {
+// UNKNOWN 照片依 data-fancybox 群組開啟相簿。
+Fancybox.bind('[data-fancybox]', {
   // Your custom options
 });
 
@@ -227,6 +276,7 @@ Fancybox.bind('[data-fancybox="gallery"]', {
 
 // 使用 //上方表單
 handleHoverEvents('.list4', '.list4inner');
+handleHoverEvents('.list3', '.list3inner');
 handleHoverEvents('.list6', '.list6inner');
 
 var plotType = 'fsseeds';
@@ -234,21 +284,32 @@ var thispage = 1;
 var entry = 1;
 
 $(document).on('click', 'button[name=creattable]', function () {
-  $('#seedstableout').hide();
-  $('#seedstableout_empty').show();
-  seedsPage.setNote('.seedssavenote', '');
+  const gridId = seedsMainGridId();
+  if (SeedsDataGrid.has(gridId)
+    && !SeedsDataGrid.allowNavigation(gridId, '目前表格有尚未儲存的修改，請先按儲存再開啟新空白頁。')) return;
+  showSeedsGridView('blank');
+  seedsPage.setNote('[data-entry-feedback="save"]', '');
 });
 
 $(document).on('click', 'button[name=show_seedstable]', function () {
+  const gridId = seedsBlankGridId();
+  if (SeedsDataGrid.has(gridId)
+    && !SeedsDataGrid.allowNavigation(gridId, '目前新增資料有尚未儲存的修改，請先按儲存再切換。')) return;
 
-  $('#seedstableout').show();
-  $('#seedstableout_empty').hide();
+  showSeedsGridView('records');
   renderSeedsTable(1);
 });
 
 $(document).on('change', '[data-seeds-sort-select]', function () {
   const requestedMode = $(this).val();
   if (!requestedMode || requestedMode === seedsSortMode) {
+    updateSeedsSortButtons();
+    return;
+  }
+
+  const gridId = seedsMainGridId();
+  if (SeedsDataGrid.has(gridId)
+    && !SeedsDataGrid.allowNavigation(gridId, '目前表格有尚未儲存的修改，請先按儲存再改變排序。')) {
     updateSeedsSortButtons();
     return;
   }
@@ -263,9 +324,16 @@ document.addEventListener('livewire:init', () => {
   window.__boundSeedsDataEvent = true;
 
   Livewire.on('data', ({ record, emptytable: eventEmptytable, census: eventCensus, csplist: eventCsplist }) => {
-    $('.entrytableout').show();
-    $('.keepenter').hide();
-    $('.dateinfo').hide();
+    const activeSite = seedsTableSite(seedsEmptyTable);
+    const activeGridId = seedsMainGridId(activeSite);
+    if (
+      SeedsDataGrid.has(activeGridId)
+      && !SeedsDataGrid.allowNavigation(activeGridId, '目前 census 有尚未儲存的修改，請先按儲存再切換。')
+    ) return;
+
+    setSeedsEntrySection('grid', true);
+    setSeedsEntrySection('continue', false);
+    setSeedsEntrySection('date-info', false);
 
     fdata = record;
     seedsEmptyTable = eventEmptytable;
@@ -279,21 +347,22 @@ document.addEventListener('livewire:init', () => {
     });
 
     if (fdata.length > 0 || isUnknownAllView) {
-      $('#seedstableout').show();
-      $('#seedstableout_empty').hide();
+      showSeedsGridView('records');
+
+      renderSeedsTable(seedsInitialErrorPage(getSeedsDisplayData()));
+      if (!isUnknownAllView && seedsAllowInsert) {
+        emptyseedstable(seedsEmptyTable);
+      }
+    } else if (seedsAllowInsert) {
+      showSeedsGridView('blank');
 
       renderSeedsTable(1);
       if (!isUnknownAllView) {
         emptyseedstable(seedsEmptyTable);
       }
     } else {
-      $('#seedstableout').hide();
-      $('#seedstableout_empty').show();
-
-      renderSeedsTable(1);
-      if (!isUnknownAllView) {
-        emptyseedstable(seedsEmptyTable);
-      }
+      showSeedsGridView('records');
+      renderSeedsTable(seedsInitialErrorPage(getSeedsDisplayData()));
     }
   });
 });
@@ -313,94 +382,76 @@ document.addEventListener('livewire:initialized', () => {
 
 
 
-function handleSuccessAllTable(res, tableType, handsontable) {
-  var noteProperty = `${tableType}savenote`;
-
-  if (res[noteProperty] != '') {
-    seedsPage.setNote(`.${noteProperty}`, res[noteProperty], res[`${noteProperty}_type`] || '');
+function handleSuccessAllTable(res, tableType, handsontable, options = {}) {
+  if (!options.lifecycleManaged) {
+    seedsPage.setNote('[data-entry-feedback="save"]', res.message || '', res.status || '');
   }
-
   if (tableType === 'addseedsdata') {
-    if (res.seedssavenote != '') {
-      seedsPage.setNote('.seedssavenote', res.seedssavenote, res.seedssavenote_type || '');
-    }
     // console.log(emptytable);
     emptytable2 = deepCopy(realemptytable);
     handsontable.updateData(emptytable2);
+    const emptyGrid = handsontable?.rootElement?.id;
+    if (emptyGrid) SeedsDataGrid.markClean(emptyGrid, emptytable2);
 
-    totalpage = Math.ceil(res.data.length / 29);
+    totalpage = Math.ceil(res.data.length / seedsPageSize);
 
-    $('#seedstableout').show();
-    $('#seedstableout_empty').hide();
+    showSeedsGridView('records');
 
     fdata = res.data;
+    const mainGrid = seedsMainGridId();
     setSeedsInsertedHighlights(res.inserted_ids || []);
     const displayData = getSeedsDisplayData();
     const targetPage = seedsSortMode === 'trap'
-      ? resolveSeedsTargetPage(displayData, res.inserted_ids, totalpage, 29)
+      ? resolveSeedsTargetPage(displayData, res.inserted_ids, totalpage, seedsPageSize)
       : 1;
-    fsseedstableupdate(displayData, targetPage, 29);
+    fsseedstableupdate(displayData, targetPage, seedsPageSize, {
+      authoritative: true,
+      savedCells: res.saved_cells || [],
+    });
+    if (!options.lifecycleManaged) SeedsDataGrid.setErrors(mainGrid, res.errors || []);
   } else if (tableType == 'data') {
-    if (res.seedssavenote != '') {
-      seedsPage.setNote('.seedssavenote', res.seedssavenote, res.seedssavenote_type || '');
-    }
     fdata = res.data;
+    const mainGrid = seedsMainGridId();
     setSeedsInsertedHighlights(res.inserted_ids || []);
     const displayData = getSeedsDisplayData();
     const hasInsertedRows = Array.isArray(res.inserted_ids) && res.inserted_ids.length > 0;
     const targetPage = (seedsSortMode === 'trap' && hasInsertedRows)
-      ? resolveSeedsTargetPage(displayData, res.inserted_ids, currentSeedsPage(), 29)
+      ? resolveSeedsTargetPage(displayData, res.inserted_ids, currentSeedsPage(), seedsPageSize)
       : currentSeedsPage();
-    fsseedstableupdate(displayData, targetPage, 29);
+    fsseedstableupdate(displayData, targetPage, seedsPageSize, {
+      authoritative: true,
+      savedCells: res.saved_cells || [],
+    });
+    if (!options.lifecycleManaged) SeedsDataGrid.setErrors(mainGrid, res.errors || []);
   }
 }
 
-const codeValidator = (value, callback) => {
-  if ([1, 2, 3, 4, 5, 6, ''].includes(value)) {   //允許1234和空格
-    callback(true);
-  } else {
-    callback(false);
-  }
-};
-
-const sexValidator = (value, callback) => {
-  if (['F', 'M', 'MF', ''].includes(value)) {   //允許1234和空格
-    callback(true);
-  } else {
-    callback(false);
-  }
-};
-
-function cellfunction(tableType, container, row, col, prop) {
-  var cellProperties = {};
-  const classNames = [];
-
-  if (tableType === 'data') {
-    const rowData = container.handsontable('getSourceDataAtRow', row);
-    const rowId = `${rowData?.id ?? ''}`;
-    if (seedsInsertedHighlightIds.includes(rowId)) {
-      classNames.push('seeds-new-row-highlight');
-    }
-
-    var data = container.handsontable('getData');
-
-    // 安全防呆檢查
-    if (Array.isArray(data) && data[row] && data[row][12] !== undefined) {
-      var curData = data[row][12];
-
-      if (curData !== '') {
-        classNames.push('text-red-500');
-      }
-    }
-
-    if (classNames.length) {
-      cellProperties.className = classNames.join(' ');
-    }
-
-    return cellProperties;
-  }
+async function saveSeedsGrid(id, saveUrl, tableType, handsontable, button) {
+  seedsPage.clearNotes();
+  const saveButtons = seedsSaveButtons(id);
+  await window.SeedsSaveAdapter.save({
+    gridId: id,
+    buttons: saveButtons,
+    feedback(message, status) {
+      seedsPage.setNote('[data-entry-feedback="save"]', message, status);
+    },
+    submit() { return SeedsDataGrid.save(id, saveUrl, {
+      entry,
+      user: currentUser,
+      plotType,
+      currentCensus: isUnknownAllView ? null : currentCensus,
+      thispage: currentSeedsPage(),
+      pps: ppsall,
+    }); },
+    applyResult(result) {
+      handleSuccessAllTable(result, tableType, handsontable, { lifecycleManaged: true });
+    },
+    resolveErrorGridId() {
+      const mainGrid = seedsMainGridId();
+      return SeedsDataGrid.has(mainGrid) ? mainGrid : id;
+    },
+  });
 }
-
 
 function emptyseedstable(emptytable) {
   if (!Array.isArray(emptytable) || emptytable.length === 0) {
@@ -408,69 +459,19 @@ function emptyseedstable(emptytable) {
   }
 
   const site = seedsTableSite(emptytable);
-  $(`button[name=newdatasave${site}]`).off();
-  var container = $(`#seedstable_empty${site}`);
-  var saveButtonName = `newdatasave${site}`;
+  var container = $(`#${seedsBlankGridId(site)}`);
   var tableType = 'addseedsdata';
   // var emptytable=emptytable;
-  var columns = [
-    { data: "id" },
-    { data: "census" },
-    { data: "trap", allowInvalid: false },
-    { data: "csp", type: 'autocomplete', source: seedsCsplist, strict: true, visibleRows: 10, allowInvalid: false },
-    { data: "code", type: 'numeric', allowInvalid: false, validator: codeValidator },
-    { data: "count", type: 'numeric', allowInvalid: false },
-    { data: "seeds" },
-    { data: "viability" },
-    { data: "fragments", type: 'numeric', allowInvalid: false },
-
-    { data: "sex", allowInvalid: false, validator: sexValidator },
-    { data: "identifier", type: 'autocomplete', source: seedIdentifierOptions, allowInvalid: true, visibleRows: 20 },
-    { data: "note" },
-
-  ];
-
-  var colWidths = [10, 40, 50, 120, 50, 50, 60, 50, 70, 40, 100, 160];
-  var colHeaders = ["id", "census", "Trap", "種類", "類別", "數量", "種子數", "活性", "碎片3數量", "性別", "鑑定者", "備註"];
-
-  var hiddenColumns = {
-    columns: isUnknownAllView ? [0] : [0, 1],
-  };
-  var handsontable = createHandsontable(container, columns, emptytable, saveButtonName, `${saveData1Base}/record`, tableType, colWidths, hiddenColumns, colHeaders, thispage);
-
-
-  //更新大表
-  container.parent().find(`button[name=newdatasave2${site}]`).off('click.seedsSaveNewFullData').on('click.seedsSaveNewFullData', function () {
-    seedsPage.clearNotes();
-
-    const saveUrl2 = `${saveData1Base}/fulldata`;
-    var ajaxData = {
-      data: handsontable.getSourceData(),
-      entry: entry,
-      user: currentUser,
-      plotType: plotType,
-      currentCensus: isUnknownAllView ? null : currentCensus,
-      thispage: thispage,
-    };
-    var ajaxType = 'post';
-    // ceartAjax
-    makeAjaxRequest(
-      saveUrl2, ajaxData, ajaxType,
-      function (res) {
-        handleSuccessAllTable(res, tableType, handsontable);
-      },
-      function (err) {
-        const detail = err?.response?.seedssavenote
-          || err?.response?.message
-          || err?.error
-          || '儲存失敗';
-        const tone = err?.response?.seedssavenote_type || 'error';
-        seedsPage.setNote('.seedssavenote', detail, tone);
-      }
-    );
-
+  var handsontable = SeedsDataGrid.mount(container.attr('id'), {
+    rows: deepCopy(emptytable), species: seedsCsplist, census: site,
+    showCensus: isUnknownAllView, includeStatus: false, readOnly: false, allowInsert: true,
+    draftRows: deepCopy(emptytable), page: 1, pageSize: seedsPageSize,
+    adapter: seedsSessionAdapter,
   });
 
+  seedsSaveButtons(container.attr('id')).off('click.seedsNativeSave').on('click.seedsNativeSave', async function () {
+    await saveSeedsGrid(container.attr('id'), `${saveData1Base}/record`, tableType, handsontable, this);
+  });
 }
 
 
@@ -485,177 +486,116 @@ function seedstable(data, thispage, pps, emptytable) {
   // const census=data[0]['census'];
 
   totalpage = Math.ceil(data.length / pps);
-  $('.totalnum').html(`共有 ${data.length} 筆資料。`);
-
   var site = seedsTableSite(emptytable);
-  var container = $(`#datatable${site}`);
+  var container = $(`#${seedsMainGridId(site)}`);
 
-  var saveButtonName = `datasave${site}`;
   var tableType = 'data';
   ppsall = pps;
-  var data2 = processDataTable(data, thispage, pps, site, plotType);
-
-  var columns = [
-    { data: "id" },
-    { data: "census" },
-    { data: "trap", allowInvalid: false },
-    { data: "csp", type: 'autocomplete', source: seedsCsplist, strict: true, visibleRows: 10, allowInvalid: false },
-    { data: "code", type: 'numeric', allowInvalid: false, validator: codeValidator },
-    { data: "count", type: 'numeric', allowInvalid: false },
-    { data: "seeds" },
-    { data: "viability" },
-    { data: "fragments", type: 'numeric', allowInvalid: false },
-
-    { data: "sex", allowInvalid: false, validator: sexValidator },
-    { data: "identifier", type: 'autocomplete', source: seedIdentifierOptions, allowInvalid: true, visibleRows: 20 },
-    { data: "note" },
-    { data: "checknote", readOnly: true },
-    { data: "d", readOnly: true, renderer: "html" }
-
-  ];
-
-  var colWidths = isUnknownAllView
-    ? [30, 60, 60, 150, 50, 50, 60, 50, 90, 50, 120, 180, 220, 40]
-    : [30, 40, 50, 120, 50, 50, 60, 50, 70, 40, 100, 160, 200, 40];
-  var colHeaders = ["id", "census", "Trap", "種類", "類別", "數量", "種子數", "活性", "碎片3數量", "性別", "鑑定者", "備註", "檢查", ""];
-
-  var hiddenColumns = {
-    columns: isUnknownAllView ? [0] : [0, 1],
-  };
-
-  var handsontable = createHandsontable(container, columns, data2, saveButtonName, `${saveDataBase}/record`, tableType, colWidths, hiddenColumns, colHeaders, thispage);
-
-
-
-  //更新大表
-  container.parent().find(`button[name=datasave2${site}]`).off('click.seedsSaveFullData').on('click.seedsSaveFullData', function () {
-
-    seedsPage.clearNotes();
-
-    const saveUrl2 = `${saveDataBase}/fulldata`;
-    var ajaxData = {
-      data: handsontable.getSourceData(),
-      entry: entry,
-      user: currentUser,
-      plotType: plotType,
-      currentCensus: isUnknownAllView ? null : currentCensus,
-      thispage: thispage,
-    };
-    var ajaxType = 'post';
-    // ceartAjax
-    makeAjaxRequest(
-      saveUrl2, ajaxData, ajaxType,
-      function (res) {
-        handleSuccessAllTable(res, tableType, handsontable);
-      },
-      function (err) {
-        const detail = err?.response?.seedssavenote
-          || err?.response?.message
-          || err?.error
-          || '儲存失敗';
-        const tone = err?.response?.seedssavenote_type || 'error';
-        seedsPage.setNote('.seedssavenote', detail, tone);
-      }
-    );
-
+  var handsontable = SeedsDataGrid.mount(container.attr('id'), {
+    rows: data, species: seedsCsplist, census: site,
+    showCensus: isUnknownAllView, includeStatus: true, readOnly: false,
+    allowInsert: seedsAllowInsert && !isUnknownAllView,
+    highlightIds: seedsInsertedHighlightIds,
+    draftRows: data, page: thispage, pageSize: pps,
+    paginationId: seedsPaginationId(),
+    adapter: seedsSessionAdapter,
   });
+
+  updateSeedsRecordCount(container.attr('id'), data.length);
+  const saveButtons = seedsSaveButtons(container.attr('id'));
+  saveButtons.off('.seedsGridSave');
+  if (seedsSessionAdapter === 'seeds-entry') {
+    saveButtons.on('click.seedsGridSave', async function () {
+      await saveSeedsGrid(container.attr('id'), `${saveDataBase}/record`, tableType, handsontable, this);
+    });
+  } else {
+    saveButtons.on('click.seedsGridSave', async function () {
+      seedsPage.clearNotes();
+      const saveUrl2 = `${saveDataBase}/fulldata`;
+      var ajaxData = {
+        data: SeedsDataGrid.draft(container.attr('id')) || handsontable.getSourceData(),
+        entry: entry,
+        user: currentUser,
+        plotType: plotType,
+        currentCensus: isUnknownAllView ? null : currentCensus,
+        thispage: thispage,
+      };
+      await window.SeedsSaveAdapter.save({
+        gridId: container.attr('id'), buttons: saveButtons,
+        feedback(message, status) { seedsPage.setNote('[data-entry-feedback="save"]', message, status); },
+        submit() { return window.SeedsSaveAdapter.request({ url: saveUrl2, data: ajaxData }); },
+        applyResult(result) { handleSuccessAllTable(result, tableType, handsontable, { lifecycleManaged: true }); },
+        resolveErrorGridId() {
+          const mainGrid = seedsMainGridId();
+          return SeedsDataGrid.has(mainGrid) ? mainGrid : container.attr('id');
+        },
+      });
+    });
+  }
 
 
 }
 
 
-function fsseedstableupdate(data, thispage, pps) {
+function fsseedstableupdate(data, thispage, pps, options = {}) {
 
 
   var site = isUnknownAllView ? (currentCensus || 'unknown') : (data[0]?.census || seedsTableSite(seedsEmptyTable));
-
-
-  var tableType = 'data';
-  dataTableUpdate(data, thispage, pps, plotType, tableType, site);
+  const gridId = seedsMainGridId(site);
+  fdata = data;
+  updateSeedsRecordCount(gridId, data.length);
+  SeedsDataGrid.update(gridId, data, {
+    highlightIds: seedsInsertedHighlightIds,
+    draftRows: data,
+    page: thispage,
+    pageSize: pps,
+    savedCells: options.savedCells || [],
+  });
 
 }
 
-// function emptytableupdate(emptytable3){
+async function deleteid(id, info, thispage, type, trigger = null) {
+  const mainGrid = seedsMainGridId();
+  if (!SeedsDataGrid.allowNavigation(mainGrid, '目前表格有尚未儲存的修改，請先按儲存再刪除資料。')) return;
+  if (!confirm(`確定刪除 ${info} 種子雨資料？`)) return;
 
-// 	// $('#seedstableout').hide();
-// 	// $('#seedstableout_empty').show();
-// 	var container = $("#seedstable_empty");
-// 	var handsontable = container.data('handsontable');
+  seedsPage.clearNotes();
+  const gridScope = $(`#${mainGrid}`).closest('[data-entry-grid]');
+  const buttons = seedsSaveButtons(mainGrid).add(trigger || []);
 
-// 	handsontable.updateData(emptytable3);
-// 	handsontable.updateSettings({
-//     cells: function (row, col, prop) {
-
-//    	 },
-//     });
-
-
-// }
-
-function deleteid(id, info, thispage, type) {
-
-  if (confirm('確定刪除 ' + info + ' 種子雨資料??')) {
-    seedsPage.clearNotes();
-
-    var saveUrl = `${deleteDataBase}/${id}/${info}/${thispage}/${type}`;
-    var ajaxData = { _method: 'DELETE' };
-    var ajaxType = 'post';
-
-    function handleSuccess(res) {
-      if (res.seedssavenote != '') {
-        seedsPage.setNote('.seedssavenote', res.seedssavenote, res.seedssavenote_type || '');
-      }
+  await window.SeedsSaveAdapter.save({
+    gridId: mainGrid,
+    buttons,
+    savingMessage: '正在刪除資料…',
+    feedback(message, status) {
+      seedsPage.setNote('[data-entry-feedback="save"]', message, status);
+    },
+    submit() {
+      return window.SeedsSaveAdapter.request({
+        url: `${deleteDataBase}/${id}/${info}/${thispage}/${type}`,
+        data: {},
+        type: 'DELETE',
+      });
+    },
+    applyResult(result) {
       setSeedsInsertedHighlights([]);
-      fdata = res.data;
+      fdata = result.data;
       const displayData = getSeedsDisplayData();
-      const targetPage = clampSeedsPage(displayData.length, currentSeedsPage(), 29);
-      fsseedstableupdate(displayData, targetPage, 29);
-    }
-    makeAjaxRequest(
-      saveUrl, ajaxData, ajaxType,
-      handleSuccess,
-      function (err) {
-        const detail = err?.response?.seedssavenote
-          || err?.response?.message
-          || err?.error
-          || '刪除失敗';
-        const tone = err?.response?.seedssavenote_type || 'error';
-        seedsPage.setNote('.seedssavenote', detail, tone);
-      }
-    );
-  }
+      const targetPage = clampSeedsPage(displayData.length, currentSeedsPage(), seedsPageSize);
+      fsseedstableupdate(displayData, targetPage, seedsPageSize, { authoritative: true });
+    },
+  });
 }
 
 
 
 
 function finish() {
-  // console.log(entry);
-
-  var saveUrl = finishUrl;
-  var ajaxData = {};
-  var ajaxType = 'post';
-  seedsPage.setNote('.finishnote', '');
-
-  function handleSuccess(res) {
-    if (res.finishnote != '') {
-      seedsPage.setNote('.finishnote', res.finishnote, res.finishnote_type || '');
-    } else {
-      location.href = `${urlbase}/entry`;
-    }
+  if (!currentCensus) {
+    seedsPage.setNote('[data-entry-feedback="completion"]', '無法確認目前 census。', 'error');
+    return;
   }
-  makeAjaxRequest(
-    saveUrl, ajaxData, ajaxType,
-    handleSuccess,
-    function (err) {
-      const detail = err?.response?.finishnote
-        || err?.response?.message
-        || err?.error
-        || '輸入完成檢查失敗';
-      const tone = err?.response?.finishnote_type || 'error';
-      seedsPage.setNote('.finishnote', detail, tone);
-    }
-  );
+  location.href = `${finishUrl}/${currentCensus}`;
 }
 
 

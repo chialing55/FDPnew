@@ -1,5 +1,5 @@
-@if($editorOpen)
-    <div id="unknown-editor-panel" class="unknown-editor-panel text_box">
+@if($editorOpen && (int) (auth()->user()?->is_admin ?? 0) === 1)
+    <div id="unknown-editor-panel" class="unknown-editor-panel">
         <div class="unknown-editor-header">
             <div>
                 <h6>{{ $editorMode === 'create' ? '新增 UNKNOWN' : '編輯 ' . $editingUnkName }}</h6>

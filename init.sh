@@ -40,7 +40,7 @@ fi
 
 # 3. 設定目錄權限（storage、bootstrap/cache、植物照片）
 echo "🛠️ 設定 storage 和 cache 權限..."
-mkdir -p storage/framework/livewire-tmp storage/app/public/content-images storage/app/public/hero storage/app/public/plot-cards public/FDPfiles/splist/photo
+mkdir -p storage/framework/livewire-tmp storage/app/public/content-images storage/app/public/hero storage/app/public/plot-cards public/FDPfiles/splist/photo public/FDPfiles/fushan/seeds/census public/FDPfiles/fushan/seeds/survey-scans
 for image in public/images/plots/*_thumb.jpg; do
   [ -f "$image" ] || continue
   cp -n "$image" storage/app/public/plot-cards/
@@ -49,6 +49,8 @@ chmod -R 775 storage bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache || true
 chown -R www-data:www-data public/FDPfiles/splist/photo || true
 chmod -R 775 public/FDPfiles/splist/photo || true
+chown -R www-data:www-data public/FDPfiles/fushan/seeds || true
+chmod -R 775 public/FDPfiles/fushan/seeds || true
 
 # 4. 清除 Laravel 快取
 # 資料庫 migration 不在容器啟動時自動執行，避免 rebuild/recreate

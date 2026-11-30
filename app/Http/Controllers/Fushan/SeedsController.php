@@ -13,6 +13,7 @@ use App\Http\Controllers\Concerns\ManagesResearchOutputAssets;
 use App\Models\FsSeedsDateinfo;
 use App\Models\FsSeedsFulldata;
 use App\Models\FsSeedsRecord1;
+use App\Support\Fushan\SeedDownloadFieldCatalog;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Process\Process;
 
@@ -42,17 +43,33 @@ class SeedsController extends Controller
 
     public function entry(Request $request)
     {
-
         $user = $request->user();
         $site = $request->route('site');
-
-
+        $openCensus = $request->integer('census') ?: null;
+        if ($openCensus !== null) {
+            abort_unless(FsSeedsDateinfo::query()
+                ->where('census', $openCensus)
+                ->where('status', 'in_progress')
+                ->exists(), 404);
+        }
 
         return view('pages/fushan/seeds_entry', [
             'site' => $site,
             'project' => '種子雨',
-            'user' => $user->account ?? $user->name
+            'user' => $user->account ?? $user->name,
+            'openCensus' => $openCensus,
+        ]);
+    }
 
+    public function workflow(Request $request)
+    {
+        $user = $request->user();
+        $site = $request->route('site');
+
+        return view('pages/fushan/seeds_workflow', [
+            'site' => $site,
+            'project' => '種子雨',
+            'user' => $user->account ?? $user->name,
         ]);
     }
 
@@ -971,6 +988,10 @@ class SeedsController extends Controller
             $selectedEndCensus = $defaultEndCensus;
         }
 
+        $fulldataColumns = $this->seedFulldataColumns();
+        $joinedDateColumns = $this->seedJoinedDateColumns();
+        $dateinfoColumns = $this->seedDateinfoColumns();
+
         return view('pages/fushan/seeds_download', [
             'site' => $site,
             'project' => '種子雨',
@@ -978,6 +999,14 @@ class SeedsController extends Controller
             'dateOptions' => $dateOptions,
             'selectedStartCensus' => $selectedStartCensus,
             'selectedEndCensus' => $selectedEndCensus,
+            'downloadFieldSets' => [
+                'merged' => SeedDownloadFieldCatalog::rows(array_merge(
+                    $fulldataColumns,
+                    $joinedDateColumns,
+                )),
+                'fulldata' => SeedDownloadFieldCatalog::rows($fulldataColumns),
+                'dateinfo' => SeedDownloadFieldCatalog::rows($dateinfoColumns),
+            ],
         ]);
     }
 
@@ -988,13 +1017,8 @@ class SeedsController extends Controller
         abort_if($validated === null, 422, '資料範圍不正確，請重新選擇。');
 
         [$minCensus, $maxCensus] = $validated;
-        $excludedFulldataColumns = ['checknote', 'updated_id', 'updated_at'];
-        $fulldataColumns = array_values(array_diff(
-            Schema::connection('mysql2')->getColumnListing('fulldata'),
-            $excludedFulldataColumns
-        ));
-        $dateinfoColumns = Schema::connection('mysql2')->getColumnListing('dateinfo');
-        $joinedDateColumns = array_values(array_intersect(['date', 'dare', 'date1', 'year', 'month', 'period'], $dateinfoColumns));
+        $fulldataColumns = $this->seedFulldataColumns();
+        $joinedDateColumns = $this->seedJoinedDateColumns();
         $headers = array_merge($fulldataColumns, $joinedDateColumns);
         $filename = 'seeds_fulldata_' . $minCensus . '_' . $maxCensus . '_' . now()->format('Ymd') . '.txt';
 
@@ -1043,7 +1067,7 @@ class SeedsController extends Controller
         abort_if($validated === null, 422, '資料範圍不正確，請重新選擇。');
 
         [$minCensus, $maxCensus] = $validated;
-        $columns = Schema::connection('mysql2')->getColumnListing('fulldata');
+        $columns = $this->seedFulldataColumns();
         $filename = 'seeds_fulldata_table_' . $minCensus . '_' . $maxCensus . '_' . now()->format('Ymd') . '.txt';
 
         return $this->streamTxt($filename, $columns, function ($handle) use ($columns, $minCensus, $maxCensus) {
@@ -1079,7 +1103,7 @@ class SeedsController extends Controller
 
         [$minCensus, $maxCensus] = $validated;
         $dateinfoColumns = Schema::connection('mysql2')->getColumnListing('dateinfo');
-        $columns = array_values(array_diff($dateinfoColumns, ['status']));
+        $columns = $this->seedDateinfoColumns($dateinfoColumns);
         $filename = 'seeds_datainfo_' . $minCensus . '_' . $maxCensus . '_' . now()->format('Ymd') . '.txt';
 
         return $this->streamTxt($filename, $columns, function ($handle) use ($columns, $dateinfoColumns, $minCensus, $maxCensus) {
@@ -1091,7 +1115,7 @@ class SeedsController extends Controller
             if (in_array('status', $dateinfoColumns, true)) {
                 $query->where(function ($q) {
                     $q->whereNull('status')
-                        ->orWhere('status', '!=', 'skipped');
+                        ->orWhereNotIn('status', ['skipped', 'not_surveyed']);
                 });
             }
 
@@ -1120,6 +1144,27 @@ class SeedsController extends Controller
         }, $filename, [
             'Content-Type' => 'text/plain; charset=UTF-8',
         ]);
+    }
+
+    private function seedFulldataColumns(): array
+    {
+        return SeedDownloadFieldCatalog::fulldataColumns(
+            Schema::connection('mysql2')->getColumnListing('fulldata'),
+        );
+    }
+
+    private function seedJoinedDateColumns(): array
+    {
+        return SeedDownloadFieldCatalog::joinedDateColumns(
+            Schema::connection('mysql2')->getColumnListing('dateinfo'),
+        );
+    }
+
+    private function seedDateinfoColumns(?array $columns = null): array
+    {
+        return SeedDownloadFieldCatalog::dateinfoColumns(
+            $columns ?? Schema::connection('mysql2')->getColumnListing('dateinfo'),
+        );
     }
 
     public function unknown(Request $request)

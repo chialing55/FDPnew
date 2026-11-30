@@ -31,8 +31,10 @@ class SeedsShowentry extends Component
     public $dateinfo;
     public $isAdmin = false;
     public $skipnote = '';
+    public $openCensus;
 
-    public function mount(){
+    public function mount($openCensus = null){
+        $this->openCensus = $openCensus ? (int) $openCensus : null;
         $this->isAdmin = (bool) (Auth::user()?->is_admin ?? false);
         $this->refreshCensusState();
     }
@@ -49,15 +51,7 @@ class SeedsShowentry extends Component
         $maxDateCensus = (int) (FsSeedsDateinfo::query()->max('census') ?? 0);
         $this->census = $maxDateCensus + 1;
 
-        $maxImportedCensus = (int) (FsSeedsFulldata::query()->max('census') ?? 0);
-        $pendingDate = FsSeedsDateinfo::query()
-            ->where('census', '>', $maxImportedCensus)
-            ->where(function ($query) {
-                $query->whereNull('status')
-                    ->orWhere('status', '!=', 'skipped');
-            })
-            ->orderBy('census')
-            ->first();
+        $pendingDate = FsSeedsDateinfo::query()->where('status', 'in_progress')->orderBy('census')->first();
 
         if ($pendingDate) {
             $this->census2 = (int) $pendingDate->census;
@@ -69,10 +63,12 @@ class SeedsShowentry extends Component
 
         $this->dateinfo = FsSeedsDateinfo::query()->orderBy('census', 'desc')->take(5)->get()->toArray();
 
-        $entrytable = FsSeedsRecord1::query()->get()->toArray();
-        if (count($entrytable) > 0) {
+        $entrytable = $pendingDate
+            ? FsSeedsRecord1::query()->where('census', $pendingDate->census)->first()
+            : null;
+        if ($entrytable) {
             $this->entry = 'y';
-            $this->thiscensus = $entrytable[0]['census'];
+            $this->thiscensus = $pendingDate->census;
         } else {
             $this->entry = '';
             $this->thiscensus = null;
@@ -89,6 +85,11 @@ class SeedsShowentry extends Component
     public function submitForm(Request $request){
         $user = $this->actorAccount();
         $pass='yes';
+
+        if (FsSeedsDateinfo::query()->where('status', 'in_progress')->exists()) {
+            $this->submitformnote = '目前已有輸入中的期次。';
+            return;
+        }
 
         if ($this->date!=''){
 
@@ -109,7 +110,7 @@ class SeedsShowentry extends Component
             }            
 
             if ($pass=='no'){
-                $this->submitformnote='日期輸入錯誤';
+                $this->submitformnote='日期輸入錯誤，新 census 日期必須距離前一次 5～10 天。';
 
             } else {
                 $datecheck=$this->dateinfo($this->census, $this->date, $this->person1, $this->person2, $this->person3);
@@ -122,7 +123,7 @@ class SeedsShowentry extends Component
                 $inlist['period']=$datecheck['period'];
                 $inlist['workers']=$datecheck['workers'];
 
-                $additionalData=['date'=>$this->date, 'census'=>$this->census,  'updated_id' => $user,'note'=>$this->note, 'status' => '', 'updated_at' => date("Y-m-d H:i:s")];
+                $additionalData=['date'=>$this->date, 'census'=>$this->census,  'updated_id' => $user,'note'=>$this->note, 'status' => 'in_progress', 'review_started' => false, 'scan_status' => 'missing', 'updated_at' => date("Y-m-d H:i:s")];
                 $inlist = array_merge($inlist, $additionalData);
                 FsSeedsDateinfo::insert($inlist);
                 SeedsDateinfoSyncService::sync();
@@ -138,14 +139,14 @@ class SeedsShowentry extends Component
     {
         abort_unless((bool) (Auth::user()?->is_admin ?? false), 403);
 
-        if ($this->entry !== '' || !isset($this->census2date['census'])) {
+        if (!isset($this->census2date['census'])) {
             $this->skipnote = '目前沒有可略過的調查資料。';
             return;
         }
 
         $census = (int) $this->census2date['census'];
         $hasImportedData = FsSeedsFulldata::query()->where('census', $census)->exists();
-        $hasWorkData = FsSeedsRecord1::query()->exists();
+        $hasWorkData = FsSeedsRecord1::query()->where('census', $census)->exists();
 
         if ($hasImportedData || $hasWorkData) {
             $this->skipnote = 'record1 表已有資料，不能略過此周輸入。';
@@ -155,7 +156,7 @@ class SeedsShowentry extends Component
         FsSeedsDateinfo::query()
             ->where('census', $census)
             ->update([
-                'status' => 'skipped',
+                'status' => 'not_surveyed',
                 'updated_id' => $this->actorAccount(),
                 'updated_at' => date('Y-m-d H:i:s'),
             ]);
@@ -250,7 +251,9 @@ class SeedsShowentry extends Component
     
     public function createTable($census){
 
-        $entrytable1=FsSeedsRecord1::query()->orderBy('id', 'asc')->get()->toArray();
+        $dateinfo = FsSeedsDateinfo::query()->where('census', $census)->firstOrFail();
+        abort_unless($dateinfo->status === 'in_progress', 409);
+        $entrytable1=FsSeedsRecord1::query()->where('census', $census)->orderBy('id', 'asc')->get()->toArray();
 
         $ob_table = new SeedsAddButton;
         $entrytable=$ob_table->addbutton($entrytable1, 'record');

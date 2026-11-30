@@ -1,10 +1,16 @@
-<div>
-    <div class='text_box' style='margin: 0 auto;'>
-    <div class="loading-container" wire:loading.class="visible">
-        <div class="loading-spinner"></div>
-    </div>
-        <h2>歷年種子資料檢視<span style="margin-left: 20px ; font-weight: 500; font-size: 70%;"> - : 所有資料</span></h2>
+<div class="workspace-content-body workspace-content-body--table-width">
+    <section class="text_box workspace-grid-panel--table-width">
+        <div class="loading-container" wire:loading.class="visible">
+            <div class="loading-spinner"></div>
+        </div>
+
+        @include('livewire.partials.dataviewer-summary', [
+            'title' => '歷年種子資料檢視',
+            'total' => count($data),
+        ])
         <hr>
+
+        <div class="data-table-wrap">
         <table
             id='sptable'
             class='tablesorter'
@@ -97,6 +103,6 @@
 
 
         </table>
-    </div>
-    
+        </div>
+    </section>
 </div>

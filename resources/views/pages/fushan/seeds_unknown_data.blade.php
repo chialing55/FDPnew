@@ -6,7 +6,8 @@ window.seedsConfig = {
   user: @json($user),
   isAdmin: @json((bool) auth()->user()?->is_admin),
   defaultSort: 'trap',
-  viewMode: 'unknown-all'
+  viewMode: 'unknown-all',
+  sessionAdapter: 'seeds-unknown-formal'
 };
 window.seedsRoutes = {
   base: @json(url('/admin/fushan/seeds')),
@@ -20,13 +21,11 @@ window.seedsRoutes = {
 
 <script>
 $(function() {
-  $('.list6').addClass('now');
-  $('.list6 hr').css('color', '#91A21C');
 })
 </script>
 @endsection
 
-@section('rightbox')
+@section('workspace')
 
 @livewire($site.'.seeds-unknown-data', ['user' => $user, 'site' => $site, 'unk' => $unk])
 

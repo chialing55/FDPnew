@@ -11,6 +11,8 @@ class FsSeedsCheck
 
     public function check($record, $spinfo, $existingSigns = [], $originalSign = '')
     {
+        $record = $this->normalizeAutomaticZeros($record);
+
         if (trim((string) ($record['census'] ?? '')) === '') return $this->fail($record, 'census 不得為 空白。');
         $trap = intval($record['trap']);
         if ($trap < 1 || $trap > 107 || $trap == 42) return $this->fail($record, 'Trap 不正確');
@@ -134,6 +136,7 @@ class FsSeedsCheck
 
         if ($r['csp'] == '長葉木薑子') {
             if ($this->isEmpty($r['sex'])) return $this->fail($r, '種類為長葉木薑子，性別欄位不得為 空白。');
+            if (!in_array(trim((string) $r['sex']), ['F', 'M', 'MF'], true)) return $this->fail($r, '長葉木薑子性別只能為 F、M 或 MF。');
         } else {
             $res = $this->checkSexBlank($r);	if ($res) return $res;
         }
@@ -142,6 +145,25 @@ class FsSeedsCheck
     }
 
     // ========== 共用檢查工具函式 ==========
+
+    protected function normalizeAutomaticZeros(array $record): array
+    {
+        $code = (string) ($record['code'] ?? '');
+        $automaticZeroFields = match ($code) {
+            '1', '2' => ['fragments'],
+            '3' => ['seeds', 'viability'],
+            '4', '5', '6' => ['seeds', 'viability', 'fragments'],
+            default => [],
+        };
+
+        foreach ($automaticZeroFields as $field) {
+            if ($this->isZeroOrEmpty($record[$field] ?? '')) {
+                $record[$field] = '0';
+            }
+        }
+
+        return $record;
+    }
 
     protected function checkSeeds(&$r)
     {
@@ -163,6 +185,11 @@ class FsSeedsCheck
 
     protected function checkFragments(&$r)
     {
+        // Census 403 以前尚未採用現行碎片 3 欄位規則；舊資料的 NA 必須可原樣保存。
+        if ((int) ($r['census'] ?? 0) < 404) {
+            return null;
+        }
+
         if (!$this->isZeroOrEmpty($r['fragments'])) {
             return $this->fail($r, '碎片3數量 應為 空白/0。');
       

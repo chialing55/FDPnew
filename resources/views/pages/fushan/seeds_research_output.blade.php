@@ -3,8 +3,6 @@
 @section('pagejs')
 <script>
 $(function() {
-  $('.list7').addClass('now');
-  $('.list7 hr').css('color', '#91A21C');
 
   const hasAppliedRange = @json($hasAppliedRange);
   const startCensus = @json($selectedStartCensus);
@@ -34,7 +32,7 @@ $(function() {
     }
 
     detail.dataset.loading = '1';
-    body.innerHTML = "<p style='margin:0;'>資料與圖檔產生中，請稍候...</p>";
+    body.innerHTML = '<p class="research-output-loading-message">資料與圖檔產生中，請稍候...</p>';
 
     const params = new URLSearchParams({
       start_census: startCensus,
@@ -63,11 +61,11 @@ $(function() {
         });
       })
       .then(function(data) {
-        body.innerHTML = data.html || "<p style='margin:0;'>無資料。</p>";
+        body.innerHTML = data.html || '<p class="research-output-empty-message">無資料。</p>';
         detail.dataset.loaded = '1';
       })
       .catch(function(error) {
-        body.innerHTML = "<p style='margin:0; color:#9b1c1c;'>" + error.message + "</p>";
+        body.innerHTML = '<p class="research-output-error-message">' + error.message + '</p>';
       })
       .finally(function() {
         detail.dataset.loading = '0';
@@ -100,7 +98,7 @@ $(function() {
 </script>
 @endsection
 
-@section('rightbox')
+@section('workspace')
 @php
     $outputItems = [
         ['key' => 'composition', 'label' => '種子雨之植物組成'],
@@ -109,46 +107,32 @@ $(function() {
     ];
 @endphp
 
-<div class='flex text_outbox'>
-    <div style='width: min(960px, 100%);'>
-        <form method='GET' action='{{ url()->current() }}' style='display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:12px 0 18px;'>
-            <strong>資料範圍</strong>
+<div class="workspace-content-body workspace-content-body--standard research-output-page">
+    <aside class="workspace-note" aria-labelledby="seeds-research-output-note-title">
+        <h6 id="seeds-research-output-note-title">使用說明</h6>
+        <ul>
+            <li>選擇資料範圍並按「套用」，再展開研究成果項目產生摘要與圖表。</li>
+            <li>重新選擇範圍並套用後，已產生的成果會依新範圍重新整理。</li>
+            <li>圖表產生可能需要一些時間，請等待該項目載入完成。</li>
+        </ul>
+    </aside>
 
-            <label for='seeds-output-start-census'>從</label>
-            <select id='seeds-output-start-census' name='start_census' class='fs100' style='width:auto; min-width:210px;'>
-                @forelse ($dateOptions as $option)
-                    <option value='{{ $option['census'] }}' @selected((string) $option['census'] === (string) $selectedStartCensus)>{{ $option['label'] }}</option>
-                @empty
-                    <option value=''>尚無 dateinfo 資料</option>
-                @endforelse
-            </select>
+    <section class="text_box">
+        <h2>資料範圍</h2>
+        <hr>
+        <x-research-output.range-selector
+            id-prefix="seeds-output"
+            :date-options="$dateOptions"
+            :selected-start-census="$selectedStartCensus"
+            :selected-end-census="$selectedEndCensus"
+            empty-label="尚無 dateinfo 資料"
+        />
+    </section>
 
-            <label for='seeds-output-end-census'>到</label>
-            <select id='seeds-output-end-census' name='end_census' class='fs100' style='width:auto; min-width:210px;'>
-                @forelse ($dateOptions as $option)
-                    <option value='{{ $option['census'] }}' @selected((string) $option['census'] === (string) $selectedEndCensus)>{{ $option['label'] }}</option>
-                @empty
-                    <option value=''>尚無 dateinfo 資料</option>
-                @endforelse
-            </select>
-
-            <button type='submit' class='datasavebutton' style='width:auto;'>套用</button>
-        </form>
-
-        @if (! $hasAppliedRange)
-            <p style='margin:0;'>請先選擇資料範圍並按「套用」，再開啟各項計畫成果。</p>
-        @else
-            <div style='display:flex; flex-direction:column; gap:10px;'>
-                @foreach ($outputItems as $item)
-                    <details class='js-research-output-detail' data-item='{{ $item['key'] }}' style='border:1px solid #d8dec0; border-radius:6px; background:#fff; padding:10px 12px;'>
-                        <summary style='cursor:pointer; font-weight:700;'>{{ $loop->iteration }}. {{ $item['label'] }}</summary>
-                        <div class='js-research-output-body' style='padding:12px 0 2px 20px; line-height:1.8;'>
-                            <p style='margin:0;'>點開後載入資料與圖檔。</p>
-                        </div>
-                    </details>
-                @endforeach
-            </div>
-        @endif
-    </div>
+    <section class="text_box">
+        <h2>研究成果項目</h2>
+        <hr>
+        <x-research-output.item-list :items="$outputItems" :has-applied-range="$hasAppliedRange" />
+    </section>
 </div>
 @endsection

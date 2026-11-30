@@ -1,125 +1,133 @@
 @extends('layouts/seeds')
 
-@section('pagejs')
-<script type="text/javascript">
-  $('.list8').addClass('now');
-  $('.list8 hr').css('color', '#91A21C');
-</script>
-@endsection
+@section('workspace')
+@php
+    $downloads = [
+        [
+            'key' => 'merged',
+            'title' => '合併檔',
+            'formId' => 'seeds-merged-download-form',
+            'route' => 'admin.fushan.seeds.download.fulldata',
+            'description' => 'fulldata 調查資料，再接上 dateinfo 的日期與歸屬期間欄位；不含系統維運欄位。',
+        ],
+        [
+            'key' => 'fulldata',
+            'title' => 'fulldata 資料表',
+            'formId' => 'seeds-fulldata-download-form',
+            'route' => 'admin.fushan.seeds.download.fulldata-table',
+            'description' => 'fulldata 的調查資料欄位；不含流水號、識別碼、檢查訊息及更新紀錄。',
+        ],
+        [
+            'key' => 'dateinfo',
+            'title' => 'dateinfo',
+            'formId' => 'seeds-datainfo-download-form',
+            'route' => 'admin.fushan.seeds.download.datainfo',
+            'description' => '調查期次、收集日期、歸屬期間、調查人員與調查備註；不含流程及維運欄位。',
+        ],
+    ];
+@endphp
 
-@section('rightbox')
-<div class='flex text_outbox' style='flex-direction: column; align-items: center;'>
-    <div class='text_box'>
-        <h2>種子資料下載</h2>
+<div class="workspace-content-body workspace-content-body--standard">
+    <aside class="workspace-note workspace-download-note" aria-labelledby="seeds-download-note-title">
+        <h6 id="seeds-download-note-title">資料下載說明</h6>
+        <ul>
+            <li>檔案為 UTF-8 BOM、Tab 分隔的 TXT，第一列為欄位名稱。</li>
+            <li>起訖 census 皆包含在下載範圍內；輸出順序依各檔案說明排列。</li>
+            <li>下載檔只包含研究資料，不輸出流水號、系統識別碼、檢核、流程狀態及更新紀錄等維運欄位。</li>
+            <li><code>nothing</code> 表示該 Trap 在該 census 沒有分類資料，不是 UNKNOWN 種類。</li>
+        </ul>
+    </aside>
+
+    <section class="text_box">
+        <h2>可下載資料</h2>
         <hr>
-        <table class="tablesorter" style="min-width: 760px;">
-            <thead>
-                <tr>
-                    <th>資料表</th>
-                    <th>資料範圍</th>
-                    <th>說明</th>
-                    <th>下載</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>合併檔</td>
-                    <td>
-                        <form id="seeds-merged-download-form" method="GET" action="{{ route('admin.fushan.seeds.download.fulldata') }}" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;">
-                            <label for="seeds-merged-download-start-census">從</label>
-                            <select id="seeds-merged-download-start-census" name="start_census" class="fs100" style="width:auto; min-width:190px;">
-                                @forelse ($dateOptions as $option)
-                                    <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedStartCensus)>{{ $option['label'] }}</option>
-                                @empty
-                                    <option value="">尚無 dateinfo 資料</option>
-                                @endforelse
-                            </select>
 
-                            <label for="seeds-merged-download-end-census">到</label>
-                            <select id="seeds-merged-download-end-census" name="end_census" class="fs100" style="width:auto; min-width:190px;">
-                                @forelse ($dateOptions as $option)
-                                    <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedEndCensus)>{{ $option['label'] }}</option>
-                                @empty
-                                    <option value="">尚無 dateinfo 資料</option>
-                                @endforelse
-                            </select>
-                        </form>
-                    </td>
-                    <td>fulldata 依 census 範圍下載，並接 dateinfo 的 date、date1、year、month、period。</td>
-                    <td>
-                        @if ($dateOptions->isNotEmpty())
-                            <button type="submit" form="seeds-merged-download-form">下載 txt</button>
-                        @else
-                            <button type="button" disabled>尚無資料</button>
-                        @endif
-                    </td>
-                </tr>
-                <tr>
-                    <td>fulldata</td>
-                    <td>
-                        <form id="seeds-fulldata-download-form" method="GET" action="{{ route('admin.fushan.seeds.download.fulldata-table') }}" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;">
-                            <label for="seeds-fulldata-download-start-census">從</label>
-                            <select id="seeds-fulldata-download-start-census" name="start_census" class="fs100" style="width:auto; min-width:190px;">
-                                @forelse ($dateOptions as $option)
-                                    <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedStartCensus)>{{ $option['label'] }}</option>
-                                @empty
-                                    <option value="">尚無 dateinfo 資料</option>
-                                @endforelse
-                            </select>
+        <div class="data-table-wrap">
+            <table class="tablesorter data-table--min-wide">
+                <thead>
+                    <tr>
+                        <th>資料表</th>
+                        <th>資料範圍</th>
+                        <th>說明</th>
+                        <th>下載</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($downloads as $download)
+                        <tr>
+                            <td>{{ $download['title'] }}</td>
+                            <td>
+                                <form id="{{ $download['formId'] }}" class="workspace-download-range-form"
+                                    method="GET" action="{{ route($download['route']) }}">
+                                    <span class="workspace-download-range-line">
+                                        <label for="{{ $download['formId'] }}-start">從</label>
+                                        <select id="{{ $download['formId'] }}-start" name="start_census" class="fs100">
+                                            @forelse ($dateOptions as $option)
+                                                <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedStartCensus)>
+                                                    {{ $option['label'] }}
+                                                </option>
+                                            @empty
+                                                <option value="">尚無 dateinfo 資料</option>
+                                            @endforelse
+                                        </select>
+                                    </span>
 
-                            <label for="seeds-fulldata-download-end-census">到</label>
-                            <select id="seeds-fulldata-download-end-census" name="end_census" class="fs100" style="width:auto; min-width:190px;">
-                                @forelse ($dateOptions as $option)
-                                    <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedEndCensus)>{{ $option['label'] }}</option>
-                                @empty
-                                    <option value="">尚無 dateinfo 資料</option>
-                                @endforelse
-                            </select>
-                        </form>
-                    </td>
-                    <td>fulldata 原始資料表依 census 範圍下載。</td>
-                    <td>
-                        @if ($dateOptions->isNotEmpty())
-                            <button type="submit" form="seeds-fulldata-download-form">下載 txt</button>
-                        @else
-                            <button type="button" disabled>尚無資料</button>
-                        @endif
-                    </td>
-                </tr>
-                <tr>
-                    <td>datainfo</td>
-                    <td>
-                        <form id="seeds-datainfo-download-form" method="GET" action="{{ route('admin.fushan.seeds.download.datainfo') }}" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;">
-                            <label for="seeds-datainfo-download-start-census">從</label>
-                            <select id="seeds-datainfo-download-start-census" name="start_census" class="fs100" style="width:auto; min-width:190px;">
-                                @forelse ($dateOptions as $option)
-                                    <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedStartCensus)>{{ $option['label'] }}</option>
-                                @empty
-                                    <option value="">尚無 dateinfo 資料</option>
-                                @endforelse
-                            </select>
+                                    <span class="workspace-download-range-line">
+                                        <label for="{{ $download['formId'] }}-end">到</label>
+                                        <select id="{{ $download['formId'] }}-end" name="end_census" class="fs100">
+                                            @forelse ($dateOptions as $option)
+                                                <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedEndCensus)>
+                                                    {{ $option['label'] }}
+                                                </option>
+                                            @empty
+                                                <option value="">尚無 dateinfo 資料</option>
+                                            @endforelse
+                                        </select>
+                                    </span>
+                                </form>
+                            </td>
+                            <td>{{ $download['description'] }}</td>
+                            <td>
+                                @if ($dateOptions->isNotEmpty())
+                                    <button type="submit" form="{{ $download['formId'] }}">下載 txt</button>
+                                @else
+                                    <button type="button" disabled>尚無資料</button>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
 
-                            <label for="seeds-datainfo-download-end-census">到</label>
-                            <select id="seeds-datainfo-download-end-census" name="end_census" class="fs100" style="width:auto; min-width:190px;">
-                                @forelse ($dateOptions as $option)
-                                    <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedEndCensus)>{{ $option['label'] }}</option>
-                                @empty
-                                    <option value="">尚無 dateinfo 資料</option>
-                                @endforelse
-                            </select>
-                        </form>
-                    </td>
-                    <td>dateinfo 依 census 範圍下載。</td>
-                    <td>
-                        @if ($dateOptions->isNotEmpty())
-                            <button type="submit" form="seeds-datainfo-download-form">下載 txt</button>
-                        @else
-                            <button type="button" disabled>尚無資料</button>
-                        @endif
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+    <div class="workspace-download-field-list">
+        @foreach ($downloads as $download)
+            <section class="text_box">
+                <h2>{{ $download['title'] }} 資料欄位說明</h2>
+                <hr>
+                <div class="data-table-wrap">
+                    <table class="tablesorter">
+                        <thead>
+                            <tr>
+                                <th>欄位</th>
+                                <th>資料意義</th>
+                                <th>限制與判讀</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($downloadFieldSets[$download['key']] as [$field, $meaning, $limitation])
+                                <tr>
+                                    <td>{{ $field }}</td>
+                                    <td>{{ $meaning }}</td>
+                                    <td>{{ $limitation }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endforeach
     </div>
 </div>
 @endsection
