@@ -3,7 +3,7 @@
 return [
     'columns' => [
         ['data' => 'batch_item_id', 'header' => '', 'hidden' => true, 'readOnly' => true],
-        ['data' => 'date', 'header' => 'Date', 'width' => 145, 'type' => 'date', 'dateFormat' => 'YYYY-MM-DD', 'correctFormat' => true],
+        ['data' => 'date', 'header' => 'Date', 'width' => 120, 'type' => 'date', 'dateFormat' => 'YYYY-MM-DD', 'correctFormat' => true],
         ['data' => 'plot', 'header' => 'Plot', 'width' => 105, 'readOnly' => true],
         ['data' => 'density', 'header' => 'Density', 'width' => 72, 'readOnly' => true, 'type' => 'numeric'],
         ['data' => 'individual_no', 'header' => 'No.', 'width' => 105, 'readOnly' => true],

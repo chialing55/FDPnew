@@ -78,8 +78,8 @@ final class SeedlingExperimentTxtExporter
     {
         return match ($experimentCode) {
             'groundcover_phase1' => ['Date', 'Plot', 'No.', 'Species', '長度', '葉片數', 'Status', '備註'],
-            'groundcover_phase2' => ['調查順序排序', 'Date', 'Plot', 'Density', 'No.', 'Species', '長度', '子葉數', '葉片數', 'Status', '備註'],
-            'greenhouse' => ['調查(輸入)順序', '遮蔭處理排序', 'Date', 'Sp.', 'Treatment', 'No.', '長度', '葉片數', 'Status', '備註'],
+            'groundcover_phase2' => ['Date', 'Plot', 'Density', 'No.', 'Species', '長度', '子葉數', '葉片數', 'Status', '備註'],
+            'greenhouse' => ['Date', 'Sp.', 'Treatment', 'No.', '長度', '葉片數', 'Status', '備註'],
         };
     }
 
@@ -96,13 +96,12 @@ final class SeedlingExperimentTxtExporter
         return match ($experimentCode) {
             'groundcover_phase1' => [...$common, $this->formatNumber($row->leaf_count), $row->status, $row->note],
             'groundcover_phase2' => [
-                $row->survey_order, $row->survey_date, $row->plot_code, $this->formatNumber($row->density),
+                $row->survey_date, $row->plot_code, $this->formatNumber($row->density),
                 $row->individual_no, $row->species_name, $this->formatNumber($row->length),
                 $this->formatNumber($row->cotyledon_count), $this->formatNumber($row->leaf_count), $row->status, $row->note,
             ],
             'greenhouse' => [
-                $row->survey_order, substr((string) $row->plot_code, -1), $row->survey_date,
-                $row->species_name, $row->plot_code, $row->individual_no,
+                $row->survey_date, $row->species_name, $row->plot_code, $row->individual_no,
                 $this->formatNumber($row->length), $this->formatNumber($row->leaf_count), $row->status, $row->note,
             ],
         };

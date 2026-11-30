@@ -93,7 +93,13 @@ final class SeedlingExperimentEntrySaveService
     /**
      * @return array{ok:bool, errors:array<int, array<string, mixed>>, changed?:int, skipped?:int}
      */
-    public function saveGroup(int $surveyId, string $plotGroup, array $submittedRows, string $experimentCode = 'groundcover_phase2'): array
+    public function saveGroup(
+        int $surveyId,
+        string $plotGroup,
+        array $submittedRows,
+        string $experimentCode = 'groundcover_phase2',
+        array $allowedBatchItemIds = [],
+    ): array
     {
         $connection = DB::connection(self::CONNECTION);
         $survey = $connection->table('surveys as surveys')
@@ -107,7 +113,8 @@ final class SeedlingExperimentEntrySaveService
         }
         $experimentCode = (string) $survey->experiment_code;
 
-        $storedByItem = $this->storedRows($surveyId, $plotGroup, $experimentCode)->keyBy('batch_item_id');
+        $storedByItem = $this->storedRows($surveyId, $plotGroup, $experimentCode, $allowedBatchItemIds)
+            ->keyBy('batch_item_id');
         $errors = [];
         $changed = 0;
         $skipped = 0;
@@ -231,7 +238,7 @@ final class SeedlingExperimentEntrySaveService
         ];
     }
 
-    private function storedRows(int $surveyId, string $plotGroup, string $experimentCode)
+    private function storedRows(int $surveyId, string $plotGroup, string $experimentCode, array $allowedBatchItemIds = [])
     {
         $query = DB::connection(self::CONNECTION)
             ->table('survey_individuals as batch_items')
@@ -253,7 +260,10 @@ final class SeedlingExperimentEntrySaveService
             ]);
 
         if ($experimentCode === 'greenhouse') {
-            $query->where('plots.plot_code', $plotGroup);
+            $ids = collect($allowedBatchItemIds)->map(fn ($id): int => (int) $id)->filter()->unique()->values()->all();
+            $ids === []
+                ? $query->whereRaw('1 = 0')
+                : $query->whereIn('batch_items.id', $ids);
         } else {
             $query->where('plots.plot_code', 'like', $plotGroup.'-%');
         }

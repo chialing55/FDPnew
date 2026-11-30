@@ -13,14 +13,12 @@ it('exports the expected columns for each experiment', function (): void {
     expect(seedlingTxtExporterMethod('headers', ['groundcover_phase1']))
         ->toBe(['Date', 'Plot', 'No.', 'Species', '長度', '葉片數', 'Status', '備註'])
         ->and(seedlingTxtExporterMethod('headers', ['groundcover_phase2']))
-        ->toContain('Density', '子葉數')
+        ->toBe(['Date', 'Plot', 'Density', 'No.', 'Species', '長度', '子葉數', '葉片數', 'Status', '備註'])
         ->and(seedlingTxtExporterMethod('headers', ['greenhouse']))
-        ->toContain('Treatment', '遮蔭處理排序', '備註')
-        ->not->toContain('附註')
-        ->not->toContain('Density', '子葉數');
+        ->toBe(['Date', 'Sp.', 'Treatment', 'No.', '長度', '葉片數', 'Status', '備註']);
 });
 
-it('derives the greenhouse shade from the Treatment code', function (): void {
+it('exports greenhouse values without internal survey or shade sorting columns', function (): void {
     $values = seedlingTxtExporterMethod('values', [(object) [
         'survey_order' => 1,
         'survey_date' => '2026-10-01',
@@ -33,9 +31,7 @@ it('derives the greenhouse shade from the Treatment code', function (): void {
         'note' => null,
     ], 'greenhouse']);
 
-    expect($values[1])->toBe('L')
-        ->and($values[4])->toBe('ECSL')
-        ->and($values[6])->toBe(7.5);
+    expect($values)->toBe(['2026-10-01', '香楠', 'ECSL', 'M10', 7.5, 4, 'A', null]);
 });
 
 it('exports minus one and minus four measurements as NA', function (int $value): void {
@@ -46,7 +42,7 @@ it('filters records after the first D or G while retaining the terminal record',
     $source = file_get_contents(dirname(__DIR__, 2).'/app/Services/Fushan/SeedlingExperimentTxtExporter.php');
 
     expect($source)
-        ->toContain("->whereNotExists(function (Builder \$terminal)")
+        ->toContain('->whereNotExists(function (Builder $terminal)')
         ->toContain("->whereIn('terminal.status', ['D', 'G'])")
         ->toContain("'terminal.survey_date', '<', 'r.survey_date'")
         ->toContain("'terminal.id', '<', 'r.id'");
@@ -60,22 +56,33 @@ it('shows three direct downloads without metadata input forms', function (): voi
         ->toContain("'groundcover_phase1' => [")
         ->toContain("'groundcover_phase2' => [")
         ->toContain("'greenhouse' => [")
+        ->toContain('workspace-content-body workspace-content-body--standard')
+        ->not->toContain('<x-workspace-page-header title="小苗實驗資料下載" />')
+        ->toContain('<h2>可下載資料</h2>')
+        ->toContain('<div class="data-table-wrap">')
+        ->toContain('workspace-download-field-list')
+        ->toContain("<h2>{{ \$download['title'] }} 資料欄位說明</h2>")
         ->toContain('<th>資料表</th>')
         ->toContain('<th>資料範圍</th>')
         ->toContain('<th>說明</th>')
         ->toContain('<th>下載</th>')
+        ->toContain('<th>資料意義</th>')
+        ->toContain('<th>限制與判讀</th>')
         ->toContain('<x-seedling-experiment.download-note />')
-        ->and($note)->toContain('檔案為 UTF-8、Tab 分隔的 TXT。');
+        ->and($note)
+        ->toContain('workspace-note workspace-download-note')
+        ->toContain('<h6 id="download-note-title">資料下載說明</h6>')
+        ->not->toContain('text_box2')
+        ->toContain('檔案為 UTF-8、Tab 分隔的 TXT。');
 });
 
-it('protects both the download page and txt endpoint with admin permission', function (): void {
+it('lets project-scoped users access both the download page and txt endpoint', function (): void {
     $routes = file_get_contents(dirname(__DIR__, 2).'/routes/web_admin_legacy.php');
     $layout = file_get_contents(dirname(__DIR__, 2).'/resources/views/layouts/seedling-experiment.blade.php');
-    $navigation = file_get_contents(dirname(__DIR__, 2).'/resources/views/components/workspace-navigation.blade.php');
 
     expect($routes)
-        ->toContain("Route::get('/download', 'download')->middleware('admin')->name('download');")
-        ->toMatch("/Route::get\('\/download\/\{experiment\}', 'downloadExperimentTxt'\)\s*->middleware\('admin'\)/")
+        ->toMatch("/Route::get\('\/download', 'download'\)\s*->middleware\('project-feature:fushan,seedling-experiment,download'\)/")
+        ->toMatch("/Route::get\('\/download\/\{experiment\}', 'downloadExperimentTxt'\)\s*->middleware\('project-feature:fushan,seedling-experiment,download'\)/")
         ->and($layout)->toContain('x-workspace-navigation')
-        ->and($navigation)->toContain("auth()->user()?->is_admin");
+        ->toContain("'featureAccess' => ['site' => 'fushan', 'module' => 'seedling-experiment', 'feature' => 'download']");
 });

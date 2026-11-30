@@ -134,7 +134,15 @@ class SeedlingExperimentEntry extends Component
 
         try {
             $result = app(SeedlingExperimentEntrySaveService::class)
-                ->saveGroup($this->surveyId, $plotGroup, $rows, $this->experimentCode);
+                ->saveGroup(
+                    $this->surveyId,
+                    $plotGroup,
+                    $rows,
+                    $this->experimentCode,
+                    $this->experimentCode === 'greenhouse'
+                        ? ($this->currentPlot()['batch_item_ids'] ?? [])
+                        : [],
+                );
         } catch (Throwable $exception) {
             report($exception);
             $this->dispatchSaveResult(false, [], '儲存失敗，輸入內容仍保留在畫面上。');
@@ -291,12 +299,26 @@ class SeedlingExperimentEntry extends Component
             ->join('plots as plots', 'plots.id', '=', 'individuals.plot_id')
             ->where('batch_items.survey_id', $this->surveyId)
             ->orderBy('batch_items.survey_order')
-            ->get(['plots.plot_code', 'batch_items.record_id']);
+            ->get(['batch_items.id as batch_item_id', 'plots.plot_code', 'batch_items.record_id']);
+
+        if ($this->experimentCode === 'greenhouse') {
+            $completed = $rows->whereNotNull('record_id')->count();
+            $this->plots = $rows->isEmpty() ? [] : [[
+                'group' => '全期調查',
+                'plots' => $rows->pluck('plot_code')->unique()->values()->all(),
+                'batch_item_ids' => $rows->pluck('batch_item_id')->map(fn ($id): int => (int) $id)->all(),
+                'total' => $rows->count(),
+                'completed' => $completed,
+                'is_complete' => $completed === $rows->count(),
+            ]];
+
+            $this->refreshProgress();
+
+            return;
+        }
 
         $this->plots = $rows
-            ->groupBy(fn (object $row): string => $this->experimentCode === 'greenhouse'
-                ? $row->plot_code
-                : explode('-', $row->plot_code, 2)[0])
+            ->groupBy(fn (object $row): string => explode('-', $row->plot_code, 2)[0])
             ->map(function ($groupRows, string $group): array {
                 $completed = $groupRows->whereNotNull('record_id')->count();
 
@@ -329,14 +351,21 @@ class SeedlingExperimentEntry extends Component
             return;
         }
 
-        $rows = DB::connection(self::CONNECTION)
+        $query = DB::connection(self::CONNECTION)
             ->table('survey_individuals as batch_items')
             ->join('individuals as individuals', 'individuals.id', '=', 'batch_items.individual_id')
             ->join('plots as plots', 'plots.id', '=', 'individuals.plot_id')
             ->leftJoin('records as records', 'records.id', '=', 'batch_items.record_id')
             ->leftJoin('records as previous', 'previous.id', '=', 'batch_items.previous_record_id')
-            ->where('batch_items.survey_id', $this->surveyId)
-            ->whereIn('plots.plot_code', $plot['plots'])
+            ->where('batch_items.survey_id', $this->surveyId);
+
+        if ($this->experimentCode === 'greenhouse') {
+            $query->whereIn('batch_items.id', $plot['batch_item_ids']);
+        } else {
+            $query->whereIn('plots.plot_code', $plot['plots']);
+        }
+
+        $rows = $query
             ->orderBy('batch_items.survey_order')
             ->get([
                 'batch_items.id as batch_item_id',
@@ -455,16 +484,21 @@ class SeedlingExperimentEntry extends Component
 
         $this->dispatch(
             'seedling-experiment-entry-grid-data',
-            containerId: 'seedling-experiment-entry-hot',
+            containerId: $this->gridId(),
             records: $this->records,
             columns: config($this->experimentCode === 'greenhouse'
                 ? 'greenhouse-experiment-entry.columns'
                 : 'seedling-experiment-entry.columns'),
+            behavior: 'seedling-experiment',
             initialErrors: $this->gridErrors,
             initialMessage: $this->gridMessage,
             initialResultOk: $this->gridResultOk,
             initialStatus: $this->gridStatus,
             initialDirty: $this->gridErrors !== [],
+            pagination: $this->experimentCode === 'greenhouse' ? [
+                'enabled' => true,
+                'pageSize' => 49,
+            ] : ['enabled' => false],
         );
     }
 
@@ -481,12 +515,13 @@ class SeedlingExperimentEntry extends Component
         $this->gridStatus = $status ?? ($ok ? 'success' : 'error');
         $this->dispatch(
             'seedling-experiment-entry-save-result',
-            containerId: 'seedling-experiment-entry-hot',
+            containerId: $this->gridId(),
             ok: $ok,
             status: $status ?? ($ok ? 'success' : 'error'),
             counts: $counts,
             errors: $errors,
             message: $message,
+            rows: $ok ? $this->records : null,
         );
     }
 
@@ -499,6 +534,11 @@ class SeedlingExperimentEntry extends Component
         $this->gridResultOk = true;
         $this->gridStatus = 'noop';
         $this->resetErrorBag();
+    }
+
+    private function gridId(): string
+    {
+        return 'seedling-'.$this->experimentCode.'-entry-grid';
     }
 
     private function setError(string $message): void

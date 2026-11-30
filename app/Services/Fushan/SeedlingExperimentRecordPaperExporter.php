@@ -134,7 +134,7 @@ XML,
                 .'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
                 .'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
                 .'<sheets><sheet name="'.$this->xml($sheetName).'" sheetId="1" r:id="rId1"/></sheets>'
-                .'<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\''.$this->xml($sheetName).'\'!$A$1:$I$'.$lastRow.'</definedName>'
+                .'<definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\''.$this->xml($sheetName).'\'!$A$1:$J$'.$lastRow.'</definedName>'
                 .'<definedName name="_xlnm.Print_Titles" localSheetId="0">\''.$this->xml($sheetName).'\'!$1:$1</definedName></definedNames>'
                 .'</workbook>',
             'xl/_rels/workbook.xml.rels' => <<<'XML'
@@ -154,13 +154,14 @@ XML,
      */
     private function worksheetXml(array $records, string $surveyPeriod, string $experimentCode): string
     {
-        $headers = [$experimentCode === 'greenhouse' ? 'Treatment' : 'Plot', 'No', 'sp.', '高度', '', '葉片', '', '狀態', '備註'];
+        $headers = ['行', $experimentCode === 'greenhouse' ? 'Treatment' : 'Plot', 'No', 'sp.', '高度', '', '葉片', '', '狀態', '備註'];
         $rows = ['<row r="1" ht="20" customHeight="1">'.$this->cells($headers, 1, 1).'</row>'];
 
         foreach ($records as $index => $record) {
             $rowNumber = $index + 2;
             $rows[] = '<row r="'.$rowNumber.'" ht="20" customHeight="1">'
                 .$this->cells([
+                    ($index % 49) + 1,
                     $record->plot_code,
                     $record->individual_no,
                     $record->species_name,
@@ -175,35 +176,47 @@ XML,
         }
 
         $lastRow = count($records) + 1;
+        $pageBreaks = [];
+        for ($offset = 49; $offset < count($records); $offset += 49) {
+            $pageBreaks[] = '<brk id="'.($offset + 1).'" min="0" max="16383" man="1"/>';
+        }
+        $rowBreaks = $pageBreaks === []
+            ? ''
+            : '<rowBreaks count="'.count($pageBreaks).'" manualBreakCount="'.count($pageBreaks).'">'
+                .implode('', $pageBreaks).'</rowBreaks>';
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
             .'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
-            .'<dimension ref="A1:I'.$lastRow.'"/>'
+            .'<dimension ref="A1:J'.$lastRow.'"/>'
             .'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
             .'<sheetFormatPr defaultRowHeight="20"/>'
             .'<cols>'
-            .'<col min="1" max="1" width="15" customWidth="1"/>'
-            .'<col min="2" max="2" width="13" customWidth="1"/>'
-            .'<col min="3" max="3" width="10" customWidth="1"/>'
-            .'<col min="4" max="7" width="9" customWidth="1"/>'
-            .'<col min="8" max="8" width="8" customWidth="1"/>'
-            .'<col min="9" max="9" width="34" customWidth="1"/>'
+            .'<col min="1" max="1" width="5" customWidth="1"/>'
+            .'<col min="2" max="2" width="15" customWidth="1"/>'
+            .'<col min="3" max="3" width="13" customWidth="1"/>'
+            .'<col min="4" max="4" width="10" customWidth="1"/>'
+            .'<col min="5" max="8" width="9" customWidth="1"/>'
+            .'<col min="9" max="9" width="8" customWidth="1"/>'
+            .'<col min="10" max="10" width="31" customWidth="1"/>'
             .'</cols>'
             .'<sheetData>'.implode('', $rows).'</sheetData>'
-            .'<autoFilter ref="A1:I'.$lastRow.'"/>'
+            .'<autoFilter ref="A1:J'.$lastRow.'"/>'
             .'<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
             .'<pageSetup orientation="portrait" paperSize="9" fitToWidth="1" fitToHeight="0"/>'
             .'<headerFooter>'
             .'<oddHeader>'.$this->xml('&L&14&B'.($experimentCode === 'greenhouse' ? '溫室實驗' : '地被小苗試驗')." {$surveyPeriod}&B&R&11調查日期____________________________").'</oddHeader>'
             .'<oddFooter>'.$this->xml('&R&P/&N').'</oddFooter>'
             .'</headerFooter>'
+            .$rowBreaks
             .'</worksheet>';
     }
 
     private function displayedStatus(mixed $status): string
     {
-        return strtoupper(trim((string) $status)) === 'D' ? 'D' : '';
+        $status = strtoupper(trim((string) $status));
+
+        return in_array($status, ['A', 'D'], true) ? $status : '';
     }
 
     /**
@@ -215,9 +228,9 @@ XML,
 
         foreach ($values as $index => $value) {
             $reference = $this->columnName($index + 1).$row;
-            $cellStyle = $index === 8 && $style !== 1 ? 3 : $style;
+            $cellStyle = $index === 9 && $style !== 1 ? 3 : $style;
 
-            if ($value !== null && $value !== '' && is_numeric($value) && in_array($index, [3, 5], true)) {
+            if ($value !== null && $value !== '' && is_numeric($value) && in_array($index, [0, 4, 6], true)) {
                 $cells[] = '<c r="'.$reference.'" s="'.$cellStyle.'" t="n"><v>'.$this->xml((string) $value).'</v></c>';
 
                 continue;

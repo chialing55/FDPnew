@@ -12,21 +12,21 @@
     $filePrefix = $isGreenhouse ? '溫室實驗' : '小苗試驗';
 @endphp
 
-<div class="text_box" style="width:min(900px, 100%); box-sizing:border-box;">
+<div class="text_box">
     <h2>{{ $title }}</h2>
     <hr>
-    <p>記錄紙依調查順序列出本期仍需追蹤的小苗，並帶入前一次調查的高度、葉片數、備註及 Status D；Status A 留白。</p>
+    <p>記錄紙依調查順序列出本期仍需追蹤的小苗，並帶入前一次調查的高度、葉片數、備註及 Status A／D；Status G 或沒有狀態時留白。</p>
     <p>批次建立後名單即固定；同一份記錄紙可以重複下載。</p>
 
     @if (session($statusKey))
-        <div class="app-feedback-note app-feedback-note--success" style="margin:18px 0;">{{ session($statusKey) }}</div>
+        <div class="app-feedback-note app-feedback-note--success app-feedback-note--block-spaced">{{ session($statusKey) }}</div>
     @endif
     @if ($errors->has($errorKey))
-        <div class="app-feedback-note app-feedback-note--error" style="margin:18px 0;">{{ $errors->first($errorKey) }}</div>
+        <div class="app-feedback-note app-feedback-note--error app-feedback-note--block-spaced">{{ $errors->first($errorKey) }}</div>
     @endif
 
     @if (!($summary['available'] ?? false))
-        <div class="app-feedback-note app-feedback-note--error" style="margin-top:18px;">
+        <div class="app-feedback-note app-feedback-note--error app-feedback-note--spaced">
             {{ $summary['message'] ?? '目前無法產生記錄紙。' }}
         </div>
     @elseif ($summary['active_survey'] ?? null)
@@ -47,7 +47,7 @@
         </p>
 
         @if (($summary['missing_order_count'] ?? 0) > 0)
-            <div class="app-feedback-note app-feedback-note--error" style="margin-top:18px;">
+            <div class="app-feedback-note app-feedback-note--error app-feedback-note--spaced">
                 仍有 {{ number_format($summary['missing_order_count']) }} 株缺少調查順序，請先補齊後再產生。
             </div>
         @else
@@ -59,7 +59,7 @@
             </form>
         @endif
     @else
-        <div class="app-feedback-note app-feedback-note--error" style="margin-top:18px;">
+        <div class="app-feedback-note app-feedback-note--error app-feedback-note--spaced">
             尚無正式調查資料，無法判斷下一個調查月份。
         </div>
     @endif

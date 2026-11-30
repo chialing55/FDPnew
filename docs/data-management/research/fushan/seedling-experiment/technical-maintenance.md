@@ -8,7 +8,7 @@
 
 | 功能 | 程式位置 | 說明 |
 | --- | --- | --- |
-| Route | `routes/web_admin_legacy.php` 的 `admin/fushan/seedling-experiment` 群組 | 套用 `scope:fushan,seedling-experiment`；上傳與下載另加 `admin` |
+| Route | `routes/web_admin_legacy.php` 的 `admin/fushan/seedling-experiment` 群組 | 套用 `scope:fushan,seedling-experiment`；只有上傳另加 `admin`，下載沿用工作項目 scope |
 | Layout | `resources/views/layouts/seedling-experiment.blade.php` | 定義導覽、共用樣式及輸入頁 JavaScript 載入 |
 | 導覽元件 | `resources/views/components/workspace-navigation.blade.php` | 產生第一層與資料輸入第二層導覽 |
 | 工作區 Blade | `resources/views/pages/fushan/seedling-experiment/workspace.blade.php` | 依 `page` 顯示相關文件、上傳、輸入注意事項、輸入、檢視或下載 |
@@ -51,7 +51,24 @@
 - `resources/views/components/data-entry/handsontable.blade.php`
 - `public/js/data-entry-grid.js`
 
-共用層管理 Handsontable instance、完整 draft、分頁、儲存狀態及錯誤定位；小苗實驗 Livewire 與 Service 管理欄位、分組、A／D／G、量測識別值及恢復追蹤。共用邊界依[Handsontable 資料輸入介面規範](../../../interface-specs/handsontable.md)。
+小苗實驗專屬前端行為：
+
+- `public/js/seedling-experiment-entry.js`：處理 A／D／G 切換時的量測值自動帶入，不屬於跨研究共用規則。
+
+共用層管理 Handsontable instance、完整 draft、儲存狀態、錯誤定位與一致的表格尺寸；小苗實驗專屬 JavaScript、Livewire 與 Service 管理欄位、分組、A／D／G、量測識別值及恢復追蹤。共用邊界依[Handsontable 資料輸入介面規範](../../../interface-specs/handsontable.md)。
+
+實際分頁設定：
+
+| 輸入類型 | 表格內分頁 | `pageSize` | 說明 |
+| --- | --- | --- | --- |
+| 地被實驗第二期 | 不啟用 | — | 單一 Plot 的資料完整顯示 |
+| 溫室實驗 | 啟用 | 49 | 載入本期完整 draft，再依紀錄紙調查順序切換顯示範圍 |
+
+兩者切換 Plot 或頁次前均套用未儲存防護；有 dirty 資料時必須先儲存。上述數值及啟用狀態屬小苗實驗設定，不是 Handsontable 公版預設。
+
+兩頁的 grid id 依公版命名為 `seedling-groundcover-phase2-entry-grid` 與 `seedling-greenhouse-entry-grid`。上下儲存按鈕只使用 `data-data-entry-save` 連結該 grid；已移除舊 `seedling-experiment-entry-hot` 與只負責排版的 `.entrytablediv`。A／D／G 帶值仍為小苗研究 adapter 行為。
+
+小苗表格沒有 dirty 異動時，儲存按鈕只回覆「沒有資料異動」，不呼叫後端。因此前期 D 所產生的 D／-4 預帶畫面不會在使用者尚未編輯時被寫成本期資料。
 
 ## 資料檢視
 
@@ -76,7 +93,7 @@
 | 層次 | 程式位置 | 責任 |
 | --- | --- | --- |
 | 入口 | `SeedlingExperimentController::download()` | 顯示三個正式資料集下載項目 |
-| Route | `admin.fushan.seedling-experiment.download.txt` | 限定三個 experiment code，並套用 `admin` |
+| Route | `admin.fushan.seedling-experiment.download.txt` | 限定三個 experiment code，並沿用 `scope:fushan,seedling-experiment` |
 | 匯出服務 | `app/Services/Fushan/SeedlingExperimentTxtExporter.php` | 查詢正式資料、套用終止規則並輸出 UTF-8 Tab 分隔檔 |
 | 下載提示元件 | `resources/views/components/seedling-experiment/download-note.blade.php` | 顯示下載頁共用注意事項 |
 

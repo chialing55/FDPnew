@@ -1,18 +1,18 @@
-<div class="flex text_outbox" style="flex-direction: column; align-items: center;">
+<div class="workspace-content-body workspace-content-body--table-width">
     @include('livewire.partials.dataviewer-styles')
 
-    <div class="text_box" style="width: min(1600px, calc(100vw - 80px)); box-sizing: border-box; margin: 0 auto; overflow-x: auto;">
+    <section class="text_box workspace-grid-panel--table-width">
         <div class="loading-container" wire:loading.class="visible">
             <div class="loading-spinner"></div>
         </div>
 
-        <div class="experiment-viewer-tabs" role="tablist" aria-label="小苗實驗類型">
+        <div class="dataviewer-tabs" role="tablist" aria-label="小苗實驗類型">
             @foreach($this->experimentOptions() as $code => $name)
                 <button
                     type="button"
                     role="tab"
                     aria-selected="{{ $experiment === $code ? 'true' : 'false' }}"
-                    class="experiment-viewer-tab {{ $experiment === $code ? 'is-active' : '' }}"
+                    class="dataviewer-tab {{ $experiment === $code ? 'is-active' : '' }}"
                     wire:click="selectExperiment('{{ $code }}')"
                 >{{ $name }}</button>
             @endforeach
@@ -23,19 +23,21 @@
             'latestLabel' => '最新調查年月',
             'latestValue' => $latestSurveyPeriod,
             'total' => $total,
+            'showTotal' => false,
         ])
         <hr>
-        <div style="margin-bottom: 8px; color: #555; font-size: .95em;">
+        <div class="dataviewer-help">
             可點選調查日期、{{ $experiment === 'greenhouse' ? '處理' : '樣區' }}、編號及種類欄位標題排序；篩選條件只套用於目前的實驗類型。
         </div>
 
-        @include('livewire.partials.dataviewer-pagination')
+        <x-data-table.livewire-pagination :per-page="$perPage" :total="$total" :page="$page" :total-pages="$totalPages" />
 
-        <table
-            id="fs-seedling-experiment-dataviewer-table"
-            class="tablesorter dataviewer-table"
-            wire:key="fs-seedling-experiment-{{ $experiment }}-{{ $plot }}-{{ $surveyPeriod }}-{{ md5($individualNo) }}-{{ $species }}-{{ $status }}-{{ $sortField }}-{{ $sortDirection }}-{{ $page }}-{{ count($data) }}"
-        >
+        <div class="data-table-wrap">
+            <table
+                id="fs-seedling-experiment-dataviewer-table"
+                class="tablesorter dataviewer-table"
+                wire:key="fs-seedling-experiment-{{ $experiment }}-{{ $plot }}-{{ $surveyPeriod }}-{{ md5($individualNo) }}-{{ $species }}-{{ $status }}-{{ $sortField }}-{{ $sortDirection }}-{{ $page }}-{{ count($data) }}"
+            >
             <thead>
                 <tr>
                     <th>調查年月</th>
@@ -52,7 +54,7 @@
                     @endif
                     <th>葉片數</th>
                     <th>Status</th>
-                    <th style="min-width: 220px;">備註</th>
+                    <th class="dataviewer-note-column">備註</th>
                 </tr>
                 <tr>
                     <td>@include('livewire.partials.select-filter', ['model' => 'surveyPeriod', 'options' => $periods])</td>
@@ -62,7 +64,7 @@
                         <td></td>
                     @endif
                     <td>
-                        <input type="text" class="fs100" style="width: 82px;" wire:model="individualNo" wire:change="search" wire:keydown.enter="search" placeholder="all">
+                        <input type="text" class="fs100 dataviewer-filter--identifier" wire:model="individualNo" wire:change="search" wire:keydown.enter="search" placeholder="all">
                     </td>
                     <td>
                         @include('livewire.partials.select-filter', ['model' => 'species', 'options' => $speciesOptions])
@@ -81,7 +83,7 @@
                     @php
                         $isNewPeriod = !$loop->first && $row['survey_period'] !== $data[$loop->index - 1]['survey_period'];
                     @endphp
-                    <tr wire:key="fs-seedling-experiment-row-{{ $row['id'] }}" @if($isNewPeriod) style="border-top: 3px solid #6f7f18;" @endif>
+                    <tr wire:key="fs-seedling-experiment-row-{{ $row['id'] }}" @class(['dataviewer-period-start' => $isNewPeriod])>
                         <td>{{ $row['survey_period'] }}</td>
                         <td>{{ $row['survey_date'] }}</td>
                         <td>{{ $row['plot'] }}</td>
@@ -100,10 +102,11 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="{{ $experiment === 'groundcover_phase2' ? 11 : 9 }}" style="padding: 24px; text-align: center; color: #66725d;">目前沒有符合條件的資料。</td>
+                        <td class="data-table-empty" colspan="{{ $experiment === 'groundcover_phase2' ? 11 : 9 }}">目前沒有符合條件的資料。</td>
                     </tr>
                 @endforelse
             </tbody>
-        </table>
-    </div>
+            </table>
+        </div>
+    </section>
 </div>
