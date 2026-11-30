@@ -2,32 +2,116 @@
 
 > 分類：資料管理系統／介面規範
 
-新增研究工作項目時，應先參考既有的福山小苗、死亡率調查與種子介面，維持後台視覺與操作方式一致。
+新增研究工作項目以「小苗實驗」為工作區外框與資料輸入版型的標準範本；研究欄位與業務規則仍由各工作項目自行定義。既有頁面重整時也依本文件逐步統一，不再另外建立新的外框、卡片或表格排版方式。
+
+## CSS 分區與責任
+
+- 本規範的共用樣式集中在 `public/css/data-management/`，並且只由資料管理系統的 `layouts/adminapp` 載入；前台與 CMS 不得載入這個目錄。
+- `workspace.css` 負責頁面外框、內容寬度及頁面標題；`components.css` 負責導覽連結、卡片排列、note、基本資訊與操作區。
+- `data-entry.css` 負責資料輸入外框、工作單位導覽、Handsontable 容器及儲存操作；`data-viewer.css` 負責資料檢視頁籤、摘要、篩選狀態及資料表 wrapper。
+- `data-transfer.css` 負責資料上傳、下載及欄位說明排列。研究專屬資料規則不可寫入上述公版檔案。
+- 尚未重整的工作項目保留既有 class 與研究 CSS；修改該頁面時再逐步換用公版 class，不為了搬移 CSS 一次改動所有舊介面。
+- 舊頁進入重整範圍時，必須盤點 layout 載入的全域 CSS、研究 CSS、頁面 style、行內 style 與 JavaScript 動態 style。凡外框、寬度、間距、標題、卡片、note、grid、導覽、表單欄寬及回饋等公版已有定義者，頁面必須停止使用同用途的專屬規則。
+- 舊研究 CSS 若仍服務其他尚未重整頁面，可以暫留，但不得繼續影響已公版化頁面；待所有引用者完成遷移並以全文搜尋確認後再刪除。不可為清理單頁而連帶改變其他舊頁。
 
 ## 頁面結構
 
 - 工作項目的 layout 應延伸 `layouts/app2`，並沿用 `includes.header2`、頁首工作列與既有 footer。
 - 主內容外層使用 `.content`，確保內容區撐滿剩餘視窗高度，footer 位於頁面底部。
-- 頁面內容區使用 `.flex.text_outbox`；內容卡片一律使用 `.text_box`。
+- 頁面內容區使用 `.workspace-content-page`；內容卡片一律使用 `.text_box`。
+- 一般頁面內容外層使用 `.workspace-content-body`；較少量的說明或功能卡片可加 `.workspace-content-body--narrow`，寬度上限為 900px。
+- 頁面設有獨立主標題時，一律在卡片外使用 `<x-workspace-page-header>`；元件輸出黑色 `h2`，可透過 slot 放說明、操作者資訊或回饋。標題與第一個 slot 內容固定間隔 12px，整個標題元件與下一區塊固定間隔 18px。不得在各頁直接放裸 `h2`，或替標題、說明與下一區塊加行內 margin。資料檢視由卡片內摘要標題表達目前資料集，相關文件由頁籤表明功能，依各自介面規範不重複增加頁面主標題。
+- 一般工作頁使用 `.workspace-content-body--standard`，寬度上限為 1100px；頁面不再重複寫 `width:min(...)` 或視窗寬度算式。
+- 資料檢視主卡片需要依資料表寬度收合時，內容外層使用 `.workspace-content-body--table-width`，主卡片使用 `.workspace-grid-panel--table-width`；整個內容單位置中，卡片寬度由表格、頁籤或摘要中最寬的內容決定。
+- 一般功能卡片需並排時使用 `.workspace-card-grid`；桌面版兩欄、窄螢幕單欄。單張卡片需要獨佔一列時加 `.workspace-card-grid__item--full`，不用行內寬度或另建 grid。
+- 內容頁只有一張主要表格卡片時不必包 `.workspace-card-grid`；直接使用上述 `table-width` 外框。需要兩張以上卡片並排或跨欄時才使用 card grid。
+- 一般流程、提示或背景說明可使用 `.workspace-note`；該 class 統一淺色背景、邊框與內距，內部標題使用 `h6`，不套用 `.text_box` 也不加 `hr`。
 - 不要替 `.text_box` 另加陰影、不同圓角、特殊背景或另一套邊框。若只需控制排版，可增加不改變外觀的功能 class。
+- 各工作項目的 layout 必須在 `@yield` 內容外使用 `.workspace-content-page`；標準工作頁再加 `.workspace-content-page--centered`。頁面不得各自重複設定相同的 `width:100%`、`padding` 與置中規則。
+- 資料輸入頁的標題、注意事項連結、操作者資訊、工作單位導覽及功能卡片共同包在 `.workspace-content-body--table-width`；整個頁面內容單位依最寬內容收合後水平置中，單位內文字與控制項仍靠左。
+- 不得再建立 `.seedling-entry-page`、`.seeds-entry-page` 等研究名稱不同但用途相同的頁面外框 class；研究頁只在確實有專屬功能或內容差異時增加 class。
+- 有工具列及資料表的工作頁，必須使用 `.workspace-content-panel`、`.workspace-grid-section`、`.workspace-grid-toolbar`、`.workspace-grid-viewport` 與 `.workspace-grid-actions` 組成固定結構；資料輸入／修改的操作說明一律由 `<x-data-entry.note>` 輸出 `.workspace-content-notice`。這些 class 統一外框與各區塊責任，仍保留 `.text_box` 的既有外觀。
+- `.workspace-grid-toolbar` 與下方表格 viewport 保留 12px 間距；資料筆數、分頁及導覽操作均放在 toolbar，不緊貼表頭。
+- 資料輸入主卡片加上 `.workspace-grid-panel--table-width` 依實際表格寬度收合；頁面整體置中由外層 `.workspace-content-body--table-width` 負責，卡片內的標題、`p`、note、toolbar 與資料內容仍靠左。
+- 說明區、工具列與資料表 viewport 分層放置，不可讓說明框寬度決定 Handsontable 寬度，也不可把儲存按鈕放進 Handsontable 掛載節點。
+- 新工作項目不得省略這組外框或另建同用途 class；研究確實不需要 toolbar 時可不顯示 toolbar，但其餘層次仍維持相同。
 
 基本範例：
 
 ```blade
-<div class="flex text_outbox" style="flex-direction: column; align-items: center;">
-    <div class="text_box">
-        <h2>頁面標題</h2>
-        <hr>
-        <p>頁面內容</p>
+<div class="workspace-content-page workspace-content-page--centered">
+    <div class="workspace-content-body workspace-content-body--standard">
+        <x-workspace-page-header title="頁面標題">
+            <p>注意事項與操作者資訊</p>
+        </x-workspace-page-header>
+        <section class="text_box">
+            <h2>功能卡片</h2>
+            <hr>
+            <p>頁面內容</p>
+        </section>
     </div>
+</div>
+```
+
+## 通用頁面骨架
+
+新增功能不是另一套介面規範。所有新增功能與既有頁面重整都先依本文件選擇最接近的頁面骨架，再引用資料表、Handsontable、上傳或其他功能規範；不得以工作項目名稱另建同用途的外框。
+
+| 頁面骨架 | 適用內容 | 內容寬度 | 主要結構 |
+| --- | --- | --- | --- |
+| 一般內容頁 | 說明、單一功能或少量控制項 | `--standard` | 共用頁首＋一張或多張 `.text_box` |
+| 清單頁 | 批次、狀態、檔案或紀錄清單 | `--standard`；欄位很多時 `--wide` | 共用頁首＋摘要／工具列＋`.data-table-wrap` |
+| 詳情頁 | 單一批次或紀錄的狀態、附件與分區內容 | `--standard`；內容很寬時 `--wide` | 共用頁首＋操作列＋各功能卡片 |
+| 表單頁 | 新增、設定或非表格式修改 | `--narrow` 或 `--standard` | 共用頁首＋表單卡片＋回饋區 |
+| 寬表格頁 | 寬度應跟隨主要表格的唯讀內容 | `--table-width` | 共用頁首＋表格寬度主卡片 |
+| 可編輯表格頁 | Handsontable 輸入或修改 | `--table-width` | 依資料輸入與 Handsontable 規範 |
+
+清單頁的標準結構如下；表格細節另依[一般資料表與內容間距規範](data-table.md)：
+
+```blade
+<div class="workspace-content-body workspace-content-body--standard">
+    <x-workspace-page-header title="頁面標題" />
+
+    <section class="text_box">
+        <h2>清單名稱</h2>
+        <hr>
+        <div class="workspace-page-meta">統計或狀態摘要</div>
+        <div class="data-table-wrap">
+            <table class="tablesorter">
+                <!-- thead 與 tbody -->
+            </table>
+        </div>
+    </section>
+</div>
+```
+
+詳情頁若包含多個功能區，每個功能使用獨立 `.text_box`，標題皆為 `h2 + hr`。返回清單、查看完整資料等頁面操作放在共用頁首 slot 或第一個操作列；狀態摘要使用 `.workspace-page-meta`，流程提醒使用 `.workspace-note` 或對應的 `.app-feedback-note`。研究專屬狀態、欄位與操作可以保留，但不因此建立專屬頁面外框。
+
+含可編輯表格的內容卡片範例：
+
+```blade
+<div class="workspace-content-body workspace-content-body--table-width">
+    <section class="text_box workspace-content-panel workspace-grid-panel--table-width">
+        <x-data-entry.note>輸入注意事項</x-data-entry.note>
+        <div class="entrytablediv workspace-grid-section">
+            <div class="workspace-grid-toolbar">資料筆數與導覽操作</div>
+            <div class="workspace-grid-viewport">
+                <div id="data-grid" wire:ignore></div>
+            </div>
+            <div class="workspace-grid-actions">儲存按鈕與結果</div>
+        </div>
+    </section>
 </div>
 ```
 
 ## 標題與訊息
 
-- 卡片標題使用既有的 `<h2>`，標題下方接 `<hr>`；不要自行建立不同字級、字型或顏色的標題元件。
-- 成功與錯誤訊息分別使用 `.app-feedback-note--success`、`.app-feedback-note--error`，並保留 `.app-feedback-note` 基礎 class。
+- 頁面設有獨立主標題時使用 `<x-workspace-page-header>` 共用元件；資料檢視與相關文件依專屬規範省略重複的外層標題。所有 `.text_box` 內的卡片標題統一使用 `<h2>` 並接 `<hr>`。不要自行建立不同字級、字型、顏色或間距的標題元件。
+- 共用頁首內的標題、操作列、摘要、note 與回饋區依公版保留 12px 垂直間距；頁面不得以行內 margin 修補相鄰區塊過近的問題。
+- 非 `.text_box` 的輕量提示區塊可依元件規範使用其他標題層級；例如 `.workspace-note` 使用不加 `hr` 的 `h6`，不可套用到內容卡片。
+- 成功與錯誤訊息分別使用 `.app-feedback-note--success`、`.app-feedback-note--error`，並保留 `.app-feedback-note` 基礎 class。一般 Laravel redirect 的 `session('status')` 與 validation errors 使用 `<x-app-feedback>`，與新增／儲存資料的回饋外觀一致；不得為研究流程另建同用途訊息 partial。
 - 按鈕、輸入欄位與表格優先沿用全站既有樣式；只有功能確實需要時才增加局部排版 CSS。
+- 使用 `<a>` 實作但外觀與用途屬於按鈕的操作，必須加上 `.workspace-button-link`；正常、已造訪、hover、focus 與 active 狀態都不顯示文字底線。一般內文連結不套用此 class，仍保留連結辨識方式。
 
 ## 導覽列
 
@@ -35,6 +119,7 @@
 - 第二層最後一個項目保留 `<hr>`，使 bar 高度與既有小苗、死亡率、種子介面一致。
 - 管理員限定項目必須同時做到「介面不顯示」及路由 `admin` middleware 防護。
 - 研究工作項目的第一層與第二層導覽必須使用共用 Blade 元件 `components/workspace-navigation.blade.php`，由 layout 提供頁籤設定陣列。
+- 導覽連結由元件自動加入 `.workspace-navigation-link`；工作項目不應再建立只用來移除連結底線的專用 class。
 - 目前頁籤與第二層項目的 `now` 狀態，應由具名 route 或 controller 提供的 page key 自動判斷。
 - 個別頁面不得再以 jQuery／JavaScript 寫死 `.list1`、`.list4` 等 class 來設定選取狀態；搬動頁面時只修改 layout 的 route／page key 對應。
 - 舊介面若必須保留 `type`、`data-url` 或既有 `.listN` class，應透過共用元件的設定值輸出，不在頁面重複建立導覽 HTML。
@@ -49,7 +134,7 @@
 4. 資料輸入。
 5. 資料處理（管理員限定）。
 6. 資料檢視。
-7. 資料下載（管理員限定；研究有特殊需求時另行開放）。
+7. 資料下載（開放給具有該工作項目權限的使用者）。
 8. 研究成果。
 
 「資料上傳」包含原始檔匯入、格式檢查及緊接上傳執行的初步整理。「資料處理」用於資料修改、資料新增及資料匯入大表，不把下載功能放在資料處理內。
@@ -58,12 +143,13 @@
 
 依實際調查流程選用並依下列順序排列：
 
-1. 輸入注意事項。
-2. 單次輸入使用「資料輸入」；雙次輸入使用「第一次輸入」、「第二次輸入」。
-3. 資料比對。
-4. 植株位置輸入。
+1. 資料輸入流程：僅在包含送審、補件或多角色結案等多階段操作時使用。
+2. 輸入注意事項。
+3. 單次輸入使用「資料輸入」；雙次輸入使用「第一次輸入」、「第二次輸入」。
+4. 資料比對。
+5. 植株位置輸入。
 
-「植株位置輸入」是選配功能。「調查進度」不屬於資料輸入第二層，應放在第一層且僅於有功能時顯示。
+「資料輸入流程」與「植株位置輸入」是選配功能；流程頁與注意事項頁使用相同的[資料輸入流程與注意事項共用格式](data-entry-notice.md)。「調查進度」不屬於資料輸入第二層，應放在第一層且僅於有功能時顯示。
 
 ### 資料處理第二層
 
@@ -74,6 +160,7 @@
 1. 桌面版內容是否滿版並由 `.content` 撐高。
 2. footer 是否在內容不足一頁時仍位於視窗底部。
 3. 所有內容卡片是否使用原生 `.text_box`，且沒有自訂陰影。
-4. 標題是否使用 `<h2><hr>` 的既有格式。
+4. 頁面若有獨立主標題，是否使用 `<x-workspace-page-header>`；資料檢視與相關文件是否依專屬規範避免重複標題；所有 `.text_box` 功能卡片是否使用 `<h2><hr>`。
 5. 第二層工作列的高度、hover 與目前項目狀態是否和既有模組一致。
 6. 權限是否同時套用到工作卡片、頁面路由及管理員限定操作。
+7. Layout 是否使用 `.workspace-content-page`，並避免在個別頁面重複建立相同的內容外框。

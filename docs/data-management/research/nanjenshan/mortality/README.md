@@ -11,7 +11,7 @@
 3. [資料輸入](data-entry.md)
 4. [資料處理](data-processing.md)（選配、限管理員）
 5. [資料檢視](data-viewer.md)
-6. [資料下載](data-download.md)（選配、預設限管理員）
+6. [資料下載](data-download.md)（選配；具有南仁山樹木健康工作項目權限者）
 
 ## 資料範圍
 

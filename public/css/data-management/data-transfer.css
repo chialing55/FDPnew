@@ -1,0 +1,87 @@
+/* 資料上傳與下載頁的固定排列。 */
+.workspace-upload-flow {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0 0 22px;
+	text-align: left;
+}
+
+.workspace-upload-flow ol {
+	margin: 0;
+	padding-left: 1.5rem;
+	line-height: 1.8;
+}
+
+.workspace-upload-flow p {
+	margin-top: 8px;
+}
+
+.workspace-upload-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 20px;
+	width: 100%;
+}
+
+.workspace-upload-grid .text_box {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	text-align: left;
+}
+
+.workspace-upload-grid input[type="file"] {
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	margin: 14px 0;
+	padding: 8px;
+	background: #fff;
+}
+
+.workspace-upload-meta {
+	color: #66725d;
+	font-size: .9rem;
+}
+
+.workspace-download-field-list {
+	display: grid;
+	gap: 18px;
+	margin-top: 18px;
+}
+
+.workspace-download-note {
+	margin-bottom: 18px;
+}
+
+.workspace-download-field-list > .text_box {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+}
+
+.workspace-download-range-form {
+	display: flex;
+	align-items: flex-start;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+}
+
+.workspace-download-range-line {
+	display: grid;
+	grid-template-columns: 1.5em auto;
+	align-items: center;
+	gap: 8px;
+}
+
+.workspace-download-range-form select {
+	width: auto;
+	min-width: 190px;
+}
+
+@media (max-width: 800px) {
+	.workspace-upload-grid {
+		grid-template-columns: 1fr;
+	}
+}

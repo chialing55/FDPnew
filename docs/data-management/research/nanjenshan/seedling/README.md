@@ -8,7 +8,7 @@
 
 1. [相關文件](related-documents.md)
 2. [資料檢視](data-viewer.md)
-3. [資料下載](data-download.md)（限管理員）
+3. [資料下載](data-download.md)（具有南仁山小苗工作項目權限者）
 
 資料上傳、資料輸入及資料處理目前沒有實際功能，有功能時再建立說明並顯示頁籤。
 

@@ -1,0 +1,100 @@
+/* 資料管理系統研究成果頁的共用範圍選擇與成果清單。 */
+.research-output-page > .workspace-note {
+	margin-bottom: 18px;
+}
+
+.research-output-page > .text_box {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+}
+
+.research-output-page > .text_box + .text_box {
+	margin-top: 18px;
+}
+
+.research-output-range-form {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	flex-wrap: nowrap;
+	margin: 0;
+}
+
+.research-output-range-field {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.research-output-range-field select {
+	box-sizing: border-box;
+	width: auto;
+	min-width: 210px;
+}
+
+.research-output-range-form button {
+	width: auto;
+}
+
+.research-output-list {
+	display: grid;
+	gap: 10px;
+}
+
+.research-output-item {
+	padding: 10px 12px;
+	border: 1px solid #d8dec0;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.research-output-item > summary {
+	cursor: pointer;
+	font-weight: 700;
+}
+
+.research-output-item__body {
+	padding: 12px 0 2px 20px;
+	line-height: 1.8;
+}
+
+.research-output-item__body > :first-child {
+	margin-top: 0;
+}
+
+.research-output-item__body > :last-child,
+.research-output-empty-message {
+	margin-bottom: 0;
+}
+
+.research-output-loading-message,
+.research-output-empty-message,
+.research-output-error-message {
+	margin: 0;
+}
+
+.research-output-error-message {
+	color: #9b1c1c;
+}
+
+@media (max-width: 800px) {
+	.research-output-range-form {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.research-output-range-field {
+		display: grid;
+		gap: 6px;
+	}
+
+	.research-output-range-field select,
+	.research-output-range-form button {
+		width: 100%;
+	}
+
+	.research-output-item__body {
+		padding-left: 0;
+	}
+}

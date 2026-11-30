@@ -54,7 +54,8 @@
         ]],
         ['key' => 'process', 'label' => '資料處理', 'class' => 'list3', 'type' => 'process', 'clickable' => true, 'admin' => true],
         ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list2', 'type' => 'dataviewer', 'clickable' => true],
-        ['key' => 'download', 'label' => '資料下載', 'class' => 'list5', 'type' => 'download', 'clickable' => true, 'admin' => true],
+        ['key' => 'download', 'label' => '資料下載', 'class' => 'list5', 'type' => 'download', 'clickable' => true,
+            'featureAccess' => ['site' => 'fushan', 'module' => 'geo-tree-survey', 'feature' => 'download']],
     ];
 @endphp
 

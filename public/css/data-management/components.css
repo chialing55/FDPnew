@@ -1,0 +1,191 @@
+/* 可跨工作項目重用的卡片、提示與操作區。 */
+[hidden] {
+	display: none !important;
+}
+
+.workspace-navigation-link {
+	color: inherit;
+	text-decoration: none;
+}
+
+.workspace-navigation-link:hover {
+	color: inherit;
+	text-decoration: none;
+}
+
+a.workspace-button-link,
+a.workspace-button-link:link,
+a.workspace-button-link:visited,
+a.workspace-button-link:hover,
+a.workspace-button-link:focus,
+a.workspace-button-link:active {
+	text-decoration: none;
+}
+
+.workspace-card-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 18px;
+	width: 100%;
+}
+
+.workspace-card-grid--spaced {
+	margin-top: 18px;
+}
+
+.workspace-card-grid--three-columns {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.workspace-card-grid > .text_box {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	text-align: left;
+}
+
+.workspace-card-grid__item--full {
+	grid-column: 1 / -1;
+}
+
+.workspace-notice-list {
+	font-weight: 800;
+}
+
+.workspace-note {
+	box-sizing: border-box;
+	padding: 14px 18px;
+	border: 1px solid #d9e2cf;
+	border-radius: 5px;
+	background: #f7faf3;
+	text-align: left;
+}
+
+.workspace-note h6 {
+	margin: 0 0 8px;
+}
+
+.workspace-note > :last-child {
+	margin-bottom: 0;
+}
+
+.workspace-note > ul:first-child {
+	margin-top: 0;
+}
+
+.workspace-note > .workspace-notice-list {
+	margin-top: 0;
+}
+
+.workspace-page-meta {
+	display: flex;
+	gap: 30px;
+	flex-wrap: wrap;
+	margin: 12px 0;
+}
+
+.workspace-entry-page > .text_box {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0 0 18px;
+	text-align: left;
+}
+
+.workspace-entry-page > .text_box > h2 {
+	margin: 0;
+}
+
+.workspace-entry-page > .text_box > hr {
+	width: 100%;
+}
+
+.workspace-form-row,
+.workspace-action-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.workspace-form-feedback {
+	margin-left: 12px;
+	color: red;
+	font-size: 90%;
+	font-weight: 500;
+}
+
+.workspace-field--80,
+.workspace-field--100,
+.workspace-field--120,
+.workspace-field--150,
+.workspace-field--180,
+.workspace-field--220,
+.workspace-field--fill {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
+.workspace-field--80 { width: 80px; }
+.workspace-field--100 { width: 100px; }
+.workspace-field--120 { width: 120px; }
+.workspace-field--150 { width: 150px; }
+.workspace-field--180 { width: 180px; }
+.workspace-field--220 { width: 220px; }
+.workspace-field--fill { width: 100%; }
+
+.workspace-data-table--compact {
+	width: 100%;
+	min-width: 420px;
+}
+
+.workspace-form-hint {
+	color: #66725d;
+}
+
+.workspace-inline-action {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+	margin: 14px 0;
+	padding: 10px 12px;
+	border: 1px solid #d9e2cf;
+	background: #f7faf3;
+}
+
+.workspace-inline-action select {
+	min-width: 320px;
+}
+
+.workspace-inline-action button,
+.workspace-completion-actions button,
+.button--auto-width {
+	width: auto;
+}
+
+.workspace-completion-actions {
+	margin: 24px 0;
+	text-align: center;
+}
+
+.app-feedback-note--spaced {
+	margin-top: 18px;
+}
+
+.app-feedback-note--block-spaced {
+	margin: 18px 0;
+}
+
+.app-feedback-list {
+	margin: 0;
+}
+
+.form-reset-margin {
+	margin: 0;
+}
+
+@media (max-width: 800px) {
+	.workspace-card-grid {
+		grid-template-columns: 1fr;
+	}
+}

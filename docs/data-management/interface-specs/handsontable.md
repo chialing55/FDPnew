@@ -7,7 +7,7 @@
 
 整個頁面的標題、卡片、note、工作流程、權限、儲存交易與完成調查，統一依[資料輸入與修改介面規範](data-editing.md)。研究欄位、狀態意義與特殊驗證則記錄在各研究文件；共用表格不得寫入特定研究的 A／D／G、DBH、種子類別等規則。
 
-既有「福山小苗」與「種子」輸入介面屬舊版架構，目前可繼續使用，不要求為了新增功能立即修改；其現況與後續調整原則列於本文末段。
+本文件只定義跨研究共用的 Handsontable 契約，不記錄單一研究的改造進度、實際分頁數或 adapter 名稱。新項目依[新增研究工作項目 SOP](../operations/adding-research-workspace.md)實作；舊項目依[既有資料輸入介面公版化 SOP](../operations/migrating-existing-data-entry.md)遷移；各研究的實際設定與完成度記錄在該研究的 `technical-maintenance.md`。
 
 ## 一、版本與載入方式
 
@@ -34,6 +34,21 @@ Livewire 儲存方法
     依流程規範處理正式驗證與資料寫入
 ```
 
+共用 JavaScript 必須依功能選配，不得把所有行為綁在一個大型元件：
+
+```text
+HandsontableEntrySession（所有可儲存表格）
+├── HandsontableUnsavedGuard（所有分頁與工作單位切換必經）
+└── 研究 adapter（欄位、儲存語意與結果處理）
+
+選配元件
+├── HandsontablePaginationDraft（只有需要表格內分頁時接入）
+├── WorkUnitNavigator（切換樣區、census 或調查分組時接入）
+└── HandsontableSpecialModification（只有特殊修改流程時接入）
+```
+
+研究依實際需求選配分頁、工作單位導覽與特殊修改；未使用的功能不得為了統一介面而接入。實際的啟用狀態與參數由研究設定提供並記錄在研究技術維護文件。
+
 ### 2.1 研究層
 
 研究專屬 Component、設定或 Service 負責：
@@ -53,6 +68,8 @@ Livewire 儲存方法
 - 保存跨頁的完整 draft。
 - 分頁與切換工作單位。
 - 顯示異動、驗證及儲存狀態。
+- 人工修改的儲存格統一由 session 以最後一次後端載入／儲存成功資料作為 baseline，並套用 `.handsontable-edited-cell`。只有原本已有儲存值、且目前值不同於 baseline 時顯示綠色粗體；空白新輸入及其儲存前反覆修改不標色，改回 baseline 原值即取消。儲存成功套回後端權威資料後清除，儲存失敗則保留。此顯示規則不得影響 dirty 與未儲存防護，新輸入仍屬未儲存異動。
+- 正式資料修改頁可選配 `saved_cells`，由 session 套用 `.handsontable-saved-cell` 顯示本次已成功寫入的欄位（藍色粗體）。一般資料輸入不得啟用此狀態；它不是歷史異動標記，也不得以 `updated_at` 推測。
 - 將後端錯誤定位到資料頁、資料列及儲存格。
 - 儲存失敗時保留使用者輸入。
 - 防止重複送出。
@@ -68,18 +85,38 @@ Livewire 儲存方法
 共用資料輸入元件目前位於：
 
 - `resources/views/components/data-entry/handsontable.blade.php`
+- `resources/views/components/data-entry/pagination-navigation.blade.php`
+- `resources/views/components/data-entry/special-modification.blade.php`
 - `public/js/data-entry-grid.js`
+- `public/js/handsontable-entry-session.js`
+- `public/js/handsontable-unsaved-guard.js`
+- `public/js/handsontable-entry-pagination.js`
+- `public/js/handsontable-work-unit-navigator.js`
+- `public/js/handsontable-special-modification.js`
+- `public/css/data-management/data-entry.css`
 
-元件以現有 GEO-TREES 的 tree-entry Handsontable 為主要參考，至少提供：
+共用元件至少提供：
 
 - 表格上方與下方的操作回饋。
 - 使用 `wire:ignore` 的 Handsontable container。
-- 儲存按鈕及儲存中的停用狀態。
+- Handsontable 上方與下方各一個相同的儲存按鈕，並共用儲存中停用狀態。
 - 第一筆錯誤的提示與定位操作。
 - 預設完整展開目前工作範圍的資料列。
 - 只有研究資料量確實過大時，才選配資料總筆數、頁碼、每頁筆數及上下頁功能。
 
+`<x-data-entry.handsontable>` 是共用 Blade 外框。儲存按鈕固定以 `data-data-entry-save="{gridId}"` 連結表格，不提供 `save-name`、動態 `name` 或研究名稱 selector 相容模式。研究 adapter 只根據 grid id 綁定 endpoint、payload、驗證與回傳處理；不可複製共用 Blade 結構。`toolbar` slot 只放共用分頁、排序或研究必要操作。
+
+元件根節點以 `data-entry-grid` 提供表格 scope，上下回饋區以 `data-entry-feedback="save"` 標示。共用 session 或研究 adapter 應在目前 scope 內尋找儲存按鈕與回饋區，不得依賴 `.seedstable`、`.seedssavenote` 等研究名稱 selector。
+
+Grid id 是公開的元件關聯鍵，格式統一為 `{research}-{purpose}-{work-unit}-grid`，須在當頁唯一、可預測且在 Livewire 重新 render 後保持相同語意。不得再使用 `datatable123`、`hot` 等無語意名稱。總筆數節點固定為 `{gridId}-total`，只能由該 grid scope 更新，不得以全域 `.totalnum` 同時改寫多張表。
+
+`<x-data-entry.pagination-navigation>` 是表格分頁的共用導覽外框；頁面不得自行拼接頁碼、上一頁與下一頁。按鈕綁定、固定佔位、邊界停用、dirty guard 及頁次狀態由 `HandsontablePaginationDraft.bindNavigation()` 統一處理；研究 adapter 只能提供頁碼說明文字與顯示資料的 callback。
+
 研究頁面可在共用元件外增加日期、調查批次、Plot 導覽或說明文字，但不可複製整份共用表格程式再個別修改。
+
+`<x-data-entry.special-modification>` 只提供特殊修改對話框的共用外框；開啟與關閉由 `HandsontableSpecialModification` 接管。特殊欄位、觸發條件、是否先儲存主表、驗證及寫入仍由研究 adapter 處理。沒有特殊修改的頁面不渲染該元件。
+
+Handsontable 上方的操作說明統一使用 `resources/views/components/data-entry/note.blade.php`（`<x-data-entry.note>`）。外觀只由 `public/css/data-management/data-entry.css` 的 `.data-entry-note` 定義；各研究只提供條列內容，不使用 `simplenote`、行內樣式或研究 CSS 重做相同說明框。
 
 ### 3.1 表格顯示
 
@@ -87,8 +124,19 @@ Livewire 儲存方法
 
 Handsontable 顯示規格：
 
-- 一般資料列高度為 35px，與既有福山小苗輸入表相同。
-- Date 欄使用 YYYY-MM-DD，預設欄寬至少 145px，避免日期文字及下拉圖示互相擠壓。
+- 頁面使用工作區共用的 `.workspace-content-panel`、`<x-data-entry.note>`、`.workspace-grid-section`、`.workspace-grid-toolbar`、`.workspace-grid-viewport` 與 `.workspace-grid-actions`；不得在研究樣式中另建同用途結構。
+- Handsontable 掛載節點內不得放置按鈕、提示或其他 HTML；元件初始化可能清空掛載節點。
+- 每個 Handsontable 的上方與下方都放置相同儲存操作；兩顆按鈕送出同一份 draft，儲存期間同步停用，且不得使用重複 HTML id。
+- 一般資料列高度由 `HandsontableEntryLayout.rowHeight` 統一設為 35px。研究 CSS 不得再對 `.htCore tbody td/th` 設定另一套高度或 `box-sizing`，避免 row header overlay 與主表列線錯位。
+- 新版表格根節點必須使用 `.handsontable-expanded-grid`；公版會將資料格與 row header 的垂直 padding 統一為 0。不得只對 `td` 增加上下 padding，否則即使 `rowHeights` 相同，master 與 row-header overlay 仍會產生位移。
+- 新版表格的資料格、唯讀格及 row header 統一使用 `vertical-align: middle`，文字在35px標準列高中垂直置中；研究 CSS 不得個別改回靠上或以不同 padding 模擬置中。
+- 備註欄的資料儲存格統一使用公版 `.handsontable-note-cell`，字體為一般儲存格的80%；表頭維持標準字級。共用 layout 會將資料鍵為 `note` 的欄位自動標記；若研究使用其他資料鍵，欄位白名單必須加上 `isNote: true`，不得依欄位順序或顯示文字猜測。
+- 遷移舊頁時必須檢查 Handsontable vendor CSS、全域 `style.css`、資料管理公版及研究 CSS 的實際載入順序與 computed style。只在 JavaScript 設定正確的 `rowHeights`、`colWidths` 或 `width` 不代表畫面已符合規範；若舊 selector 覆蓋 `td`、`th`、`.htCore`、overlay 或 viewport，仍須在公版元件範圍收斂。
+- Date 欄使用 YYYY-MM-DD，標準欄寬為 120px；只有研究專屬 renderer 或內容確實需要時才在欄位設定中加寬。
+- 欄寬只由研究欄位白名單提供；Handsontable `colWidths`、掛載節點寬度及表格 `width` 必須使用同一份欄寬設定計算。
+- 表格總寬統一由 `HandsontableEntryLayout.tableWidth()` 計算：所有可見欄寬總和，加上 34px row header 與 1px 外框邊界；隱藏欄不得計入顯示總寬。研究元件不得各自重寫這段計算。
+- 內部 id、關聯鍵或其他純技術欄位使用 `hiddenColumns.indicators: false`，避免 Handsontable 在相鄰可見欄自動增加 15px 而使總寬失準。只有使用者確實需要知道可手動展開的隱藏欄時才可啟用 indicators，且必須把 plugin 增加的寬度納入總寬計算。
+- 不得用 CSS 強制拉伸 Handsontable 內部 `.htCore`、`.wtHider`、`.wtHolder` 或 overlay，以免表頭、主表及儲存格寬度不同步。
 - 每個樣站資料量可以完整展開時，表格高度使用「表頭高度＋資料列數 × 35px」計算。
 - 完整展開時啟用 renderAllRows，並將 viewportRowRenderingOffset 設為該工作範圍的資料列數。
 - 完整展開的表格不得出現 Handsontable 內部水平或垂直捲軸；頁面本身負責一般瀏覽捲動。
@@ -126,7 +174,8 @@ Handsontable 顯示規格：
 - 已修改但尚未儲存的欄位使用一致的異動標示；畫面上的變色不代表資料已寫入資料庫。
 - 只有按下頁面提供的「儲存」按鈕並收到成功訊息，才算完成寫入；單純切換儲存格、按 `Enter` 或離開編輯狀態不會儲存至資料庫。
 - 儲存期間停用儲存按鈕，避免重複送出。儲存完成後須明確顯示成功、部分成功、無異動或失敗。
-- 切換 Plot、樣區、調查分組或離開頁面前，系統須檢查未儲存異動並提示使用者；取消離開時應保留目前輸入內容。
+- 切換表格頁次、Plot、樣區、census 或調查分組前，系統必須檢查未儲存異動；只要 dirty 就一律阻止切換，並提示先按儲存。不提供「確認後放棄變更」的捷徑。此提示保持使用者當前捲動位置，不自動移到表格或某筆資料；只有實際儲存驗證錯誤才進行錯誤頁次與儲存格定位。
+- 重新整理、關閉頁籤或離開網站時，另由 `beforeunload` 提示負責；這不取代分頁與工作單位的強制儲存規則。
 - 儲存失敗時不得清除或重新載入使用者輸入；修正後可再次儲存。
 
 #### 錯誤修正
@@ -141,16 +190,20 @@ Handsontable 顯示規格：
 
 - 每個 container id 同時間只允許一個 Handsontable instance。
 - 重新載入或離開元件前必須 destroy 舊 instance。
+- Livewire morph 後即使 container id 相同，也必須確認 instance 的 `rootElement` 就是目前文件中的 DOM 節點；不得只因 adapter map 中仍有相同 id 的紀錄便沿用 instance。
+- 共用 session 以 `HandsontableEntrySession.isCurrent()` 判斷掛載節點是否仍有效。回到曾載入過的工作單位時，若舊節點已被替換，研究 adapter 必須清除舊紀錄並在新節點重建 instance。
 - 不得把多個研究頁面的狀態放在未命名或可能互相覆蓋的全域變數。
 - Livewire 重新 render 時不得清除尚未儲存的 draft。
 
 ### 4.2 Draft 與分頁
 
 - 前端保存本次工作範圍的完整 draft，不只保存目前頁面。
-- 換頁、切換 Plot 或重新排序前，先把目前表格內容同步回 draft。
-- 切回原頁時，必須恢復尚未儲存的內容。
-- 離開含未儲存異動的工作範圍前，必須先儲存或取得使用者確認。
+- 儲存、重新排序或顯示錯誤列前，先把目前表格內容同步回 draft。
+- 分頁或工作單位切換必須通過 `HandsontableUnsavedGuard`；有未儲存異動時直接阻止，不以前端 draft 可跨頁保留為由允許繼續操作。
+- `WorkUnitNavigator` 負責切換後需重新載入資料的工作單位；`HandsontablePaginationDraft` 只負責同一工作單位內的顯示分頁。兩者共用同一個 guard。
 - 儲存失敗不得重新向資料庫載入並覆蓋使用者輸入。
+- 無分頁表格只使用 `HandsontableEntrySession`；不得為了統一 API 而強制建立頁次狀態。
+- 只有實際切分顯示資料的表格才使用 `HandsontablePaginationDraft`，並在換頁、改變每頁筆數、排序及儲存前先同步目前 viewport。
 
 ### 4.3 異動與儲存狀態
 
@@ -192,6 +245,10 @@ Handsontable 顯示規格：
 
 權限、驗證、transaction、更新範圍與稽核規則不在本文重複定義，依 [資料輸入與修改介面規範](data-editing.md)處理。Handsontable 元件只要求後端回傳足以更新 draft、顯示結果及定位錯誤的結構。
 
+儲存、新增與刪除 API 的基本回傳統一為 `ok:boolean`、`status:string`、`message:string`、`errors:array`；需要重新整理 draft 或頁次時再附加 `data`、`thispage`、`inserted_ids` 等資料。研究名稱不得出現在一般回饋欄位名稱中。
+
+Handsontable 儲存完整 draft 或批次資料時必須以 `application/json` 傳送，不得使用會把每個儲存格展開成表單變數的 `application/x-www-form-urlencoded`。批次列數與欄位數不可受 PHP `max_input_vars` 截斷；後端仍須為缺漏欄位提供明確驗證或安全預設，不得以 undefined array key 形成500錯誤。
+
 完整回傳統一使用下列結構；舊介面可在前端 adapter 將既有欄位轉成此格式：
 
 ```json
@@ -225,13 +282,28 @@ Handsontable 顯示規格：
 
 若錯誤資料跨越分頁，`row` 必須代表完整 draft 的資料列位置，而不是目前畫面的相對列號；若資料可能排序，應一併保留穩定的 record key 供前端核對。
 
+只要表格允許排序或後端回傳順序可能不同，錯誤定位必須優先使用 `recordKey`，再以目前完整 draft 找出實際列號與頁次；`row` 僅作為無穩定識別值時的 fallback。不得直接拿資料庫原始順序的列號定位排序後畫面。
+
 結果至少提供狀態、訊息、成功／跳過／錯誤筆數，以及需要同步至 draft 的最新資料。`partial` 時只以後端正式資料更新成功列，錯誤列繼續使用原 draft；沒有異動時也回傳 `noop`，不以空回應表示成功。
+
+正式資料修改頁若要在儲存後標示本次修改，後端應另回傳 `saved_cells`：每項包含穩定的 `recordKey` 與 `field`。只列出本次確實寫入的既有資料欄位，不使用 `updated_at`、目前時間或前端送出內容推測；一般輸入頁即使回傳此欄位也不得顯示已儲存標記。
+
+`updated_at` 或版本欄可用於後端防止並行修改覆蓋，但不可拿來推測哪些儲存格應顯示藍色。正式修改送出時研究 adapter 應帶回載入時版本；後端偵測版本過期時依資料輸入與修改規範回傳 HTTP 409、穩定 `recordKey` 與目前資料。session 必須保留使用者 draft，顯示衝突原因，不得把後端或前端任一版本自動覆蓋另一版本。
+
+正式修改 adapter 套用後端權威資料時，若舊端點尚未回傳 `saved_cells`，可使用 session 的 `savedCellsForRows()` 比對載入時 baseline 與後端回傳資料作為相容性保險；必須限定白名單資料欄位及穩定 record key，不得比較維運欄位。新端點仍應以後端 `saved_cells` 為準。
+
+若研究流程允許先保存未通過研究規則的工作資料，API 仍須回傳最新完整 `data`，並以 `partial` 與 `errors` 表示待修正內容；前端要用回傳資料取代已保存的 draft、保留錯誤定位，且不得顯示為綠色成功。研究專屬的錯誤欄位與保存語意寫在研究技術維護文件。新增、儲存或刪除回傳新 `data` 時，必須先同步完整 draft，再重畫目前頁；刪除造成總頁數縮減時，頁碼須收斂到最後一個有效頁面。
+
+後端權威資料的同步統一使用 `HandsontableEntrySession.applyServerRows()`，不得由各工作項目自行排列 `replace draft`、`mark clean` 與 `loadData` 的順序。此方法負責：略過舊畫面的反向同步、以後端完整資料替換 draft、維持在有效頁碼、清除 dirty 狀態，再重畫目前頁。研究 adapter 決定何種結果可以套用權威資料；驗證失敗且內容尚未全部保存時，不得覆蓋使用者尚待修正的輸入。
 
 ## 七、表格內的分頁與資料範圍
 
 - 工作單位與頁面導覽順序由後端傳入，Handsontable 不自行依顯示文字排序。
-- 切換表格頁次或資料範圍前，先把目前內容同步至 draft。
+- 切換表格頁次或資料範圍前必須先通過共用 guard；允許切換時再把目前內容同步至 draft。
 - 分頁只切換顯示範圍，不得使未顯示列從送出資料中消失。
+- 是否顯示分頁控制必須依該表格實際 `pageSize` 判斷，不得在共用元件寫入固定筆數。
+- `pageSize` 與是否啟用分頁由研究 adapter 提供，並記錄在研究技術維護文件；共用 `HandsontablePaginationDraft` 只負責完整 draft、顯示範圍、導覽狀態與未儲存防護。
+- 只要完整 draft 中存在未儲存異動，上一頁、下一頁、指定頁與改變每頁筆數皆必須阻止。
 - 固定名單的 record key 必須穩定，重新排序後仍能對應原資料。
 - 批次邊界與完成條件屬頁面流程及研究規則，不由 Handsontable 自行決定。
 
@@ -243,8 +315,9 @@ Handsontable 顯示規格：
 - [ ] 欄位採白名單設定。
 - [ ] 識別欄唯讀，且後端重新核對。
 - [ ] instance 重建前會 destroy。
-- [ ] 分頁與切換工作單位不會遺失 draft。
-- [ ] 未儲存異動有離開提示。
+- [ ] 經 Livewire 切換工作單位後再返回，會辨識同 id 的新 DOM 節點並重建表格，不會更新已脫離文件的舊 instance。
+- [ ] 分頁與切換工作單位均經過共用 guard，dirty 時會阻止並提示先儲存。
+- [ ] 重新整理、關閉頁籤與離開網站時有未儲存提示。
 - [ ] 前端錯誤不會清除原輸入。
 - [ ] 正確列可逐筆成功，錯誤列仍保留原 draft。
 - [ ] 空白／未啟動列會跳過，不當成錯誤。
@@ -252,76 +325,23 @@ Handsontable 顯示規格：
 - [ ] 錯誤包含 row、field、code、message。
 - [ ] 可定位第一個錯誤儲存格。
 - [ ] 儲存期間防止重複送出。
+- [ ] Handsontable 上下方均有相同儲存按鈕，兩者共用狀態且 id 不重複。
 - [ ] 成功、無異動與失敗都有清楚回饋。
-- [ ] 一般列高為 35px，Date 欄寬至少 145px。
+- [ ] 正式修改使用穩定 record key；需要並行保護時會送出版本並處理 HTTP 409，且不清除使用者 draft。
+- [ ] 一般列高由共用 layout 設為 35px，研究 CSS 沒有另設資料列高度；Date 欄寬為 120px（研究有明確需求時才加寬）。
+- [ ] 資料列與 row header 的水平格線由第一列到最後一列均完全對齊，沒有因 `td`／`th` padding 不同而產生落差。
+- [ ] 一般資料格、唯讀格與 row header 的文字均在標準列高中垂直置中。
+- [ ] 所有備註欄資料格皆由公版 note class 顯示為80%字級；非 `note` 資料鍵已在欄位設定標記 `isNote: true`。
+- [ ] 已核對最終 computed style，沒有全域或研究 CSS 覆蓋公版的列高、padding、box-sizing、寬度、overflow 或 overlay 位置。
+- [ ] 欄寬、掛載節點寬度及 Handsontable width 使用同一份可見欄寬計算結果。
 - [ ] 可完整展開時沒有 Handsontable 內部水平或垂直捲軸。
 - [ ] 輸入或修改頁面已符合資料輸入與修改介面規範。
 - [ ] 研究專屬規則已寫入該研究文件。
 
-## 九、既有介面現況與後續調整
+既有介面不可只逐項勾選本節後一次全面改寫；其盤點、分階段替換、舊路徑清除與逐頁驗收依[既有資料輸入介面公版化 SOP](../operations/migrating-existing-data-entry.md)執行。
 
-### 9.1 福山小苗（舊版）
+## 九、既有介面的文件歸屬
 
-主要位置：
+本文件不維護各研究的套用進度或待辦。既有介面的盤點與遷移方法統一見[既有資料輸入介面公版化 SOP](../operations/migrating-existing-data-entry.md)；每個研究實際使用的元件、adapter、分頁設定、相容層與未完成項目，統一寫在該研究的 `technical-maintenance.md`。
 
-- `public/js/seedling.js`
-- `public/js/create-handsontable.js`
-- `app/Http/Livewire/Fushan/SeedlingShowentry.php`
-- `app/Http/Controllers/Fushan/SeedlingSaveController.php`
-
-現況：
-
-- 使用舊版共用 `createHandsontable()`、jQuery plugin 及多個頁面全域 callback／變數。
-- 依 Trap 載入既有苗、環境、新苗、撿到環及特殊修改等不同表格。
-- 具備日期、狀態選單、唯讀欄、異動標示、樣站導覽及雙輸入工作資料流程。
-- 既有操作流程目前可繼續使用，不需為小苗實驗新功能同步改寫。
-
-待日後重構時：
-
-- 改採本文的 instance、draft 與結構化錯誤規範；transaction 依資料輸入與修改介面規範處理。
-- 移除共用函式內依 `plotType`、`tableType` 及全域 `cellfunction()` 的分支。
-- 先驗證完整儲存範圍，避免前段資料已寫入後才遇到後列錯誤。
-- 重構必須另行測試既有雙輸入及特殊修改流程，不可直接以新小苗實驗流程取代。
-
-### 9.2 種子（舊版）
-
-主要位置：
-
-- `public/js/seeds.js`
-- `public/js/create-handsontable.js`
-- `app/Http/Livewire/Fushan/SeedsShowentry.php`
-- `app/Http/Controllers/Fushan/SeedsSaveController.php`
-
-現況：
-
-- 先建立調查日期及 `record1` 工作資料，再分別處理工作資料與正式資料。
-- 已有資料與新增資料使用不同表格。
-- 支援新增列、物種 autocomplete 及研究專屬 validator。
-- 同樣依賴舊版 `createHandsontable()` 與頁面全域狀態。
-- 既有操作流程目前可繼續使用，不需為新介面同步修改。
-
-待日後重構時：
-
-- 保留先建立調查批次、阻擋未完成批次及工作資料分層的業務需求。
-- 將表格 instance、draft、分頁、錯誤定位與儲存狀態改用本文共用規範。
-- 清楚區分「工作資料已儲存」與「正式資料已建立」，避免只靠不同按鈕讓使用者判斷階段。
-- 正式改造前須盤點新增資料列與物種 autocomplete 的既有使用方式。
-
-### 9.3 GEO-TREES（新規範的主要技術基礎）
-
-GEO-TREES 已具備欄位白名單、instance destroy、跨頁 draft、scope 與唯讀欄核對、逐筆 transaction、結構化錯誤及儲存格定位，是新共用元件的主要參考。主要位置：
-
-- `public/js/tree-entry-grid.js`
-- `resources/views/components/tree-entry/handsontable.blade.php`
-- `app/Http/Livewire/Fushan/GeoTreeSurveyShowentry.php`
-- `app/Services/Fushan/GeoTreeEntrySaveService.php`
-- `config/tree-entry.php`
-
-抽取共用元件時不得直接加入小苗實驗專屬欄位或狀態規則。
-
-### 9.4 死亡率調查（互動方式參考）
-
-死亡率調查的逐筆成功、完整前端 draft、相依欄位處理、客製 renderer、備註編輯器及錯誤列標示可供參考；但其 JavaScript 位於大型 Blade，回傳欄位仍需透過 adapter 對齊本文件格式，因此不得直接作為新介面的共用實作。主要位置：
-
-- `resources/views/livewire/fushan/mortality-showentry.blade.php`
-- `app/Http/Livewire/Fushan/MortalityShowentry.php`
+若研究現況改變，只更新研究文件與必要的變更紀錄；只有跨研究契約本身改變時，才修改本規範。

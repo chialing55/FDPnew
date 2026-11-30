@@ -72,7 +72,8 @@
             ['key' => 'modify', 'label' => '資料修改', 'class' => 'list33', 'type' => 'modify', 'admin' => true],
         ]],
         ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list2', 'type' => 'dataviewer', 'clickable' => true],
-        ['key' => 'download', 'label' => '資料下載', 'class' => 'list5', 'type' => 'download', 'clickable' => true, 'admin' => true],
+        ['key' => 'download', 'label' => '資料下載', 'class' => 'list5', 'type' => 'download', 'clickable' => true,
+            'featureAccess' => ['site' => 'fushan', 'module' => 'mortality', 'feature' => 'download']],
     ];
 @endphp
 
@@ -91,9 +92,9 @@
 
     <div class='content'>
         <div class='right'>
-            <div style="display: grid; justify-items: center;">
+            <main class="workspace-content-page workspace-content-page--centered">
                 @yield('rightbox')
-            </div>
+            </main>
         </div>
     </div>
 @endsection

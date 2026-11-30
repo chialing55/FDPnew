@@ -8,7 +8,7 @@
 
 | 功能 | 程式位置 | 說明 |
 | --- | --- | --- |
-| Route | `routes/web_admin_legacy.php` 的 `admin/fushan/mortality` 群組 | 套用 `scope:fushan,mortality`；資料處理與下載另加 `admin` |
+| Route | `routes/web_admin_legacy.php` 的 `admin/fushan/mortality` 群組 | 套用 `scope:fushan,mortality`；資料處理另加 `admin`，正式資料下載沿用工作項目 scope |
 | 工作項目 Layout | `resources/views/layouts/mortality.blade.php` | 決定第一層、第二層選單及目前頁籤 |
 | 導覽共用元件 | `resources/views/components/workspace-navigation.blade.php` | Layout 以 `x-workspace-navigation` 產生主導覽及次導覽 |
 | 主要 Controller | `app/Http/Controllers/Fushan/MortalityController.php` | 頁面入口、輸入表建立、資料匯入大表、資料修改占位頁、下載及資料處理 |
@@ -75,7 +75,7 @@
 | `MortalityController::downloadTreeIndividuals()` | `mortality_tree_individuals.txt` | `tree_individuals`、福山每木 `base`、植物名錄 |
 | `MortalityController::streamTxt()` | UTF-8 BOM、tab 分隔串流 | 共用於死亡率下載方法的內部 helper |
 
-下載頁 Blade 為 `resources/views/pages/fushan/mortality_download.blade.php`。下載 route 均套用 `admin` middleware；資料採 `chunkById(1000)` 串流輸出。`downloadLatestCensusRecords()` 是資料處理流程下載最新 census 的另一個管理員功能，不等同資料下載頁提供的全期調查資料。
+下載頁 Blade 為 `resources/views/pages/fushan/mortality_download.blade.php`。下載頁及兩個正式資料下載 route 沿用 `scope:fushan,mortality`；資料採 `chunkById(1000)` 串流輸出。`downloadLatestCensusRecords()` 是資料處理流程下載最新 census 的另一個管理員功能，不等同資料下載頁提供的全期調查資料，因此仍維持管理員限定。
 
 ## 維護原則
 

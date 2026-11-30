@@ -1,5 +1,6 @@
 (function () {
     const instances = new Map();
+    const behaviors = new Map();
 
     function columnSettings(definitions) {
         return definitions.map((definition) => {
@@ -16,25 +17,45 @@
         if (!container || typeof Handsontable === 'undefined') return;
 
         const previous = instances.get(payload.containerId);
+        const previousPage = previous?.pagination?.page() || 1;
         if (previous) previous.hot.destroy();
 
         const definitions = payload.columns || [];
-        const definedFields = new Set(definitions.map((definition) => definition.data));
         const records = (payload.records || []).map((record) => ({ ...record }));
-        const rowHeight = 35;
-        const tableHeight = Math.max(90, 44 + (records.length * rowHeight));
+        const paginationConfig = payload.pagination || {};
+        const pagination = paginationConfig.enabled
+            ? window.HandsontablePaginationDraft.create({
+                rows: records,
+                page: previousPage,
+                pageSize: paginationConfig.pageSize || 49,
+            })
+            : null;
+        const initialRows = pagination
+            ? pagination.setPage(previousPage, paginationConfig.pageSize || 49)
+            : records;
+        const layout = window.HandsontableEntryLayout.expandedSettings(initialRows.length);
+        container.classList.add('handsontable-expanded-grid');
         const hiddenColumns = definitions.reduce((indexes, definition, index) => {
             if (definition.hidden) indexes.push(index);
             return indexes;
         }, []);
-        let validationErrors = payload.initialErrors || [];
-        let dirty = Boolean(payload.initialDirty);
-        let applyingStatus = false;
+        const columnWidths = definitions.map((definition) => definition.width || 80);
+        const tableWidth = window.HandsontableEntryLayout.tableWidth(columnWidths, hiddenColumns);
+        container.style.width = `${tableWidth}px`;
+        const session = window.HandsontableEntrySession.create(payload.containerId, {
+            rows: records,
+            initialDirty: payload.initialDirty,
+            errors: payload.initialErrors,
+        });
+        const behavior = behaviors.get(payload.behavior || '');
+        const behaviorState = {};
 
         const feedbackTop = document.getElementById(payload.containerId + '-feedback-top');
         const feedback = document.getElementById(payload.containerId + '-feedback');
-        const saveButton = document.getElementById(payload.containerId + '-save');
-
+        const gridWrap = container.closest('.data-entry-grid-wrap');
+        const saveButtons = gridWrap
+            ? Array.from(gridWrap.querySelectorAll(`[data-data-entry-save="${payload.containerId}"]`))
+            : [];
         const showFeedback = (message, status = 'error') => {
             [feedbackTop, feedback].forEach((element) => {
                 if (!element) return;
@@ -53,70 +74,84 @@
         };
 
         const hot = new Handsontable(container, {
-            data: records,
+            data: initialRows,
             columns: columnSettings(definitions),
             colHeaders: definitions.map((definition) => definition.header || ''),
-            colWidths: definitions.map((definition) => definition.width || 80),
+            colWidths: columnWidths,
             hiddenColumns: {
                 columns: hiddenColumns,
                 indicators: false,
             },
             rowHeaders: true,
-            rowHeaderWidth: 34,
-            rowHeights: rowHeight,
-            renderAllRows: true,
-            viewportRowRenderingOffset: records.length,
+            rowHeaderWidth: window.HandsontableEntryLayout.rowHeaderWidth,
+            rowHeights: layout.rowHeights,
+            autoRowSize: layout.autoRowSize,
+            renderAllRows: layout.renderAllRows,
+            viewportRowRenderingOffset: layout.viewportRowRenderingOffset,
             manualColumnResize: true,
-            stretchH: 'last',
-            width: '100%',
-            height: tableHeight,
+            stretchH: 'none',
+            width: tableWidth,
+            height: layout.height,
             currentRowClassName: 'currentRow',
             licenseKey: 'non-commercial-and-evaluation',
             cells(row, col) {
-                const field = definitions[col]?.data;
-                const hasError = validationErrors.some(
-                    (error) => Number(error.row) === row && error.field === field
-                );
+                const definition = definitions[col] || {};
+                const field = definition.data;
+                const hasError = pagination
+                    ? pagination.hasError(session, row, field)
+                    : session.hasError(row, field);
+                const classes = [];
+                const noteClass = window.HandsontableEntryLayout.noteCellClass(definition);
+                if (noteClass) classes.push(noteClass);
+                const editedRow = pagination ? pagination.absoluteRow(row) : row;
+                const editedClass = session.editedCellClass(editedRow, field);
+                if (editedClass) classes.push(editedClass);
+                if (hasError) classes.push('data-entry-error-cell');
 
-                return hasError ? { className: 'data-entry-error-cell' } : {};
+                return classes.length ? { className: classes.join(' ') } : {};
             },
             afterChange(changes, source) {
                 if (!changes || source === 'loadData') return;
 
-                dirty = true;
-                changes.forEach(([row, prop, oldValue, newValue]) => {
-                    if (oldValue !== newValue) {
-                        const col = hot.propToCol(prop);
-                        const cell = hot.getCell(row, col);
-                        if (cell) cell.style.color = 'forestgreen';
-                    }
+                session.markChanges(changes, source, {
+                    resolveRow: (row) => pagination ? pagination.absoluteRow(row) : row,
                 });
 
-                if (applyingStatus) return;
-                const statusChanges = changes.filter((change) => change[1] === 'status');
-                if (statusChanges.length === 0) return;
-
-                applyingStatus = true;
-                statusChanges.forEach(([row, , , status]) => {
-                    const normalized = String(status || '').toUpperCase();
-                    if (normalized === 'D' || normalized === 'G') {
-                        ['length', 'cotyledon_count', 'leaf_count'].filter((field) => definedFields.has(field)).forEach((field) => {
-                            hot.setDataAtRowProp(row, field, -4, 'status-rule');
-                        });
-                    } else if (normalized === 'A') {
-                        ['length', 'leaf_count'].forEach((field) => {
-                            if (Number(hot.getSourceDataAtRow(row)[field]) === -4) {
-                                hot.setDataAtRowProp(row, field, '', 'status-rule');
-                            }
-                        });
-                        if (definedFields.has('cotyledon_count') && Number(hot.getSourceDataAtRow(row).cotyledon_count) === -4) {
-                            hot.setDataAtRowProp(row, 'cotyledon_count', 0, 'status-rule');
-                        }
-                    }
+                behavior?.afterChange?.({ changes, source, hot, definitions, state: behaviorState });
+            },
+            afterRenderer(td, row, col, prop) {
+                session.applyCellClasses(td, {
+                    row: pagination ? pagination.absoluteRow(row) : row,
+                    field: prop,
+                    showSaved: false,
                 });
-                applyingStatus = false;
             },
         });
+        session.bind(hot);
+        if (pagination) pagination.bind(hot);
+
+        const renderGridRows = (rows) => {
+            hot.loadData(rows);
+            const pageLayout = window.HandsontableEntryLayout.expandedSettings(rows.length);
+            hot.updateSettings({
+                height: pageLayout.height,
+                rowHeights: pageLayout.rowHeights,
+                renderAllRows: pageLayout.renderAllRows,
+                viewportRowRenderingOffset: pageLayout.viewportRowRenderingOffset,
+            });
+        };
+
+        const paginationNavigation = pagination?.bindNavigation({
+            id: payload.containerId,
+            label: ({ page, pageCount, start, end }) => (
+                `第 ${page} / ${pageCount} 頁（調查順序第 ${start}–${end} 筆）`
+            ),
+            render(rows) {
+                renderGridRows(rows);
+            },
+        });
+
+        if (paginationNavigation) paginationNavigation.render(previousPage, { force: true });
 
         if (payload.initialMessage) {
             showFeedback(payload.initialMessage, payload.initialStatus || (payload.initialResultOk ? 'success' : 'error'));
@@ -127,50 +162,88 @@
             ? Livewire.find(componentElement.getAttribute('wire:id'))
             : null;
 
-        if (saveButton) {
-            saveButton.onclick = async () => {
+        if (saveButtons.length > 0) {
+            const save = async () => {
                 if (!component) {
                     showFeedback('找不到輸入元件：輸入內容仍保留，請重新整理後再試。', 'error');
                     return;
                 }
 
-                validationErrors = [];
+                if (!session.isDirty()) {
+                    showFeedback('沒有資料異動。', 'info');
+                    return;
+                }
+
+                const saveState = {
+                    buttons: saveButtons,
+                    setSaving(value) { session.setSaving(value); },
+                    feedback: showFeedback,
+                };
+                session.setErrors([]);
                 hot.render();
-                saveButton.disabled = true;
-                showFeedback('資料檢查與儲存中……', 'info');
+                window.DataEntrySaveState.begin(saveState);
 
                 try {
-                    await component.call('saveRows', hot.getSourceData().map((row) => ({ ...row })));
+                    const rows = pagination
+                        ? pagination.rows()
+                        : hot.getSourceData().map((row) => ({ ...row }));
+                    await component.call('saveRows', rows);
                 } catch (error) {
-                    showFeedback('儲存失敗：輸入內容仍保留在畫面上，請稍後再試。', 'error');
-                    saveButton.disabled = false;
+                    window.DataEntrySaveState.fail(
+                        saveState,
+                        error,
+                        '儲存失敗：輸入內容仍保留在畫面上，請稍後再試。'
+                    );
+                    window.DataEntrySaveState.finish(saveState);
                 }
             };
+            saveButtons.forEach((button) => { button.onclick = save; });
         }
 
         const state = {
             hot,
-            isDirty: () => dirty,
+            isDirty: () => session.isDirty(),
             component,
+            pagination,
+            paginationNavigation,
             handleSaveResult(result) {
-                validationErrors = result.errors || [];
-                showFeedback(result.message || '', result.status || (result.ok ? 'success' : 'error'));
-                if (saveButton) saveButton.disabled = false;
+                const saveState = {
+                    buttons: saveButtons,
+                    setSaving(value) { session.setSaving(value); },
+                    feedback: showFeedback,
+                };
 
-                if (result.ok) {
-                    dirty = false;
-                    hot.render();
-                    return;
+                // 小苗實驗 adapter：只有全部成功時才以後端資料覆蓋 draft；
+                // 驗證失敗時保留尚未儲存的使用者輸入。
+                session.setErrors(result.errors || []);
+                if (result.ok && Array.isArray(result.rows)) {
+                    window.HandsontableEntrySession.applyServerRows({
+                        session, pagination, hot, rows: result.rows,
+                        page: pagination?.page(),
+                        pageSize: pagination?.pageSize(),
+                        render: renderGridRows,
+                    });
                 }
 
-                if (validationErrors.length > 0) {
-                    const first = validationErrors[0];
-                    const column = definitions.findIndex((definition) => definition.data === first.field);
-                    if (column >= 0 && Number(first.row) < hot.countRows()) {
-                        hot.selectCell(Number(first.row), column);
+                window.DataEntrySaveState.message(
+                    saveState,
+                    result.message || '',
+                    result.status || (result.ok ? 'success' : 'error')
+                );
+
+                if (session.errors().length > 0) {
+                    if (pagination) {
+                        pagination.focusFirstError(
+                            session,
+                            definitions,
+                            (page) => paginationNavigation.render(page, { force: true })
+                        );
+                    } else {
+                        session.focusFirstError(definitions);
                     }
-                    hot.render();
                 }
+                hot.render();
+                window.DataEntrySaveState.finish(saveState);
             },
         };
 
@@ -178,23 +251,17 @@
     }
 
     async function navigate(containerId, plotIndex) {
-        const state = instances.get(containerId);
-        if (!state?.component) return;
-
-        if (state.isDirty() && !window.confirm('目前 Plot 有尚未儲存的修改，確定要離開嗎？')) {
-            return;
-        }
-
-        await state.component.call('selectPlot', Number(plotIndex));
+        return window.WorkUnitNavigator.navigate(containerId, Number(plotIndex), {
+            component: instances.get(containerId)?.component,
+        });
     }
 
-    window.DataEntryGrid = { mount, navigate };
+    function registerBehavior(name, behavior) {
+        if (!name || !behavior) return;
+        behaviors.set(name, behavior);
+    }
 
-    window.addEventListener('beforeunload', (event) => {
-        if (![...instances.values()].some((state) => state.isDirty())) return;
-        event.preventDefault();
-        event.returnValue = '';
-    });
+    window.DataEntryGrid = { mount, navigate, registerBehavior };
 
     document.addEventListener('livewire:init', () => {
         Livewire.on('seedling-experiment-entry-grid-data', (payload) => {

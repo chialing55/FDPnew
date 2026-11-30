@@ -8,7 +8,7 @@
 
 | 層次 | 程式位置 | 責任 |
 | --- | --- | --- |
-| Route | `routes/web_admin_legacy.php` 的 `admin/fushan/seedling` 群組 | 套用 `scope:fushan,seedling`；修改、匯入及下載另加 `admin` |
+| Route | `routes/web_admin_legacy.php` 的 `admin/fushan/seedling` 群組 | 套用 `scope:fushan,seedling`；修改與匯入另加 `admin`，下載沿用工作項目 scope |
 | Layout | `resources/views/layouts/seedling.blade.php` | 導覽、樣式、Handsontable 與 `seedling.js` 載入 |
 | Controller | `app/Http/Controllers/Fushan/SeedlingController.php` | 頁面入口、工作表準備、下載與研究成果 |
 | 導覽元件 | `resources/views/components/workspace-navigation.blade.php` | 第一層及資料輸入、資料處理第二層導覽 |

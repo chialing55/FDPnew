@@ -1,0 +1,85 @@
+/* 資料管理系統工作頁的外框、寬度與頁面標題。 */
+.workspace-content-page {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 20px;
+}
+
+.workspace-content-page--centered,
+.workspace-page-shell {
+	display: flex;
+	align-items: center;
+	flex-direction: column;
+}
+
+.workspace-page-shell {
+	width: 100%;
+}
+
+.workspace-content-body {
+	box-sizing: border-box;
+	width: 100%;
+	text-align: left;
+}
+
+.workspace-page-header {
+	box-sizing: border-box;
+	width: 100%;
+	margin-bottom: 18px;
+	text-align: left;
+}
+
+.workspace-page-header > h2 {
+	margin: 0;
+	color: #222;
+}
+
+.workspace-page-header > * + * {
+	margin-top: 12px;
+}
+
+.workspace-page-header > :last-child {
+	margin-bottom: 0;
+}
+
+.workspace-content-body--narrow {
+	max-width: 900px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
+.workspace-content-body--standard {
+	max-width: 1100px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
+.workspace-content-body--wide {
+	max-width: 1600px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
+.workspace-content-body--table-width {
+	box-sizing: border-box;
+	width: fit-content;
+	max-width: 100%;
+	margin-right: auto;
+	margin-left: auto;
+	text-align: left;
+}
+
+.workspace-grid-panel--table-width {
+	box-sizing: border-box;
+	width: fit-content;
+	max-width: 100%;
+	margin-right: auto;
+	margin-left: auto;
+	text-align: left;
+}
+
+@media (max-width: 800px) {
+	.workspace-content-page {
+		padding: 16px;
+	}
+}

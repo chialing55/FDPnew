@@ -94,7 +94,7 @@ function makeAjaxRequest(url, requestData, requstType, successCallback, errorCal
     processData: requestOptions.processData ?? true,
     dataType: requestOptions.dataType || undefined,
     success: function (res) {
-      if (res.result === 'ok') {
+      if (res.ok === true || res.result === 'ok') {
         try {
           successCallback(res);
         } catch (callbackError) {
@@ -122,11 +122,15 @@ function makeAjaxRequest(url, requestData, requstType, successCallback, errorCal
         const statusText = xhr?.status
           ? `HTTP ${xhr.status}${error ? ` ${error}` : ''}`
           : (error || status || 'Save error');
+        const rawResponse = xhr?.responseText || '';
+        const embeddedMessage = rawResponse.match(/\\?"message\\?"\s*:\s*\\?"([^"\\]*(?:\\.[^"\\]*)*)/i)?.[1]
+          ?.replace(/\\"/g, '"')
+          ?.replace(/\\n/g, ' ');
         const detail = response?.message
           || response?.datasavenote
           || response?.seedssavenote
           || response?.finishnote
-          || xhr?.responseText
+          || embeddedMessage
           || statusText;
         errorCallback({ error: detail, xhr: xhr, status: status, response: response });
       }
@@ -624,7 +628,7 @@ function processDataTable(data, thispage, pps, site, plotType) {
   pageElements.pages.css('display', 'flex');
   configurePageSizeControl(pageElements, data, pps, plotType, site);
 
-  if (isExpandedView && data.length <= 40) {
+  if (isExpandedView && data.length <= pps) {
     pageElements.pagenote.hide();
     pageElements.prev.hide();
     pageElements.next.hide();
@@ -656,7 +660,7 @@ function pages(data, thispage, totalpage, pps, plotType, site) {
   const pageContext = getPageContext();
   const pageElements = getScopedPageElements(plotType, site);
   const isExpandedView = pps > 20;
-  const hidePagingInExpandedView = isExpandedView && data.length <= 40;
+  const hidePagingInExpandedView = isExpandedView && data.length <= pps;
 
   if (plotType === 'fsseedling' && window.seedlingPage?.syncState) {
     window.seedlingPage.syncState({ thispage, pps, record: data });
@@ -722,6 +726,15 @@ function handlePagination(action, site, plotType, data, pps) {
   thispage = trigger.attr('thispage');
   const gopage = (action === 'prev') ? parseInt(thispage) - 1 : parseInt(thispage) + 1;
 
+  if (plotType === 'fsseeds') {
+    const gridId = `datatable${site}`;
+    if (window.SeedsDataGrid?.has(gridId)
+      && !window.SeedsDataGrid.allowNavigation(
+        gridId,
+        '目前頁面有尚未儲存的修改，請先按儲存再換頁。'
+      )) return;
+  }
+
   if (plotType === 'fsseedling' && window.seedlingPage?.syncState) {
     window.seedlingPage.syncState({ thispage: gopage, pps, record: data });
   }
@@ -747,7 +760,7 @@ function dataTableUpdate(data, thispage, pps, plotType, tableType, site){
   var totalpage=Math.ceil(data.length/pps);
   const pageElements = getScopedPageElements(plotType, site);
   const isExpandedView = pps > 20;
-  const hidePagingInExpandedView = isExpandedView && data.length <= 40;
+  const hidePagingInExpandedView = isExpandedView && data.length <= pps;
   var container = $(`#datatable${site}`);
   var handsontable = container.data('handsontable');
   // console.log(data);

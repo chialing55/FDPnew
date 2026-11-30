@@ -23,7 +23,7 @@
    - [資料比對](data-entry.md#資料比對)
 4. [資料處理](data-processing.md)（選配、限管理員）
 5. [資料檢視](data-viewer.md)
-6. [資料下載](data-download.md)（限管理員）
+6. [資料下載](data-download.md)（具有 GEO-TREES 工作項目權限者）
 
 ## 資料與文件
 

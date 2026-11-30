@@ -1,0 +1,251 @@
+/* 共用 Handsontable 輸入外框與工作單位導覽。 */
+.handsontable-expanded-grid.handsontable th,
+.handsontable-expanded-grid.handsontable td {
+	/* rowHeights 已由 HandsontableEntryLayout 控制；垂直 padding 會讓
+	 * master 資料格與 row-header overlay 使用不同的實際列高。 */
+	padding-top: 0;
+	padding-bottom: 0;
+	vertical-align: middle;
+}
+
+.handsontable-expanded-grid.handsontable td.handsontable-note-cell {
+	font-size: 80%;
+}
+
+.handsontable-expanded-grid.handsontable td.handsontable-saved-cell {
+	color: #155eaa !important;
+	font-weight: 700 !important;
+}
+
+.handsontable-expanded-grid.handsontable td.handsontable-edited-cell {
+	color: #176b2c !important;
+	font-weight: 700 !important;
+}
+
+.workspace-entry-start {
+	box-sizing: border-box;
+	width: min(760px, 100%);
+	margin: 0;
+	text-align: left;
+}
+
+.workspace-entry-start form {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.workspace-entry-start input[type="date"] {
+	width: 170px;
+}
+
+.workspace-unit-selector {
+	margin: 10px 0;
+	text-align: left;
+}
+
+.workspace-unit-selector select {
+	min-width: 180px;
+	margin-left: 8px;
+}
+
+.workspace-unit-navigation {
+	display: inline-flex;
+	align-items: center;
+	gap: 20px;
+	padding-left: 20px;
+}
+
+.workspace-unit-navigation-item {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 4em;
+}
+
+.workspace-unit-navigation-control,
+.workspace-unit-navigation-control:link,
+.workspace-unit-navigation-control:visited,
+.workspace-unit-navigation-control:hover,
+.workspace-unit-navigation-control:focus,
+.workspace-unit-navigation-control:active {
+	width: auto;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.workspace-unit-navigation-placeholder,
+.workspace-unit-navigation-control:disabled {
+	visibility: hidden;
+}
+
+.workspace-grid-pagination-navigation {
+	padding-left: 4px;
+}
+
+.workspace-entry-table-panel {
+	margin: 16px auto 0;
+	text-align: left;
+}
+
+.workspace-entry-table-panel h2 {
+	margin: 0;
+}
+
+.workspace-content-panel {
+	box-sizing: border-box;
+	display: flex;
+	align-items: flex-start;
+	flex-direction: column;
+	width: fit-content;
+	max-width: calc(100vw - 60px);
+}
+
+.workspace-content-notice {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
+.data-entry-note {
+	box-sizing: border-box;
+	width: fit-content;
+	max-width: 100%;
+	margin: 0 0 14px;
+	padding: 10px 18px;
+	border: 1px dotted #f7c600;
+	border-radius: 5px;
+	background-color: #ffffb9;
+	line-height: 1.5;
+	text-align: left;
+}
+
+.data-entry-note ul {
+	margin: 0;
+	padding-inline-start: 24px;
+}
+
+.data-entry-note li + li {
+	margin-top: 4px;
+}
+
+.workspace-content-body > .workspace-content-notice {
+	width: 100%;
+}
+
+.workspace-grid-section,
+.data-entry-grid-wrap {
+	display: flex;
+	align-items: flex-start;
+	flex-direction: column;
+	max-width: 100%;
+}
+
+.workspace-grid-toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.workspace-grid-viewport,
+.handsontable-content-shell {
+	display: inline-flex;
+	flex-direction: column;
+	max-width: none;
+}
+
+.workspace-grid-viewport > .handsontable,
+.handsontable-content-shell > .handsontable {
+	flex: 0 0 auto;
+}
+
+.workspace-grid-actions {
+	align-self: stretch;
+	text-align: center;
+}
+
+.data-entry-grid-wrap,
+.data-entry-hot {
+	width: 100%;
+	overflow: visible;
+}
+
+.data-entry-save-row {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 12px 0;
+	text-align: center;
+}
+
+.data-entry-save-row.workspace-grid-actions--top {
+	margin-top: 0;
+	margin-bottom: 12px;
+}
+
+.data-entry-save-row.workspace-grid-actions--bottom {
+	margin-top: 12px;
+	margin-bottom: 0;
+}
+
+.data-entry-save-row .datasavebutton {
+	width: 550px;
+	max-width: 100%;
+}
+
+.handsontable td.data-entry-error-cell {
+	background: #ffd9d9 !important;
+	color: #9b1c1c !important;
+	font-style: italic !important;
+	font-weight: 500;
+}
+
+.data-entry-special-modification {
+	box-sizing: border-box;
+	width: min(1100px, calc(100vw - 32px));
+	max-height: calc(100vh - 32px);
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+
+.data-entry-special-modification::backdrop {
+	background: rgb(0 0 0 / 45%);
+}
+
+.data-entry-special-modification__panel {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+}
+
+.data-entry-special-modification__header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.data-entry-special-modification__header h2 {
+	margin: 0;
+}
+
+.data-entry-special-modification__close {
+	width: auto;
+	min-width: 36px;
+	font-size: 24px;
+	line-height: 1;
+}
+
+@media (max-width: 800px) {
+	.workspace-content-panel {
+		max-width: calc(100vw - 32px);
+	}
+}

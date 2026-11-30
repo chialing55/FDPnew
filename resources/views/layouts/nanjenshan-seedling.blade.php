@@ -37,7 +37,8 @@
     $navItems = [
         ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'type' => 'doc', 'clickable' => true],
         ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list2', 'type' => 'dataviewer', 'clickable' => true],
-        ['key' => 'download', 'label' => '資料下載', 'class' => 'list3', 'type' => 'download', 'clickable' => true, 'admin' => true],
+        ['key' => 'download', 'label' => '資料下載', 'class' => 'list3', 'type' => 'download', 'clickable' => true,
+            'featureAccess' => ['site' => 'nanjenshan', 'module' => 'seedling', 'feature' => 'download']],
     ];
 @endphp
 

@@ -1,0 +1,164 @@
+/* 一般資料檢視的頁籤、摘要、表格與狀態。 */
+.dataviewer-tabs {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 18px;
+	border-bottom: 1px solid #a9b77d;
+}
+
+.dataviewer-tab {
+	width: auto;
+	margin: 0;
+	padding: 9px 18px;
+	border: 1px solid transparent;
+	border-bottom: 0;
+	border-radius: 5px 5px 0 0;
+	background: #eef2e3;
+	color: #344414;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+.dataviewer-tab.is-active,
+.dataviewer-tab:hover {
+	background: #6b8e00;
+	color: #fff;
+}
+
+.dataviewer-tab.is-active {
+	font-weight: 700;
+}
+
+.dataviewer-tab:hover {
+	background: #809d22;
+}
+
+.dataviewer-summary {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 12px 24px;
+	flex-wrap: wrap;
+}
+
+.dataviewer-summary h2 {
+	margin-bottom: 0;
+}
+
+.dataviewer-summary__meta {
+	display: flex;
+	gap: 8px 20px;
+	flex-wrap: wrap;
+	color: #555;
+}
+
+.dataviewer-help {
+	margin-bottom: 8px;
+	color: #555;
+	font-size: .95em;
+}
+
+.data-table-wrap {
+	box-sizing: border-box;
+	width: 100%;
+	overflow-x: auto;
+}
+
+.tablesorter tbody tr.data-table-row--modified td {
+	background: #dbeafe;
+	color: #1f2937;
+}
+
+.tablesorter tbody tr.data-table-row--modified:hover td {
+	background: #c7ddf4;
+	color: #1f2937;
+}
+
+.tablesorter tbody tr.data-table-row--deleted td {
+	background: #f8d7da;
+	color: #a31515;
+	text-decoration: line-through;
+	text-decoration-color: #c1121f;
+	text-decoration-thickness: 2px;
+}
+
+.data-table-cell--note {
+	font-size: 80%;
+}
+
+.data-table-cell--actions {
+	vertical-align: middle;
+}
+
+.data-table-toolbar {
+	margin: 0 0 16px;
+}
+
+.data-table-pagination {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin: 0 0 14px;
+}
+
+.data-table-pagination__meta {
+	color: #475569;
+}
+
+.data-table-pagination__button,
+.data-table-pagination__go {
+	box-sizing: border-box;
+	width: auto;
+	padding: 6px 12px;
+	border: 1px solid rgba(0, 0, 0, .15);
+	border-radius: 5px;
+	background: #fff;
+	color: #2f3e3b;
+	font: inherit;
+	line-height: 1.2;
+	cursor: pointer;
+}
+
+.data-table-pagination__button:disabled,
+.data-table-pagination__button.is-disabled {
+	border-color: #d1d5db;
+	background: #f8fafc;
+	color: #94a3b8;
+	cursor: default;
+}
+
+.data-table-pagination__jump {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.data-table-pagination__select {
+	box-sizing: border-box;
+	width: 72px;
+	max-width: 100%;
+}
+
+.data-table--min-wide {
+	min-width: 760px;
+}
+
+.dataviewer-note-column {
+	min-width: 220px;
+}
+
+.dataviewer-filter--identifier {
+	width: 82px;
+}
+
+.dataviewer-period-start {
+	border-top: 3px solid #6f7f18;
+}
+
+.data-table-empty {
+	padding: 24px;
+	color: #66725d;
+	text-align: center;
+}

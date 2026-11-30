@@ -4,8 +4,8 @@
     'saveLabel' => '儲存',
 ])
 
-<div class="tree-entry-data-table" style="display:inline-flex; flex-direction:column; margin-top:20px; max-width:100%;">
-    <div class="pages" style="margin-bottom:14px; display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+<div class="tree-entry-data-table workspace-grid-section" style="margin-top:20px; max-width:100%;">
+    <div class="pages workspace-grid-toolbar" style="margin-bottom:14px; gap:12px;">
         <div id="{{ $id }}-total" class="totalnum"></div>
         <div id="{{ $id }}-page" class="pagenote" style="display:none;"></div>
         <label style="display:inline-flex; align-items:center; gap:6px;">
@@ -21,9 +21,11 @@
     </div>
 
     <span id="{{ $id }}-feedback-top" class="datasavenote savenote app-feedback-note"></span>
-    <div id="{{ $id }}" wire:ignore class="fs100"></div>
+    <div class="workspace-grid-viewport handsontable-content-shell">
+        <div id="{{ $id }}" wire:ignore class="fs100"></div>
+    </div>
     <span id="{{ $id }}-feedback" class="datasavenote savenote app-feedback-note"></span>
-    <p style="margin-top:15px; text-align:center;">
+    <p class="workspace-grid-actions" style="margin-top:15px;">
         <button id="{{ $id }}-save" type="button" class="datasavebutton" @disabled(!$saveEnabled)>{{ $saveLabel }}</button>
     </p>
 </div>

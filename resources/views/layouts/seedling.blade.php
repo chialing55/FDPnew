@@ -71,7 +71,8 @@
       ['key' => 'copybook', 'label' => '硬筆書法練習', 'class' => 'list34', 'type' => 'copybook', 'admin' => true],
     ]],
     ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list2', 'type' => 'dataviewer', 'clickable' => true],
-    ['key' => 'download', 'label' => '資料下載', 'class' => 'list6', 'type' => 'download', 'clickable' => true, 'admin' => true],
+    ['key' => 'download', 'label' => '資料下載', 'class' => 'list6', 'type' => 'download', 'clickable' => true,
+      'featureAccess' => ['site' => 'fushan', 'module' => 'seedling', 'feature' => 'download']],
     ['key' => 'research-output', 'label' => '研究成果', 'class' => 'list5', 'type' => 'research-output', 'clickable' => true],
   ];
 @endphp

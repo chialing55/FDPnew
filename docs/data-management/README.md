@@ -22,3 +22,4 @@
 - [正式站備份與還原](operations/backup.md)
 - [研究工作項目資料庫部署](operations/research-databases.md)
 - [新增研究工作項目 SOP](operations/adding-research-workspace.md)
+- [既有資料輸入介面公版化 SOP](operations/migrating-existing-data-entry.md)

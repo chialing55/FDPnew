@@ -9,7 +9,9 @@
 1. 「相關文件」放在工作項目第一個主頁籤。
 2. 從工作選擇頁點入工作項目時，直接進入「相關文件」，不先顯示空白首頁或說明頁。
 3. 目前頁籤沿用工作項目導覽列的 `now` 樣式。
-4. 頁面內容使用既有的 `.flex.text_outbox` 排列一個或多個 `.text_box`。
+4. 頁籤已表明「相關文件」時，內容區不重複增加「相關文件」頁面標題與說明。
+5. 內容外層使用 `.workspace-content-body`；內容較少的相關文件頁加上 `.workspace-content-body--narrow`，寬度上限為 900px。
+6. 多張功能卡片使用 `.workspace-card-grid` 排列。桌面版預設兩欄；若該工作項目有三張內容量相近、適合同列的卡片，可加上 `.workspace-card-grid--three-columns`。螢幕寬度不足時兩種排列都自動改為單欄。
 
 ## 二、文件方塊
 
@@ -20,6 +22,30 @@
 3. 內容：使用簡短說明、`ol`、`ul`、下載連結或該功能需要的控制項。
 
 下載檔或外部文件在新分頁開啟。尚未完成的功能不可先套用其他調查的格式；可暫時顯示「格式確認後加入」。
+
+標準結構：
+
+```blade
+<div class="workspace-content-body workspace-content-body--narrow">
+    <div class="workspace-card-grid">
+        <section class="text_box">
+            <h2>功能名稱</h2>
+            <hr>
+            <p>功能說明與操作</p>
+        </section>
+    </div>
+</div>
+```
+
+三張卡片需要維持同列時，只在該工作項目的 grid 增加版型 modifier：
+
+```blade
+<div class="workspace-card-grid workspace-card-grid--three-columns">
+    {{-- 三張相關文件卡片 --}}
+</div>
+```
+
+欄數由共用 modifier 控制，不寫行內 `grid-template-columns`，也不建立研究名稱專屬 grid class。卡片內容過長或只有兩個主要功能時維持預設兩欄。
 
 ## 三、記錄紙功能
 

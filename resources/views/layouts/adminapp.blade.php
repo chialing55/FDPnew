@@ -16,7 +16,13 @@
 
     <link rel="stylesheet" href="{{ asset('/js/handsontable/dist/handsontable.full.css') }}">
     <link rel="stylesheet" href="{{ asset('/css/index.css') }}">
-    <link rel="stylesheet" href="{{ asset('/css/style.css') }}">
+    <link rel="stylesheet" href="{{ asset('/css/style.css') }}?v={{ filemtime(public_path('css/style.css')) }}">
+    <link rel="stylesheet" href="{{ asset('/css/data-management/workspace.css') }}?v={{ filemtime(public_path('css/data-management/workspace.css')) }}">
+    <link rel="stylesheet" href="{{ asset('/css/data-management/components.css') }}?v={{ filemtime(public_path('css/data-management/components.css')) }}">
+    <link rel="stylesheet" href="{{ asset('/css/data-management/data-entry.css') }}?v={{ filemtime(public_path('css/data-management/data-entry.css')) }}">
+    <link rel="stylesheet" href="{{ asset('/css/data-management/data-viewer.css') }}?v={{ filemtime(public_path('css/data-management/data-viewer.css')) }}">
+    <link rel="stylesheet" href="{{ asset('/css/data-management/data-transfer.css') }}?v={{ filemtime(public_path('css/data-management/data-transfer.css')) }}">
+    <link rel="stylesheet" href="{{ asset('/css/data-management/research-output.css') }}?v={{ filemtime(public_path('css/data-management/research-output.css')) }}">
     <link rel="stylesheet" href="{{ asset('/css/theme.green.min.css') }}">
     <link href="{{ asset('/css/all.min.css') }}" rel="stylesheet"> {{-- Font Awesome --}}
     @yield('css')
@@ -45,6 +51,13 @@
 {{-- <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script> --}}
 <script src="{{ asset('/js/jquery-3.6.0.min.js') }}"></script>
 <script src="{{ asset('/js/handsontable/dist/handsontable.full.js') }}"></script>
+<script src="{{ asset('/js/handsontable-entry-layout.js') }}?v={{ filemtime(public_path('js/handsontable-entry-layout.js')) }}"></script>
+<script src="{{ asset('/js/handsontable-entry-session.js') }}?v={{ filemtime(public_path('js/handsontable-entry-session.js')) }}"></script>
+<script src="{{ asset('/js/data-entry-save-state.js') }}?v={{ filemtime(public_path('js/data-entry-save-state.js')) }}"></script>
+<script src="{{ asset('/js/handsontable-unsaved-guard.js') }}?v={{ filemtime(public_path('js/handsontable-unsaved-guard.js')) }}"></script>
+<script src="{{ asset('/js/handsontable-entry-pagination.js') }}?v={{ filemtime(public_path('js/handsontable-entry-pagination.js')) }}"></script>
+<script src="{{ asset('/js/handsontable-work-unit-navigator.js') }}?v={{ filemtime(public_path('js/handsontable-work-unit-navigator.js')) }}"></script>
+<script src="{{ asset('/js/handsontable-special-modification.js') }}?v={{ filemtime(public_path('js/handsontable-special-modification.js')) }}"></script>
 <script src="{{ asset('/js/jquery.tablesorter.min.js') }}"></script>
 <script src="{{ asset('/js/jquery.tablesorter.widgets.min.js') }}"></script>
 <script>

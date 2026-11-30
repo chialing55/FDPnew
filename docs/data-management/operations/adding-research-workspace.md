@@ -1,5 +1,7 @@
 # 新增研究工作項目 SOP
 
+> 文件責任：本文件只說明新工作項目的建立順序與驗收流程。頁面及元件的最終契約由 `interface-specs/` 定義；研究實際欄位、adapter、分頁參數與維護狀態寫入該研究文件。
+
 > 分類：資料管理系統／系統維運
 
 本文件規範新增後台研究工作項目的共同流程。研究專屬欄位、資料表、記錄紙及處理規則，應另寫於各研究文件，不得從名稱相近的既有研究直接推定。
@@ -22,7 +24,7 @@
 2. 在 `config/work.php` 加入工作項目。
 3. 工作選擇頁補上顯示名稱、圖片設定及順序。
 4. 路由群組套用 `scope:{site},{module}`。
-5. 資料上傳、資料處理及資料下載預設同時套用 `admin` middleware 並在介面對非管理員隱藏。
+5. 資料上傳與資料處理預設套用 `admin` middleware；資料下載在 `config/data-management.php` 設定 `scope`、`admin` 或 `disabled`，route 統一套用 `project-feature:site,module,download`，導覽使用相同的 `featureAccess`。
 6. 寫入、更新及刪除操作的伺服器端路由也必須檢查權限，不得只隱藏連結。
 
 ## 三、建立資料庫連線
@@ -42,6 +44,21 @@
 5. 導覽使用 `x-workspace-navigation`，layout 以具名 route 或 page key 設定 `active` 與 `activeChild`；禁止在個別頁面用 script 指定 `.listN.now`。
 6. 未確認的頁面可顯示占位說明，但不得複製其他研究的資料欄位或處理流程。
 
+### 資料輸入頁必要結構
+
+新增工作項目不得先建立研究專屬舊式表格再等待日後重構；第一次實作即須符合[資料輸入與修改介面規範](../interface-specs/data-editing.md)及[Handsontable 規範](../interface-specs/handsontable.md)：
+
+- 頁面使用 workspace 外框、標準頁首、`x-data-entry.note` 與 `x-data-entry.handsontable`。
+- 使用 `HandsontableEntrySession`；有實際顯示分頁才使用 `HandsontablePaginationDraft`。
+- 研究設定明確提供是否分頁與 `pageSize`，共用元件不寫入研究數字。
+- 換頁與換工作單位共用未儲存 guard。
+- 儲存畫面狀態使用 `DataEntrySaveState`；研究驗證與結果語意放研究 adapter。
+- 後端回傳標準結果與結構化錯誤，成功後以前端公版套用後端最新資料。
+- 正式資料修改使用穩定 record key；若可能多人同時操作，端點須實作版本比對、HTTP 409 衝突回應及長期修改紀錄。
+- 研究專屬欄位、自動帶值、特殊值、transaction 與完成條件寫入研究文件。
+
+既有工作項目不得套用本節直接全面重寫，應改依[既有資料輸入介面公版化 SOP](migrating-existing-data-entry.md)逐頁遷移。
+
 ## 五、公開前台邊界
 
 後台主要資料庫的 `sites` 用於帳號所屬樣區及工作權限；公開網站的樣區資料位於 `mysql_web`，兩者不會自動同步。只新增內部工作項目時，不建立公開 `pages`、公開 site、導覽項目或首頁卡片。
@@ -60,6 +77,7 @@
 - [ ] 工作入口進入相關文件。
 - [ ] 一般使用者看不到且無法直接進入管理員頁面。
 - [ ] 寫入、更新、刪除及下載端點均符合權限規格。
+- [ ] 正式資料修改與刪除具有穩定識別、稽核紀錄；需要並行保護時已驗證版本衝突不會靜默覆蓋。
 - [ ] 頁籤名稱與順序符合介面規範。
 - [ ] 第一層及第二層頁籤會依 route／page key 自動顯示正確選取狀態。
 - [ ] 個別頁面沒有重複的導覽 HTML 或寫死 `.listN` 的選取 script。
