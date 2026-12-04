@@ -25,6 +25,7 @@
 - 資料檢視主卡片需要依資料表寬度收合時，內容外層使用 `.workspace-content-body--table-width`，主卡片使用 `.workspace-grid-panel--table-width`；整個內容單位置中，卡片寬度由表格、頁籤或摘要中最寬的內容決定。
 - 一般功能卡片需並排時使用 `.workspace-card-grid`；桌面版兩欄、窄螢幕單欄。單張卡片需要獨佔一列時加 `.workspace-card-grid__item--full`，不用行內寬度或另建 grid。
 - 內容頁只有一張主要表格卡片時不必包 `.workspace-card-grid`；直接使用上述 `table-width` 外框。需要兩張以上卡片並排或跨欄時才使用 card grid。
+- `standard` 頁面只有一張一般資訊卡片，且卡片不需要撐滿 1100px 時，可在內容外層加 `.workspace-content-body--single-card`；卡片維持最大 760px 並在 standard 內容區內水平置中，不要為單一頁面另寫 margin 或固定 left。
 - 一般流程、提示或背景說明可使用 `.workspace-note`；該 class 統一淺色背景、邊框與內距，內部標題使用 `h6`，不套用 `.text_box` 也不加 `hr`。
 - 不要替 `.text_box` 另加陰影、不同圓角、特殊背景或另一套邊框。若只需控制排版，可增加不改變外觀的功能 class。
 - 各工作項目的 layout 必須在 `@yield` 內容外使用 `.workspace-content-page`；標準工作頁再加 `.workspace-content-page--centered`。頁面不得各自重複設定相同的 `width:100%`、`padding` 與置中規則。
@@ -148,8 +149,9 @@
 3. 單次輸入使用「資料輸入」；雙次輸入使用「第一次輸入」、「第二次輸入」。
 4. 資料比對。
 5. 植株位置輸入。
+6. 物種清單。
 
-「資料輸入流程」與「植株位置輸入」是選配功能；流程頁與注意事項頁使用相同的[資料輸入流程與注意事項共用格式](data-entry-notice.md)。「調查進度」不屬於資料輸入第二層，應放在第一層且僅於有功能時顯示。
+「資料輸入流程」、「植株位置輸入」與「物種清單」是選配功能；物種清單供需要維護調查物種的工作項目採用，未開發時可依需求保留共用占位版型，不代表已提供編輯功能。流程頁與注意事項頁使用相同的[資料輸入流程與注意事項共用格式](data-entry-notice.md)。「調查進度」不屬於資料輸入第二層，應放在第一層且僅於有功能時顯示。
 
 ### 資料處理第二層
 

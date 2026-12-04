@@ -1,5 +1,5 @@
 @extends('layouts.research-workspace')
 
-@section('rightbox')
+@section('workspace')
     @include('pages.partials.research-workspace-placeholder')
 @endsection

@@ -4,7 +4,7 @@ namespace App\Support\TreeEntry;
 
 final class TreeEntryComparator
 {
-    public function compare(array $firstRows, array $secondRows, array $columns, array $lockedStemids = []): array
+    public function compare(array $firstRows, array $secondRows, array $columns, array $lockedStemids = [], array $additionalColumnsByStemid = []): array
     {
         $first = $this->index($firstRows);
         $second = $this->index($secondRows);
@@ -35,7 +35,7 @@ final class TreeEntryComparator
                 continue;
             }
 
-            foreach ($columns as $field => $label) {
+            foreach ($columns + ($additionalColumnsByStemid[$stemid] ?? []) as $field => $label) {
                 $value1 = $this->normalize($row1[$field] ?? null);
                 $value2 = $this->normalize($row2[$field] ?? null);
                 if ($value1 !== $value2) {

@@ -11,6 +11,7 @@
     let renderedStart = (page - 1) * pageSize;
     let renderedLength = 0;
     const keepRow = typeof options.keepRow === 'function' ? options.keepRow : null;
+    const recordKeyField = options.recordKey || 'id';
 
     const adapter = {
       bind(instance) {
@@ -52,7 +53,7 @@
       start() { return renderedStart; },
       hasError(session, row, field) {
         const absoluteRow = this.absoluteRow(row);
-        const recordKey = String(draft[absoluteRow]?.id ?? '');
+        const recordKey = String(draft[absoluteRow]?.[recordKeyField] ?? '');
         return session.errors().some((error) => (
           (error.recordKey !== undefined && String(error.recordKey) !== ''
             ? String(error.recordKey) === recordKey
@@ -64,7 +65,7 @@
         const error = session.firstError();
         if (!error || !hot) return false;
         const keyedRow = error.recordKey !== undefined && String(error.recordKey) !== ''
-          ? draft.findIndex((row) => String(row?.id ?? '') === String(error.recordKey))
+          ? draft.findIndex((row) => String(row?.[recordKeyField] ?? '') === String(error.recordKey))
           : -1;
         const absoluteRow = keyedRow >= 0 ? keyedRow : Number(error.row);
         const targetPage = this.pageForRow(absoluteRow);

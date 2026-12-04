@@ -79,7 +79,7 @@ it('replaces the seedling draft through the shared authoritative server-row flow
 
     expect($component)->toContain('rows: $ok ? $this->records : null')
         ->and($grid)->toContain('HandsontableEntrySession.applyServerRows')
-        ->toContain("if (!session.isDirty())")
+        ->toContain("if (!options.force && !session.isDirty())")
         ->toContain("沒有資料異動。")
         ->toContain('DataEntrySaveState.begin')
         ->toContain('DataEntrySaveState.finish')

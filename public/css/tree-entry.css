@@ -2,6 +2,97 @@
     box-sizing: border-box;
 }
 
+.tree-entry-subquadrat-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.tree-entry-subquadrat-grid > div {
+    display: flex;
+    gap: 2px;
+}
+
+.tree-entry-subquadrat-grid button {
+    box-sizing: border-box;
+    width: 38px;
+    height: 32px;
+    padding: 1px;
+    border: 1px solid #555;
+    border-radius: 0;
+    background: #ffffb985;
+    color: #000;
+    box-shadow: none;
+    font-weight: normal;
+    white-space: nowrap;
+}
+
+.tree-entry-subquadrat-grid button[aria-pressed="true"] {
+    background: yellowgreen;
+    color: #000;
+}
+
+.tree-entry-work-unit-selector {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 30px;
+    margin-bottom: 26px;
+}
+
+.tree-entry-quadrat-selector {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tree-entry-starting-point {
+    margin: 8px 0 0;
+    font-weight: 400;
+}
+
+.tree-entry-quadrat-selector strong {
+    margin-right: 12px;
+}
+
+.tree-entry-quadrat-selector select {
+    width: 64px;
+}
+
+.tree-entry-quadrat-selector > button {
+    margin-left: 12px;
+}
+
+.tree-entry-quadrat-navigation {
+    min-width: 92px;
+    margin-left: 14px;
+    font-weight: 800;
+}
+
+.tree-entry-quadrat-navigation button:disabled {
+    visibility: hidden;
+}
+
+.tree-entry-subquadrat-selector {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding-left: 20px;
+    border-left: 1px solid #777;
+}
+
+.tree-entry-current-unit {
+    justify-content: flex-start;
+    margin: 14px 0;
+}
+
+.tree-entry-current-unit h2 {
+    min-width: 180px;
+    margin: 0;
+}
+
 .tree-entry-panel .simplenote {
     border: 1px dotted #f7c600;
     background-color: #ffffb9;

@@ -6,9 +6,12 @@ use Illuminate\Contracts\View\View;
 
 class ResearchWorkspaceController extends Controller
 {
-    public function hapenTree(string $page = 'documents'): View
+    public function hapenTree(string $page = 'documents', string $entryPage = 'note'): View
     {
-        return $this->workspace('hapen', 'tree', '福山哈盆溪', '每木', 'pages.hapen.tree.workspace', $page);
+        abort_unless(in_array($entryPage, ['note', 'entry1', 'entry2', 'compare', 'position', 'species'], true), 404);
+
+        return $this->workspace('hapen', 'tree', '福山哈盆溪', '每木', 'pages.hapen.tree.workspace', $page)
+            ->with('entryPage', $entryPage);
     }
 
     public function nanjenshanMortality(string $page = 'documents'): View

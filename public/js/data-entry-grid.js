@@ -17,7 +17,7 @@
         if (!container || typeof Handsontable === 'undefined') return;
 
         const previous = instances.get(payload.containerId);
-        const previousPage = previous?.pagination?.page() || 1;
+        const previousPage = payload.pagination?.resetPage ? 1 : (previous?.pagination?.page() || 1);
         if (previous) previous.hot.destroy();
 
         const definitions = payload.columns || [];
@@ -28,6 +28,7 @@
                 rows: records,
                 page: previousPage,
                 pageSize: paginationConfig.pageSize || 49,
+                recordKey: paginationConfig.recordKey || 'id',
             })
             : null;
         const initialRows = pagination
@@ -108,7 +109,13 @@
                 if (editedClass) classes.push(editedClass);
                 if (hasError) classes.push('data-entry-error-cell');
 
-                return classes.length ? { className: classes.join(' ') } : {};
+                const properties = behavior?.cells?.({
+                    record: this.instance.getSourceDataAtRow(row),
+                    field, definition, payload,
+                }) || {};
+                if (properties.className) classes.push(properties.className);
+
+                return { ...properties, ...(classes.length ? { className: classes.join(' ') } : {}) };
             },
             afterChange(changes, source) {
                 if (!changes || source === 'loadData') return;
@@ -143,6 +150,7 @@
 
         const paginationNavigation = pagination?.bindNavigation({
             id: payload.containerId,
+            hideWhenSinglePage: Boolean(paginationConfig.hideWhenSinglePage),
             label: ({ page, pageCount, start, end }) => (
                 `第 ${page} / ${pageCount} 頁（調查順序第 ${start}–${end} 筆）`
             ),
@@ -161,22 +169,34 @@
         const component = componentElement
             ? Livewire.find(componentElement.getAttribute('wire:id'))
             : null;
+        const setSaving = (value) => {
+            session.setSaving(value);
+            (payload.saveGuardGridIds || []).forEach((id) => instances.get(id)?.hot.updateSettings({ readOnly: value }));
+        };
 
+        let save = null;
         if (saveButtons.length > 0) {
-            const save = async () => {
+            save = async (options = {}) => {
                 if (!component) {
                     showFeedback('找不到輸入元件：輸入內容仍保留，請重新整理後再試。', 'error');
                     return;
                 }
 
-                if (!session.isDirty()) {
+                if (session.isSaving()) return;
+                for (const id of payload.saveGuardGridIds || []) {
+                    if (instances.get(id)?.isSaving() || !window.HandsontableUnsavedGuard.allow(id)) {
+                        showFeedback('請先完成主表儲存，再儲存新增植株；新增內容仍保留。', 'warning');
+                        return;
+                    }
+                }
+                if (!options.force && !session.isDirty()) {
                     showFeedback('沒有資料異動。', 'info');
                     return;
                 }
 
                 const saveState = {
                     buttons: saveButtons,
-                    setSaving(value) { session.setSaving(value); },
+                    setSaving,
                     feedback: showFeedback,
                 };
                 session.setErrors([]);
@@ -187,7 +207,7 @@
                     const rows = pagination
                         ? pagination.rows()
                         : hot.getSourceData().map((row) => ({ ...row }));
-                    await component.call('saveRows', rows);
+                    await component.call(options.method || payload.saveMethod || 'saveRows', rows, ...(options.args || []));
                 } catch (error) {
                     window.DataEntrySaveState.fail(
                         saveState,
@@ -197,23 +217,25 @@
                     window.DataEntrySaveState.finish(saveState);
                 }
             };
-            saveButtons.forEach((button) => { button.onclick = save; });
+            saveButtons.forEach((button) => { button.onclick = () => save(); });
         }
 
         const state = {
             hot,
+            save: (options) => save?.(options),
             isDirty: () => session.isDirty(),
+            isSaving: () => session.isSaving(),
             component,
             pagination,
             paginationNavigation,
             handleSaveResult(result) {
                 const saveState = {
                     buttons: saveButtons,
-                    setSaving(value) { session.setSaving(value); },
+                    setSaving,
                     feedback: showFeedback,
                 };
 
-                // 小苗實驗 adapter：只有全部成功時才以後端資料覆蓋 draft；
+                // 整批驗證模式：只有全部成功時才以後端資料覆蓋 draft；
                 // 驗證失敗時保留尚未儲存的使用者輸入。
                 session.setErrors(result.errors || []);
                 if (result.ok && Array.isArray(result.rows)) {
@@ -261,9 +283,17 @@
         behaviors.set(name, behavior);
     }
 
-    window.DataEntryGrid = { mount, navigate, registerBehavior };
+    window.DataEntryGrid = { mount, navigate, registerBehavior, save: (id, options) => instances.get(id)?.save(options) };
 
     document.addEventListener('livewire:init', () => {
+        Livewire.on('data-entry-grid-data', (payload) => {
+            window.requestAnimationFrame(() => mount(payload));
+        });
+        Livewire.on('data-entry-save-result', (payload) => {
+            window.requestAnimationFrame(() => {
+                instances.get(payload.containerId)?.handleSaveResult(payload);
+            });
+        });
         Livewire.on('seedling-experiment-entry-grid-data', (payload) => {
             window.requestAnimationFrame(() => mount(payload));
         });

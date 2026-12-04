@@ -4,13 +4,15 @@
 
 本文件定義後台工作項目的「相關文件」頁面共通結構。各調查的記錄紙欄位、版面與產生方式不同，不在本文件統一規定。
 
+每木及 GEO-TREES 的 PDF 版面另依[每木調查紀錄紙共用格式](../research/shared/tree/record-paper.md)，以福山版為基準，各區可依已確認需求微調。
+
 ## 一、入口與頁籤
 
 1. 「相關文件」放在工作項目第一個主頁籤。
 2. 從工作選擇頁點入工作項目時，直接進入「相關文件」，不先顯示空白首頁或說明頁。
 3. 目前頁籤沿用工作項目導覽列的 `now` 樣式。
 4. 頁籤已表明「相關文件」時，內容區不重複增加「相關文件」頁面標題與說明。
-5. 內容外層使用 `.workspace-content-body`；內容較少的相關文件頁加上 `.workspace-content-body--narrow`，寬度上限為 900px。
+5. 內容外層使用 `.workspace-content-body workspace-content-body--standard`，寬度上限為 1100px；只有單張且內容簡短的頁面才改用 `.workspace-content-body--narrow`。
 6. 多張功能卡片使用 `.workspace-card-grid` 排列。桌面版預設兩欄；若該工作項目有三張內容量相近、適合同列的卡片，可加上 `.workspace-card-grid--three-columns`。螢幕寬度不足時兩種排列都自動改為單欄。
 
 ## 二、文件方塊
@@ -26,7 +28,7 @@
 標準結構：
 
 ```blade
-<div class="workspace-content-body workspace-content-body--narrow">
+<div class="workspace-content-body workspace-content-body--standard">
     <div class="workspace-card-grid">
         <section class="text_box">
             <h2>功能名稱</h2>

@@ -14,6 +14,7 @@
 
 ## 維護原則
 
+- 文件分工、操作流程與資料修正紀錄依[研究工作項目文件寫作規範](../operations/writing-research-documents.md)。
 - 單一調查的欄位與例外放在該工作項目資料夾。
 - 跨樣區研究規格放在 `shared`；通用介面規格放在 `interface-specs`。
 - 新增工作項目時同步建立樣區索引、工作項目資料夾及 `README.md`。

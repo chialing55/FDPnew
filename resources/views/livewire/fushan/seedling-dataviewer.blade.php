@@ -1,7 +1,7 @@
 
-<div class='flex text_outbox' style='flex-direction: column; align-items: center;'>
+<div>
     @include('livewire.partials.dataviewer-styles')
-    <div class='text_box' style='margin: 0 auto;'>
+    <div class="text_box workspace-grid-panel--table-width">
         <div class="loading-container" wire:loading.class="visible">
             <div class="loading-spinner"></div>
         </div>
@@ -12,7 +12,7 @@
             'total' => $total,
         ])
         <hr>
-        <div style="margin-bottom: 8px; color: #555; font-size: 0.95em;">
+        <div class="dataviewer-help">
             可點選 census、trap、mtag、tag、種類欄位標題排序；調查年月依 census 排序。
         </div>
         @include('livewire.partials.dataviewer-pagination')
@@ -35,7 +35,7 @@
                     <th>新舊</th>
                     <th>狀態</th>
                     <th>萌櫱</th>
-                    <th style='width: 220px;'>note</th>
+                    <th class="dataviewer-note-column">note</th>
                 </tr>
                 <tr>
                     <td></td>
@@ -51,8 +51,7 @@
                     <td>
                         <input
                             type="text"
-                            class="fs100"
-                            style="width: 70px;"
+                            class="fs100 dataviewer-filter--identifier"
                             wire:model="mtag"
                             wire:change="search"
                             wire:keydown.enter="search"
@@ -62,8 +61,7 @@
                     <td>
                         <input
                             type="text"
-                            class="fs100"
-                            style="width: 70px;"
+                            class="fs100 dataviewer-filter--identifier"
                             wire:model="tag"
                             wire:change="search"
                             wire:keydown.enter="search"
@@ -101,7 +99,7 @@
                     @endphp
                     <tr
                         wire:key="fs-seedling-row-{{ $row['census'] }}-{{ $row['trap'] }}-{{ $row['plot'] }}-{{ $row['tag'] }}"
-                        @if($isNewCensus) style="border-top: 3px solid #6f7f18;" @endif
+                        @class(['dataviewer-period-start' => $isNewCensus])
                     >
                         <td>{{$row['census']}}</td>
                         <td>{{$row['ym']}}</td>

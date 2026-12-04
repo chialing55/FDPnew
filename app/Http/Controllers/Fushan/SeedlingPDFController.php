@@ -4,12 +4,9 @@ namespace App\Http\Controllers\Fushan;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\App;
 use App\Http\Controllers\Controller;
 use App\Support\ResolvesActorAccount;
 
-use Dompdf\Dompdf;
-use setasign\Fpdi\Fpdi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\FsSeedlingSlrecord;
 
@@ -19,18 +16,43 @@ use App\Models\FsSeedlingSlrecord;
 class SeedlingPDFController extends Controller
 {
     use ResolvesActorAccount;
+
+    public function recordFromQuery(Request $request)
+    {
+        $validated = $request->validate([
+            'start' => ['required', 'integer', 'between:1,107'],
+            'end' => ['required', 'integer', 'between:1,107', 'gte:start'],
+        ], [
+            'start.required' => '請輸入起始 Trap。',
+            'start.integer' => '起始 Trap 必須是整數。',
+            'start.between' => '起始 Trap 必須介於 1 至 107。',
+            'end.required' => '請輸入結束 Trap。',
+            'end.integer' => '結束 Trap 必須是整數。',
+            'end.between' => '結束 Trap 必須介於 1 至 107。',
+            'end.gte' => '結束 Trap 不可小於起始 Trap。',
+        ]);
+
+        return $this->record((int) $validated['start'], (int) $validated['end']);
+    }
+
     public function record($start, $end){
         $start = (int) $start;
         $end = (int) $end;
 
-        if ($start < 1 || $end < 1 || $start > $end) {
-            return redirect()->back()->with('alert', '請輸入正確的樣站範圍。');
+        if ($start < 1 || $end < 1 || $start > 107 || $end > 107 || $start > $end) {
+            return redirect()->back()->withErrors(['record_range' => '請輸入正確的 Trap 範圍。']);
         }
 
         $rangeData = $this->buildRangeData($start, $end);
 
         if ($rangeData['record']->isEmpty()) {
-            return redirect()->back()->with('alert', '此範圍沒有可輸出的紀錄紙資料。');
+            return redirect()->back()->withErrors(['record_range' => '此範圍沒有可輸出的紀錄紙資料。']);
+        }
+
+        if ($rangeData['survey'] === null) {
+            return redirect()->back()->withErrors([
+                'record_range' => '紀錄紙工作資料包含不同調查期次或缺少正確的調查年月，請先檢查工作資料。',
+            ]);
         }
 
         $chunks = $this->buildSafeChunks($start, $end);
@@ -54,9 +76,13 @@ class SeedlingPDFController extends Controller
     protected function buildRangeData(int $start, int $end): array
     {
         $plots = [];
+        $excludedPlots = ['33-3', '42-1', '42-2', '42-3'];
         for ($trap = $start; $trap <= $end; $trap++) {
             for ($plot = 1; $plot < 4; $plot++) {
-                $plots[] = $trap . "-" . $plot;
+                $plotKey = $trap . '-' . $plot;
+                if (! in_array($plotKey, $excludedPlots, true)) {
+                    $plots[] = $plotKey;
+                }
             }
         }
 
@@ -82,6 +108,8 @@ class SeedlingPDFController extends Controller
         })->count();
         $trapSpan = ($end - $start) + 1;
         $estimatedPages = (int) ceil(($recordCount + count($plots)) / 31);
+        $censuses = $record->pluck('census')->map(fn ($census) => (int) $census)->unique()->values();
+        $survey = $censuses->count() === 1 ? $this->resolveSurveyMetadata($censuses->first()) : null;
 
         return [
             'start' => $start,
@@ -89,6 +117,7 @@ class SeedlingPDFController extends Controller
             'plot' => $plots,
             'record' => $record,
             'groupedRecord' => $groupedRecord,
+            'survey' => $survey,
             'metrics' => [
                 'record_count' => $recordCount,
                 'note_char_count' => $noteCharCount,
@@ -97,6 +126,42 @@ class SeedlingPDFController extends Controller
                 'estimated_pages' => $estimatedPages,
             ],
         ];
+    }
+
+    private function resolveSurveyMetadata(int $census): ?array
+    {
+        $workPeriods = DB::connection('mysql3')
+            ->table('slrecord1')
+            ->where('census', $census)
+            ->select('year', 'month')
+            ->distinct()
+            ->get();
+
+        if ($workPeriods->count() === 1) {
+            $period = $workPeriods->first();
+            $year = (int) $period->year;
+            $month = (int) $period->month;
+
+            if ($year > 0 && in_array($month, [2, 8], true)) {
+                return compact('census', 'year', 'month');
+            }
+        }
+
+        $previous = DB::connection('mysql3')
+            ->table('seedling_records')
+            ->where('census', '<', $census)
+            ->orderByDesc('census')
+            ->select('year', 'month')
+            ->first();
+
+        if ($previous === null || (int) $previous->year < 1 || ! in_array((int) $previous->month, [2, 8], true)) {
+            return null;
+        }
+
+        $year = (int) $previous->year + ((int) $previous->month === 8 ? 1 : 0);
+        $month = (int) $previous->month === 2 ? 8 : 2;
+
+        return compact('census', 'year', 'month');
     }
 
     protected function shouldSplitRange(array $rangeData): bool
@@ -176,6 +241,7 @@ class SeedlingPDFController extends Controller
             ->table('seedling_stems')
             ->select('mtag', DB::raw('MAX(CAST(SUBSTRING_INDEX(tag, ".", -1) AS DECIMAL)) AS max_b'))
             ->where('sprout', 'like', 'TRUE')
+            ->whereNull('deleted_at')
             ->when($mtags->isNotEmpty(), function ($query) use ($mtags) {
                 $query->whereIn('mtag', $mtags);
             })
@@ -189,19 +255,18 @@ class SeedlingPDFController extends Controller
             }
         }
 
-        $firstRecord = $record->first();
-        $fileYear = date('Y');
-        $census = $firstRecord['census'];
-        $month = ((int) $firstRecord['census'] % 2 === 1) ? '八' : '二';
-        $title = $fileYear . ' 年' . $month . '月第 ' . $census . ' 次福山喬木小苗調查 (' . $start . "-" . $end . ")";
-        $filename = $fileYear . '_' . $census . '_seedling_record_' . $start . '-' . $end . '.pdf';
+        $survey = $rangeData['survey'];
+        $surveyYear = $survey['year'];
+        $census = $survey['census'];
+        $monthText = $survey['month'] === 8 ? '八' : '二';
+        $title = $surveyYear . ' 年' . $monthText . '月第 ' . $census . ' 次福山喬木小苗調查 (' . $start . "-" . $end . ")";
+        $filename = $surveyYear . '_' . $census . '_seedling_record_' . $start . '-' . $end . '.pdf';
 
         $data = [
             'title' => $title,
             'record' => $rangeData['groupedRecord'],
             'maxb' => $maxb,
             'plot' => $rangeData['plot'],
-            'numPagesTotal' => $rangeData['metrics']['estimated_pages'],
             'start' => $start,
             'end' => $end,
         ];
@@ -211,6 +276,10 @@ class SeedlingPDFController extends Controller
 
         $pdf = PDF::loadView('pages.fushan.seedling_record', $data)->setPaper('A4', 'landscape');
         $pdf->set_option('isFontSubsettingEnabled', true);
+        $dompdf = $pdf->getDomPDF();
+        $dompdf->render();
+        $font = $dompdf->getFontMetrics()->getFont('msjh', 'normal');
+        $dompdf->getCanvas()->page_text(770, 17, '{PAGE_NUM} / {PAGE_COUNT}', $font, 9, [0, 0, 0]);
 
         return $pdf->stream($filename);
     }

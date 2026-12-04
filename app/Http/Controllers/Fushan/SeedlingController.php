@@ -1711,7 +1711,6 @@ class SeedlingController extends Controller
     private function seedlingDownloadFields(): array
     {
         return [
-            ['name' => 'id', 'meaning' => '調查紀錄的資料列識別碼。', 'source' => 'seedling_records.id', 'note' => '不代表個體編號或時間順序。'],
             ['name' => 'census', 'meaning' => '調查期次。', 'source' => 'seedling_records.census', 'note' => '須搭配 year、month 及 date 判讀。'],
             ['name' => 'year', 'meaning' => '調查年份。', 'source' => 'seedling_records.year', 'note' => '工作資料匯入時保存的年份。'],
             ['name' => 'month', 'meaning' => '調查月份。', 'source' => 'seedling_records.month', 'note' => '福山小苗原則上為 2 月或 8 月。'],
@@ -1731,7 +1730,6 @@ class SeedlingController extends Controller
             ['name' => 'sprout', 'meaning' => '是否為萌蘗枝幹。', 'source' => 'seedling_stems.sprout', 'note' => '通常為 TRUE 或 FALSE。'],
             ['name' => 'x', 'meaning' => '個體在 Plot 內的 X 位置。', 'source' => 'seedling_individuals.x', 'note' => '個體層級相對位置；-1 可能表示沒有位置。'],
             ['name' => 'y', 'meaning' => '個體在 Plot 內的 Y 位置。', 'source' => 'seedling_individuals.y', 'note' => '個體層級相對位置；-1 可能表示沒有位置。'],
-            ['name' => 'updated_id', 'meaning' => '最後更新該調查紀錄的帳號。', 'source' => 'seedling_records.updated_id', 'note' => '空值輸出為空字串；不是現場調查者名單。'],
         ];
     }
 
@@ -1777,7 +1775,6 @@ class SeedlingController extends Controller
                 ->whereNull('st.deleted_at')
                 ->whereNull('i.deleted_at')
                 ->select([
-                    'r.id as id',
                     'r.census as census',
                     'r.year as year',
                     'r.month as month',
@@ -1797,7 +1794,6 @@ class SeedlingController extends Controller
                     DB::raw("COALESCE(st.sprout, '') as sprout"),
                     'i.x as x',
                     'i.y as y',
-                    DB::raw("COALESCE(r.updated_id, '') as updated_id"),
                 ])
                 ->orderBy('r.census')
                 ->orderBy('i.trap')

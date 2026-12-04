@@ -96,6 +96,7 @@
         const data = {
             ...parseAlternote(record._alternote),
             stemid,
+            version: record.version,
         };
         const definitions = definition.columns;
         const columns = definitions.map((item) => {
@@ -379,7 +380,7 @@
         renderPage();
     }
 
-    window.TreeEntryGrid = { mount, closeSpecialModification };
+    window.TreeEntryGrid = { mount, closeSpecialModification, openSpecialModification };
 
     document.addEventListener('livewire:init', () => {
         Livewire.on('geo-tree-entry-grid-data', (payload) => {
@@ -396,7 +397,10 @@
                 }
             });
         });
-        Livewire.on('geo-tree-special-save-result', (payload) => {
+        Livewire.on('tree-entry-special-open', (payload) => {
+            window.requestAnimationFrame(() => openSpecialModification({ ...payload.record, _alternote: payload.record.alternote }, payload));
+        });
+        const handleSpecialSaveResult = (payload) => {
             window.requestAnimationFrame(() => {
                 const state = specialInstances.get(payload.dialogId);
                 if (!state) return;
@@ -426,6 +430,8 @@
                     mainFeedback.textContent = payload.message || '特殊修改已儲存。';
                 }
             });
-        });
+        };
+        Livewire.on('geo-tree-special-save-result', handleSpecialSaveResult);
+        Livewire.on('tree-entry-special-save-result', handleSpecialSaveResult);
     });
 })();

@@ -94,13 +94,17 @@
 @include('includes.header2')
  
 <div class='content'>
-    
-  <div class='right'>
-<div style="display: grid; justify-items: center;">
-@yield('rightbox')
-</div>
-  </div>
-
+  @hasSection('workspace')
+    <main class="workspace-content-page workspace-content-page--centered">
+      @yield('workspace')
+    </main>
+  @else
+    <div class='right'>
+      <div style="display: grid; justify-items: center;">
+        @yield('rightbox')
+      </div>
+    </div>
+  @endif
 </div>
 @endsection
 

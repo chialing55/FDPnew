@@ -21,7 +21,7 @@ return [
             'seeds' => ['download' => 'scope'],
         ],
         'hapen' => [
-            'tree' => ['download' => 'scope'],
+            'tree' => ['download' => 'disabled'],
         ],
         'nanjenshan' => [
             'mortality' => ['download' => 'scope'],

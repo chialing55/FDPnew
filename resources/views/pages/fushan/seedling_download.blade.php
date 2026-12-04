@@ -5,21 +5,23 @@
 </script>
 @endsection
 
-@section('rightbox')
-<style>
-    .seedling-field-guide { margin-top: 32px; }
-    .seedling-field-guide table { width: 96%; max-width: 1180px; margin: 0 auto; }
-    .seedling-field-guide th, .seedling-field-guide td { padding: 5px 8px; vertical-align: top; line-height: 1.45; }
-    .seedling-field-guide td:first-child { width: 1%; font-family: monospace; font-weight: 700; white-space: nowrap; }
-    .seedling-field-guide td:nth-child(3) { font-family: monospace; white-space: nowrap; }
-    .seedling-field-guide td:last-child { color: #4b5563; }
-    .seedling-field-table-wrap { overflow-x: auto; }
-</style>
-<div class='flex text_outbox' style='flex-direction: column; align-items: center;'>
-    <div class='text_box'>
-        <h2>小苗資料下載</h2>
+@section('workspace')
+<div class="workspace-content-body workspace-content-body--standard">
+    <aside class="workspace-note workspace-download-note" aria-labelledby="seedling-download-note-title">
+        <h6 id="seedling-download-note-title">資料下載說明</h6>
+        <ul>
+            <li>檔案為 UTF-8 BOM、Tab 分隔的 TXT，第一列為欄位名稱。</li>
+            <li>起訖 census 皆包含在下載範圍內，資料依 census、Trap、Plot、Tag 排列。</li>
+            <li>下載檔只包含研究資料，不輸出流水號、軟刪除及更新紀錄等維運欄位。</li>
+            <li>空白、0、負值與狀態代碼意義不同，分析時請依欄位說明判讀。</li>
+        </ul>
+    </aside>
+
+    <section class="text_box">
+        <h2>可下載資料</h2>
         <hr>
-        <table class="tablesorter" style="min-width: 760px;">
+        <div class="data-table-wrap">
+        <table class="tablesorter data-table--min-wide">
             <thead>
                 <tr>
                     <th>資料表</th>
@@ -32,9 +34,10 @@
                 <tr>
                     <td>全部資料</td>
                     <td>
-                        <form id="seedling-download-form" method="GET" action="{{ route('admin.fushan.seedling.download.all-data') }}" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;">
+                        <form id="seedling-download-form" class="workspace-download-range-form" method="GET" action="{{ route('admin.fushan.seedling.download.all-data') }}">
+                          <span class="workspace-download-range-line">
                             <label for="seedling-download-start-census">從</label>
-                            <select id="seedling-download-start-census" name="start_census" class="fs100" style="width:auto; min-width:190px;">
+                            <select id="seedling-download-start-census" name="start_census" class="fs100">
                                 @forelse ($dateOptions as $option)
                                     <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedStartCensus)>{{ $option['label'] }}</option>
                                 @empty
@@ -42,14 +45,17 @@
                                 @endforelse
                             </select>
 
+                          </span>
+                          <span class="workspace-download-range-line">
                             <label for="seedling-download-end-census">到</label>
-                            <select id="seedling-download-end-census" name="end_census" class="fs100" style="width:auto; min-width:190px;">
+                            <select id="seedling-download-end-census" name="end_census" class="fs100">
                                 @forelse ($dateOptions as $option)
                                     <option value="{{ $option['census'] }}" @selected((string) $option['census'] === (string) $selectedEndCensus)>{{ $option['label'] }}</option>
                                 @empty
                                     <option value="">尚無小苗調查資料</option>
                                 @endforelse
                             </select>
+                          </span>
                         </form>
                     </td>
                     <td>依 census 範圍下載小苗資料（seedling_records、seedling_stems、seedling_individuals 合併欄位）。</td>
@@ -63,13 +69,13 @@
                 </tr>
             </tbody>
         </table>
-    </div>
+        </div>
+    </section>
 
-    <div class='text_box seedling-field-guide'>
-        <h2 style='margin-top:0;'>下載欄位說明</h2>
+    <section class="text_box">
+        <h2>全部資料欄位說明</h2>
         <hr>
-        <p style='margin:8px 0 14px; color:#4b5563;'>下載欄位由三張正式資料表組成；空白、0、負值及狀態代碼不可互相代用，分析時請配合 census、status、recruit、sprout 與 note 判讀。</p>
-        <div class='seedling-field-table-wrap'>
+        <div class="data-table-wrap">
             <table class='tablesorter'>
                 <thead>
                     <tr><th>欄位</th><th>資料意義</th><th>來源資料表／欄位</th><th>限制與判讀</th></tr>
@@ -86,6 +92,6 @@
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 </div>
 @endsection

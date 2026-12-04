@@ -8,10 +8,8 @@
 
 </script>
 @endsection
-@section('rightbox')
-
-{{-- <h2>輸入資料</h2> --}}
-@livewire($site.'.seedling-dataviewer', ['user' => $user, 'site' => $site])
-
-
+@section('workspace')
+<div class="workspace-content-body workspace-content-body--table-width">
+  @livewire($site.'.seedling-dataviewer', ['user' => $user, 'site' => $site])
+</div>
 @endsection

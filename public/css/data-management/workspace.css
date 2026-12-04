@@ -69,6 +69,14 @@
 	text-align: left;
 }
 
+.workspace-content-body--single-card > .text_box {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 760px;
+	margin-right: auto;
+	margin-left: auto;
+}
+
 .workspace-grid-panel--table-width {
 	box-sizing: border-box;
 	width: fit-content;

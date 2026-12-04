@@ -1,6 +1,6 @@
 # 福山小苗資料檢視
 
-> 文件維護日期：2026-11-20
+> 文件維護日期：2026-11-30
 
 本頁查詢已匯入正式資料並重建至 `seedling` 整併表的福山小苗資料，不顯示尚在第一次或第二次輸入工作表中的內容。
 
@@ -47,4 +47,4 @@
 
 ## 共用介面與程式
 
-本頁使用資料檢視共用摘要、分頁、排序標題及篩選 partial；查詢欄位與業務判讀由福山小苗 Livewire 定義。程式位置見[程式維護對照](technical-maintenance.md#資料檢視)。
+本頁依[資料檢視介面規範](../../../interface-specs/data-viewer.md)使用 `workspace-content-body--table-width`、`workspace-grid-panel--table-width`、共用摘要、分頁、排序標題及篩選 partial；查詢欄位與業務判讀由福山小苗 Livewire 定義。程式位置見[程式維護對照](technical-maintenance.md#資料檢視)。

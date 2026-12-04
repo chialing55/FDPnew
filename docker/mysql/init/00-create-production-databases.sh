@@ -27,6 +27,8 @@ create_database "${DB_DATABASE_WEB:-}"
 create_database "${DB_DATABASE_FS_MORTALITY:-}"
 create_database "${DB_DATABASE_FS_SEEDLING_EXP:-}"
 create_database "${DB_DATABASE_NJS_SEEDLING:-}"
+create_database "${DB_DATABASE_HAPEN_TREE:-}"
+create_database "${DB_DATABASE_NJS_MORTALITY:-}"
 
 "${mysql[@]}" <<SQL
 FLUSH PRIVILEGES;

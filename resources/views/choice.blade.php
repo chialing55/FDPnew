@@ -202,7 +202,7 @@
                         'label' => '壽山 每木',
                     ],
                     'nanjenshan.seedling' => [
-                        'img' => asset('/images/research/seedling.png'),
+                        'img' => asset('/images/research/njs_seedling.jpg'),
                         'style' => 'box4',
                         'label' => '南仁山 小苗',
                     ],
@@ -213,8 +213,7 @@
                         'label' => '福山哈盆溪 每木',
                     ],
                     'nanjenshan.mortality' => [
-                        'img' => '',
-                        'blank_image' => true,
+                        'img' => asset('/images/research/njs_mortality.jpg'),
                         'style' => 'box4',
                         'label' => '南仁山 樹木健康',
                     ],

@@ -120,9 +120,17 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
 
     Route::prefix('hapen/tree')->middleware('scope:hapen,tree')->name('hapen.tree.')->group(function () {
         Route::redirect('/', '/admin/hapen/tree/documents')->name('index');
-        Route::get('/documents', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'documents')->name('documents');
-        Route::get('/upload', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'upload')->middleware('admin')->name('upload');
+        Route::get('/documents', [\App\Http\Controllers\Hapen\TreeRecordPaperController::class, 'index'])->name('documents');
+        Route::get('/record-paper', [\App\Http\Controllers\Hapen\TreeRecordPaperController::class, 'download'])->name('record-paper');
+        Route::get('/upload', [\App\Http\Controllers\Hapen\TreeUploadController::class, 'index'])->middleware('admin')->name('upload');
+        Route::post('/upload/{dataset}', [\App\Http\Controllers\Hapen\TreeUploadController::class, 'store'])->middleware('admin')->name('upload.store');
         Route::get('/entry', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->name('entry');
+        Route::get('/note', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->defaults('entryPage', 'note')->name('note');
+        Route::get('/entry1', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->defaults('entryPage', 'entry1')->name('entry.1');
+        Route::get('/entry2', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->defaults('entryPage', 'entry2')->name('entry.2');
+        Route::get('/compare', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->defaults('entryPage', 'compare')->name('compare');
+        Route::get('/position', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->defaults('entryPage', 'position')->name('position');
+        Route::get('/species', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->defaults('entryPage', 'species')->name('species');
         Route::get('/process', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'process')->middleware('admin')->name('process');
         Route::get('/viewer', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'viewer')->name('viewer');
         Route::get('/download', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'download')->middleware('project-feature:hapen,tree,download')->name('download');
@@ -886,6 +894,9 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
     Route::prefix('fushan/seedling')->middleware('scope:fushan,seedling')->name('fushan.seedling.')->group(function () {
 
         // PDF
+        Route::get('/pdf/record', [SeedlingPDFController::class, 'recordFromQuery'])
+            ->name('pdf.record.query');
+
         // 舊：GET /fsseedling/record-pdf/{start}/{end}
         Route::get('/pdf/record/{start}/{end}', [SeedlingPDFController::class, 'record'])
             ->name('pdf.record');

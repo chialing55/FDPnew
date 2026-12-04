@@ -8,12 +8,23 @@
         'download' => ['資料下載', '下載格式與範圍將在研究規格確認後加入。'],
     ];
     [$heading, $description] = $pages[$page];
+    $showPageHeader = in_array($page, ['upload', 'entry', 'process'], true);
+    $cardHeading = match ($page) {
+        'documents' => '文件建置狀態',
+        'viewer' => '資料檢視建置狀態',
+        'download' => '下載功能建置狀態',
+        default => '功能建置狀態',
+    };
 @endphp
 
-<div class="flex text_outbox" style="flex-direction: column; align-items: center;">
-    <div class="text_box">
-        <h2>{{ $siteName }}{{ $project }}－{{ $heading }}</h2>
+<div class="workspace-content-body workspace-content-body--standard workspace-content-body--single-card">
+    @if ($showPageHeader)
+        <x-workspace-page-header :title="$heading" />
+    @endif
+
+    <section class="text_box">
+        <h2>{{ $cardHeading }}</h2>
         <hr>
         <p>{{ $description }}</p>
-    </div>
+    </section>
 </div>

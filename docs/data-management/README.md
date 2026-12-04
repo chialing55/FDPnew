@@ -11,6 +11,7 @@
 ## 各研究工作項目
 
 - [研究工作項目索引](research/README.md)
+- [每木調查紀錄紙共用格式](research/shared/tree/record-paper.md)（福山基準，包含 GEO-TREES 與各區微調）
 
 ## 研究成果輸出
 
@@ -19,6 +20,7 @@
 
 ## 系統維運
 
+- [研究工作項目文件寫作規範](operations/writing-research-documents.md)
 - [正式站備份與還原](operations/backup.md)
 - [研究工作項目資料庫部署](operations/research-databases.md)
 - [新增研究工作項目 SOP](operations/adding-research-workspace.md)

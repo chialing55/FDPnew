@@ -1,8 +1,8 @@
 # 福山小苗資料下載
 
-> 文件維護日期：2026-11-21
+> 文件維護日期：2026-11-30
 
-> 權限：管理員
+> 權限：具有福山小苗工作項目及資料下載功能權限的使用者
 
 本頁依 census 範圍輸出福山小苗正式資料。
 
@@ -37,9 +37,13 @@
 
 欄位依序為：
 
-`id`、`census`、`year`、`month`、`date`、`trap`、`plot`、`tag`、`mtag`、`csp`、`ht`、`cotno`、`leafno`、`ind`、`note`、`recruit`、`status`、`sprout`、`x`、`y`、`updated_id`。
+`census`、`year`、`month`、`date`、`trap`、`plot`、`tag`、`mtag`、`csp`、`ht`、`cotno`、`leafno`、`ind`、`note`、`recruit`、`status`、`sprout`、`x`、`y`。
+
+流水號 `id`、更新帳號 `updated_id`、軟刪除欄位及時間戳記屬系統維運資料，不匯出。
 
 後台資料下載頁下方顯示各下載欄位的中文意義與來源資料表。
+
+頁面依共用資料下載版型使用一般說明框、`workspace-content-body--standard`、共用資料範圍排列與欄位說明表，不保留頁面專屬 CSS。
 
 ## 下載後查核
 

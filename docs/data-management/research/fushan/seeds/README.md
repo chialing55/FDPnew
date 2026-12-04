@@ -1,6 +1,6 @@
 # 福山｜種子雨
 
-> 文件維護日期：2026-11-25
+> 文件維護日期：2026-12-02
 
 管理福山森林動態樣區種子雨的調查期次、每週分類資料、物種名錄、未知種類、正式資料檢視、下載與研究成果。主要資料庫為 `fs_seeds`，Laravel connection 為 `mysql2`；分類資訊另使用 `fs_base.spinfo` 與植物名錄服務。
 
@@ -59,5 +59,10 @@
 - [ ] 增加可依單次 census 查閱的正式資料檢視，並與現有跨年度彙整檢視區分。
 - [ ] 盤點 UNKNOWN 的命名、照片、鑑定、改名及回填正式物種流程。
 - [ ] 為正式資料修改補上可查閱的異動歷程、修改原因、完整修改前後內容及回復程序。
-- [ ] 完成 [`fs_base.seeds_spinfo` 淘汰待辦](spinfo-retirement.md)的正式環境驗證。
+- [ ] 在正式環境完成 `fruiting_ht` 欄位搬移 migration。
+- [ ] 確認 `fs_seeds.splist.fruiting_ht` 非空筆數及 A／B 分布符合來源資料。
+- [ ] 確認未對應的 6 個物種不需要加入目前的種子輸入名錄。
+- [ ] 驗證種子輸入、資料檢查、研究統計及下載功能正常。
+- [ ] 搜尋並確認正式程式已無 `FsBaseSeedsSpinfo` 或 `fs_base.seeds_spinfo` 的執行路徑。
+- [ ] 完成正式環境備份與驗證後，再評估刪除 `fs_base.seeds_spinfo`。詳細步驟見 [`fs_base.seeds_spinfo` 淘汰待辦](spinfo-retirement.md)。
 - [ ] 為研究成果新增獨立的圖表計算說明頁，並逐項核對公式、圖說、物種排除規則及 R 套件需求。

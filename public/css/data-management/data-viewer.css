@@ -86,6 +86,11 @@
 	font-size: 80%;
 }
 
+.data-table-cell--wrap {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
 .data-table-cell--actions {
 	vertical-align: middle;
 }

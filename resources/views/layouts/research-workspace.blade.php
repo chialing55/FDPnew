@@ -7,7 +7,7 @@
     $navItems = [
         ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'url' => route($routeBase . '.documents')],
         ['key' => 'upload', 'label' => '資料上傳', 'class' => 'list2', 'url' => route($routeBase . '.upload'), 'admin' => true],
-        ['key' => 'entry', 'label' => '資料輸入', 'class' => 'list3', 'url' => route($routeBase . '.entry')],
+        ['key' => 'entry', 'label' => '資料輸入', 'class' => 'list3', 'url' => route($routeBase . '.entry'), 'children' => $entryNavItems ?? []],
         ['key' => 'process', 'label' => '資料處理', 'class' => 'list4', 'url' => route($routeBase . '.process'), 'admin' => true],
         ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list5', 'url' => route($routeBase . '.viewer')],
         ['key' => 'download', 'label' => '資料下載', 'class' => 'list6', 'url' => route($routeBase . '.download'),
@@ -19,13 +19,17 @@
     <x-workspace-navigation :items="$navItems" :active="$page" />
 @endsection
 
+@section('headerListinner')
+    <x-workspace-navigation :items="$navItems" :active="$page" :active-child="($page === 'entry' ? ($entryPage ?? null) : null)" part="secondary" />
+@endsection
+
 @section('content')
     <div class="icon icon2"></div>
     @include('includes.header2')
 
     <div class="content">
-        <div class="right">
-            @yield('rightbox')
-        </div>
+        <main class="workspace-content-page workspace-content-page--centered">
+            @yield('workspace')
+        </main>
     </div>
 @endsection

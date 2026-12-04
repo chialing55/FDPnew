@@ -305,6 +305,7 @@ Handsontable 儲存完整 draft 或批次資料時必須以 `application/json` �
 - `pageSize` 與是否啟用分頁由研究 adapter 提供，並記錄在研究技術維護文件；共用 `HandsontablePaginationDraft` 只負責完整 draft、顯示範圍、導覽狀態與未儲存防護。
 - 只要完整 draft 中存在未儲存異動，上一頁、下一頁、指定頁與改變每頁筆數皆必須阻止。
 - 固定名單的 record key 必須穩定，重新排序後仍能對應原資料。
+- `HandsontablePaginationDraft.create()` 可用 `recordKey` 指定穩定識別欄位，未指定預設為 `id`；錯誤定位與標示須使用同一個設定，不得在分頁公版寫死研究識別欄位。
 - 批次邊界與完成條件屬頁面流程及研究規則，不由 Handsontable 自行決定。
 
 ## 八、新介面實作檢查表

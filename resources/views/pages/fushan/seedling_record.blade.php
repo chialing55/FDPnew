@@ -52,15 +52,15 @@
         }
 
 
-        .pagenum:before {
-            content: counter(page);
+        table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
         }
 
-
-
-
-
+        table th,
         table td {
+            box-sizing: border-box;
             border: thin solid #000000;
             vertical-align: middle;
             /*    margin-top:2px;*/
@@ -69,6 +69,12 @@
             padding: 0px 0px 0px 3px;
             font-size: 12px;
             text-overflow: ellipsis;
+            overflow: hidden;
+        }
+
+        table th {
+            font-weight: normal;
+            white-space: nowrap;
         }
 
         .table-header {
@@ -118,12 +124,6 @@
                 style='margin-left:250px; font-size: 12px;'>調查者__________________________________________紀錄者____________________</span>
         </div>
 
-        <div style='text-align: right; margin-top: -25px; margin-right:20px; font-size: 12px;'><span
-                class="pagenum"></span><span class='page'>
-                @if (isset($numPagesTotal))
-                    / {{ $numPagesTotal }}
-                @endif
-            </span></div>
     </header>
 
     <footer style="margin-bottom: 10px;">
@@ -135,44 +135,39 @@
         {{-- <?php echo count($record); ?> --}}
         <table width="100%" cellpadding="6" cellspacing="0" class=' chinese'>
             <thead class='table-header'>
-
-                <td class="table-left table-header" style='width:30px'>Date</td>
-                <td class="table-header" style='width:35px'>T-P</td>
-                <td class="table-header" style='width:50px'>Tag</td>
-                <td class="table-header" style='width:75px'>種類</td>
-                <td class="table-header" style='width:35px'>長度</td>
-                <td class="table-header" style='width:35px'>葉片數</td>
-                <td class="table-header table-left " style='width:35px'>長度</td>
-                <td class="table-header" style='width:35px'>葉片數</td>
-                <td class="table-header" style='width:35px'>狀態</td>
-                <td class="table-header" style='width:20px'>x</td>
-                <td class="table-header" style='width:20px'>y</td>
-                <td class="table-header" style='width:150px'>Note</td>
-                <td class=" table-header table-left" style='width:30px'>T-P</td>
-                <td class="table-header" style='width:40px'>Tag</td>
-                <td class="table-header" style='width:100px'>種類</td>
-                <td class="table-header" style='width:35px'>長度</td>
-                <td class="table-header" style='width:35px'>葉片數</td>
-                <td class="table-header" style='width:20px'>x</td>
-                <td class="table-header" style='width:20px'>y</td>
-                <td class="table-header table-right" style='width:100px'>Note</td>
-
+              <tr>
+                <th class="table-left table-header" style='width:30px'>Date</th>
+                <th class="table-header" style='width:35px'>T-P</th>
+                <th class="table-header" style='width:50px'>Tag</th>
+                <th class="table-header" style='width:75px'>種類</th>
+                <th class="table-header" style='width:35px'>長度</th>
+                <th class="table-header" style='width:35px'>葉片數</th>
+                <th class="table-header table-left" style='width:35px'>長度</th>
+                <th class="table-header" style='width:35px'>葉片數</th>
+                <th class="table-header" style='width:35px'>狀態</th>
+                <th class="table-header" style='width:20px'>x</th>
+                <th class="table-header" style='width:20px'>y</th>
+                <th class="table-header" style='width:150px'>Note</th>
+                <th class="table-header table-left" style='width:30px'>T-P</th>
+                <th class="table-header" style='width:40px'>Tag</th>
+                <th class="table-header" style='width:100px'>種類</th>
+                <th class="table-header" style='width:35px'>長度</th>
+                <th class="table-header" style='width:35px'>葉片數</th>
+                <th class="table-header" style='width:20px'>x</th>
+                <th class="table-header" style='width:20px'>y</th>
+                <th class="table-header table-right" style='width:100px'>Note</th>
+              </tr>
             </thead>
             @for ($k = 0; $k < count($plot); $k++)
 
 
 
-                @php
-                    $excludeArray = ['33-3', '42-1', '42-2', '42-3'];
-                @endphp
-
-                @if (!in_Array($plot[$k], $excludeArray))
                     <tr>
 
-                        <td class="table-yellow talble-left"></td>
+                        <td class="table-yellow table-left"></td>
                         <td class="table-yellow">{{ $plot[$k] }}</td>
                         <td class="table-yellow" colspan="3">覆蓋度</td>
-                        <td class="table-yellow talble-right" colspan="7">樣區上方光度
+                        <td class="table-yellow table-right" colspan="7">樣區上方光度
                             &nbsp;&nbsp;&nbsp;&nbsp;U&nbsp;&nbsp;&nbsp;&nbsp;I&nbsp;&nbsp;&nbsp;&nbsp;G </td>
 
                         <td class=""></td>
@@ -182,14 +177,13 @@
                         <td class=""></td>
                         <td class=""></td>
                         <td class=""></td>
-                        <td class="talble-right"></td>
+                        <td class="table-right"></td>
                     </tr>
-                @endif
                 @if (isset($record[$plot[$k]]))
                     @for ($i = 0; $i < count($record[$plot[$k]]); $i++)
                         <tr>
 
-                            <td class="talble-left"></td>
+                            <td class="table-left"></td>
                             <td class="">{{ $record[$plot[$k]][$i]['TP'] }}</td>
                             <td align="center" class="">{{ $record[$plot[$k]][$i]['tag'] }}</td>
                             <td class="">
@@ -202,7 +196,7 @@
                                 </div>
                             </td>
                             <td class="table-align-right">{{ $record[$plot[$k]][$i]['ht'] }}</td>
-                            <td class="talble-right table-align-right">
+                            <td class="table-right table-align-right">
                                 @if ($record[$plot[$k]][$i]['cotno'] > 0)
                                     {{ $record[$plot[$k]][$i]['cotno'] . '+' }}
                                 @endif
@@ -233,11 +227,11 @@
                                     {{ $record[$plot[$k]][$i]['y'] }}
                                 @endif
                             </td>
-                            @if (strlen($record[$plot[$k]][$i]['note']) > 35)
-                                <td class="talble-right" colspan="9" style='font-size: 10px'>
+                            @if (mb_strlen((string) $record[$plot[$k]][$i]['note']) > 35)
+                                <td class="table-right" colspan="9" style='font-size: 10px'>
                                     {{ $record[$plot[$k]][$i]['note'] }}</td>
                             @else
-                                <td class="talble-right" style='font-size: 10px'>{{ $record[$plot[$k]][$i]['note'] }}
+                                <td class="table-right" style='font-size: 10px'>{{ $record[$plot[$k]][$i]['note'] }}
                                 </td>
                                 <td class=""></td>
                                 <td class=""></td>
@@ -246,7 +240,7 @@
                                 <td class=""></td>
                                 <td class=""></td>
                                 <td class=""></td>
-                                <td class="talble-right"></td>
+                                <td class="table-right"></td>
                             @endif
                         </tr>
                     @endfor

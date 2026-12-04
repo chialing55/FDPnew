@@ -313,64 +313,6 @@ const seedlingPage = (window.seedlingPage = window.seedlingPage || {
 var plotType = seedlingPage.context.plotType;
 var thispage = seedlingPage.state.thispage;
 
-$(".button1")
-    .off("click.seedling")
-    .on("click.seedling", function (event) {
-    event.preventDefault();
-
-    const startRaw = `${$("#start").val() ?? ""}`.trim();
-    const endRaw = `${$("#end").val() ?? ""}`.trim();
-
-    if (startRaw === "" || endRaw === "") {
-        alert("請輸入起始與結束樣站。");
-        if (startRaw === "") {
-            $("#start").trigger("focus");
-        } else {
-            $("#end").trigger("focus");
-        }
-        return;
-    }
-
-    if (!/^\d+$/.test(startRaw) || !/^\d+$/.test(endRaw)) {
-        alert("樣站範圍請輸入正整數。");
-        if (!/^\d+$/.test(startRaw)) {
-            $("#start").trigger("focus");
-        } else {
-            $("#end").trigger("focus");
-        }
-        return;
-    }
-
-    const start = Number(startRaw);
-    const end = Number(endRaw);
-
-    if (start < 1 || end < 1) {
-        alert("樣站範圍需大於 0。");
-        if (start < 1) {
-            $("#start").trigger("focus");
-        } else {
-            $("#end").trigger("focus");
-        }
-        return;
-    }
-
-    if (start > end) {
-        alert("起始樣站不可大於結束樣站。");
-        $("#start").trigger("focus");
-        return;
-    }
-
-    const url = seedlingPage.route("recordPdf", start, end);
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener";
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    });
-
 $(".listlink")
     .off("click.seedling")
     .on("click.seedling", function () {
