@@ -14,6 +14,7 @@ class DataDownloadAccessTest extends TestCase
         $routes = [
             'admin.hapen.tree.download' => ['scope:hapen,tree', 'project-feature:hapen,tree,download'],
             'admin.nanjenshan.mortality.download' => ['scope:nanjenshan,mortality', 'project-feature:nanjenshan,mortality,download'],
+            'admin.peitungyen.tree.download' => ['scope:peitungyen,tree', 'project-feature:peitungyen,tree,download'],
             'admin.fushan.geo-tree-survey.download' => ['scope:fushan,geo-tree-survey', 'project-feature:fushan,geo-tree-survey,download'],
             'admin.fushan.seedling.download' => ['scope:fushan,seedling', 'project-feature:fushan,seedling,download'],
             'admin.fushan.seedling.download.seedling' => ['scope:fushan,seedling', 'project-feature:fushan,seedling,download'],

@@ -217,6 +217,11 @@
                         'style' => 'box4',
                         'label' => '南仁山 樹木健康',
                     ],
+                    'peitungyen.tree' => [
+                        'img' => asset('/images/research/tree.png'),
+                        'style' => 'box5',
+                        'label' => '北東眼山 每木',
+                    ],
                 ];
 
                 $workDisplayOrder = [
@@ -230,6 +235,7 @@
                     'shoushan.tree',
                     'nanjenshan.seedling',
                     'nanjenshan.mortality',
+                    'peitungyen.tree',
                 ];
 
                 $sortedWorkItems = collect($workItems)

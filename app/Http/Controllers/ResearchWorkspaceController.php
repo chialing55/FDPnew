@@ -19,6 +19,11 @@ class ResearchWorkspaceController extends Controller
         return $this->workspace('nanjenshan', 'mortality', '南仁山', '樹木健康', 'pages.nanjenshan.mortality.workspace', $page);
     }
 
+    public function peitungyenTree(string $page = 'documents'): View
+    {
+        return $this->workspace('peitungyen', 'tree', '北東眼山', '每木', 'pages.peitungyen.tree.workspace', $page);
+    }
+
     private function workspace(
         string $site,
         string $module,

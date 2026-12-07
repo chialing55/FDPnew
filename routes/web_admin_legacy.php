@@ -146,6 +146,16 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         Route::get('/download', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'download')->middleware('project-feature:nanjenshan,mortality,download')->name('download');
     });
 
+    Route::prefix('peitungyen/tree')->middleware('scope:peitungyen,tree')->name('peitungyen.tree.')->group(function () {
+        Route::redirect('/', '/admin/peitungyen/tree/documents')->name('index');
+        Route::get('/documents', [ResearchWorkspaceController::class, 'peitungyenTree'])->defaults('page', 'documents')->name('documents');
+        Route::get('/upload', [ResearchWorkspaceController::class, 'peitungyenTree'])->defaults('page', 'upload')->middleware('admin')->name('upload');
+        Route::get('/entry', [ResearchWorkspaceController::class, 'peitungyenTree'])->defaults('page', 'entry')->name('entry');
+        Route::get('/process', [ResearchWorkspaceController::class, 'peitungyenTree'])->defaults('page', 'process')->middleware('admin')->name('process');
+        Route::get('/viewer', [ResearchWorkspaceController::class, 'peitungyenTree'])->defaults('page', 'viewer')->name('viewer');
+        Route::get('/download', [ResearchWorkspaceController::class, 'peitungyenTree'])->defaults('page', 'download')->middleware('project-feature:peitungyen,tree,download')->name('download');
+    });
+
     /*
     |--------------------------------------------------------------------------
     | Fushan - Pages (工作頁：只負責顯示)

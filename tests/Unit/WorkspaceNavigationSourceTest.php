@@ -25,6 +25,7 @@ it('does not set workspace active tabs from individual page scripts', function (
     $directories = [
         $root.'/resources/views/pages/fushan',
         $root.'/resources/views/pages/nanjenshan',
+        $root.'/resources/views/pages/peitungyen',
         $root.'/resources/views/pages/shoushan',
     ];
 
@@ -69,6 +70,7 @@ it('uses the standard workspace structure for shared placeholder pages', functio
     foreach ([
         'pages/hapen/tree/workspace.blade.php',
         'pages/nanjenshan/mortality/workspace.blade.php',
+        'pages/peitungyen/tree/workspace.blade.php',
     ] as $view) {
         expect(file_get_contents($root.'/resources/views/'.$view))
             ->toContain("@section('workspace')")

@@ -79,6 +79,13 @@ return [
         'module' => 'mortality',
     ],
     [
+        'key' => 'peitungyen.tree',
+        'title' => '北東眼山｜每木',
+        'route' => 'admin.peitungyen.tree.documents',
+        'site' => 'peitungyen',
+        'module' => 'tree',
+    ],
+    [
         'key' => 'shoushan.all',
         'title' => '壽山｜全部',
         'route' => '',

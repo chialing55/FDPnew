@@ -27,5 +27,8 @@ return [
             'mortality' => ['download' => 'scope'],
             'seedling' => ['download' => 'scope'],
         ],
+        'peitungyen' => [
+            'tree' => ['download' => 'disabled'],
+        ],
     ],
 ];
