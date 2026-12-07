@@ -29,11 +29,13 @@
 
 ## 三、建立資料庫連線
 
-1. 在 `.env.example` 加入完整連線變數。
+1. 在 `.env.example`、`.env.production.example` 及 `.env.testing.example` 加入完整連線變數，並依環境更新未納入版本控制的實際環境檔；正式 Docker 使用 `.env.production`。
 2. 在 `config/database.php` 加入 connection。
-3. 在部署文件記錄空資料庫名稱、字元集及定序。
-4. 研究 schema 未確認前只建立空資料庫，不建立猜測性的資料表。
-5. 正式資料表以指定 connection 的 migration 管理。
+3. 在[研究工作項目資料庫部署](research-databases.md)記錄空資料庫名稱、字元集及定序。**新研究資料庫須由部署人員以 MySQL 管理帳號手動建立；migration 不負責 `CREATE DATABASE`。** 各環境分別確認，不因本機已建立就認定正式環境已有資料庫。
+4. 確認研究連線使用的 MySQL 帳號與既有部署慣例一致，並由管理帳號檢查、補齊該帳號對新資料庫的權限。2026-12-07 正式主機既有研究連線使用 `fushan`，中央 `laravel` 資料庫使用 `laravel`；新增研究連線應沿用研究帳號設定，不直接套用中央 `DB_USERNAME`／`DB_PASSWORD`，也不把網站連線改成管理帳號。
+5. 研究 schema 未確認前只建立空資料庫，不建立猜測性的資料表；確認後，資料表以指定 connection 的 migration 管理。新增後台 site／module 的 migration 只建立中央權限資料，不代表研究資料庫已建立。
+6. 正式環境修改 `.env.production` 後，重新建立使用此環境檔的 app、scheduler、queue 容器，再清除／重建 Laravel 設定快取；不以單純 restart 取代環境變數更新。確認實際連線的資料庫、帳號及權限後，再依部署文件稽核、備份並執行 migration，不重建既有 MySQL volume。
+7. 所有 migration 從預設連線執行，ledger 統一記錄於 `laravel.migrations`；研究資料表操作仍使用各 migration 指定 connection 的帳號。不得使用 `migrate --database=<研究連線>`，也不得將 ledger 所在資料庫名稱視為所有研究連線的帳號。
 
 ## 四、建立程式骨架
 
@@ -82,6 +84,8 @@
 - [ ] 第一層及第二層頁籤會依 route／page key 自動顯示正確選取狀態。
 - [ ] 個別頁面沒有重複的導覽 HTML 或寫死 `.listN` 的選取 script。
 - [ ] 新連線可由部署環境正確讀取。
+- [ ] 各部署環境已由管理帳號手動建立研究資料庫，字元集與定序符合規格，研究連線帳號具有必要權限。
+- [ ] 正式 `.env.production` 已補齊，容器環境變數及 Laravel 設定快取已更新，研究連線帳號符合主機既有慣例。
 - [ ] migration 可執行並可安全回復。
 - [ ] route、Blade、PHP 語法及相關測試通過。
 - [ ] 樣區索引、工作項目 `README.md` 及更新記錄已補充。
