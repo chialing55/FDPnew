@@ -286,7 +286,7 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringNotContainsString('App\\Models\\FsSeedsCensusFile', $submissionCheck);
         $this->assertStringContainsString('$scan = $this->surveyScan($census);', $workflowController);
         $this->assertStringContainsString('workspace-content-body--table-width workspace-entry-page', $submissionCheck);
-        $this->assertStringContainsString('class="seeds-submit-button"', $submissionCheck);
+        $this->assertStringContainsString('class="workspace-button--primary"', $submissionCheck);
         $this->assertLessThan(
             strpos($submissionCheck, '<h2>需要人工確認的資料</h2>'),
             strpos($submissionCheck, '完成並送審')

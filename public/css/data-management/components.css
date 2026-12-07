@@ -1,4 +1,32 @@
 /* 可跨工作項目重用的卡片、提示與操作區。 */
+.workspace-text--danger {
+	color: #b91c1c;
+}
+
+button.workspace-button--primary {
+	border-color: #2f6f3e;
+	background: #2f6f3e;
+	color: #fff;
+	font-weight: 700;
+}
+
+button.workspace-button--primary:hover:not(:disabled),
+button.workspace-button--primary:focus-visible {
+	border-color: #245832;
+	background: #245832;
+	color: #fff;
+}
+
+button.workspace-button--primary:focus-visible {
+	outline: 2px solid #245832;
+	outline-offset: 3px;
+}
+
+button.workspace-button--primary:disabled {
+	opacity: .55;
+	cursor: not-allowed;
+}
+
 [hidden] {
 	display: none !important;
 }
@@ -112,6 +140,10 @@ a.workspace-button-link:active {
 	color: red;
 	font-size: 90%;
 	font-weight: 500;
+}
+
+.data-table-wrap + .workspace-action-row {
+	margin-top: 18px;
 }
 
 .workspace-field--80,

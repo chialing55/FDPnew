@@ -181,20 +181,6 @@ border: 1px solid  #A568FF;
 	white-space: nowrap;
 }
 
-.seeds-submit-button {
-	border-color: #2f6f3e;
-	background: #2f6f3e;
-	color: #fff;
-	font-weight: 700;
-}
-
-.seeds-submit-button:hover,
-.seeds-submit-button:focus {
-	border-color: #245832;
-	background: #245832;
-	color: #fff;
-}
-
 .seeds-review-photo-table .seeds-photo-upload-cell {
 	width: 250px;
 	min-width: 220px;

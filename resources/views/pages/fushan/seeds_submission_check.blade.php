@@ -18,7 +18,7 @@
             <div class="workspace-action-row">
                 <form method="POST" action="{{ route('admin.fushan.seeds.submission-submit', $dateinfo->census) }}">
                     @csrf
-                    <button class="seeds-submit-button" type="submit">完成並送審</button>
+                    <button class="workspace-button--primary" type="submit">完成並送審</button>
                 </form>
                 <a class="line" href="{{ route('admin.fushan.seeds.entry', ['census' => $dateinfo->census]) }}">回到第 {{ $dateinfo->census }} 次資料輸入</a>
             </div>

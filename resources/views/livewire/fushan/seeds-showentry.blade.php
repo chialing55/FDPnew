@@ -62,13 +62,33 @@
     @endif
 
     <section class="text_box" data-entry-section="date-info">
-        <h2>最近五次調查日期</h2><hr>
+        <h2>最近調查日期</h2><hr>
         <div class="data-table-wrap">
             <table id="dateinfotable" class="tablesorter workspace-data-table--compact">
-                <thead><tr><th>census</th><th>date</th><th>workers</th><th>status</th></tr></thead>
-                <tbody>@foreach ($dateinfo as $info)<tr><td>{{ $info['census'] }}</td><td>{{ $info['date'] }}</td><td>{{ $info['workers'] }}</td><td>{{ ['in_progress'=>'輸入中','pending_review'=>'送審中','imported'=>'已匯入','not_surveyed'=>'未調查'][$info['status'] ?? ''] ?? ($info['status'] ?? '') }}</td></tr>@endforeach</tbody>
+                <thead><tr><th>census</th><th>date</th><th>workers</th><th>status</th><th>掃描檔狀態</th></tr></thead>
+                <tbody>
+                @foreach ($dateinfo as $info)
+                    <tr wire:key="seed-date-{{ $info['census'] }}">
+                        <td>{{ $info['census'] }}</td><td>{{ $info['date'] }}</td><td>{{ $info['workers'] }}</td>
+                        <td>
+                            {{ ['in_progress'=>'輸入中','pending_review'=>'送審中','imported'=>'已匯入','not_surveyed'=>'未調查'][$info['status'] ?? ''] ?? ($info['status'] ?? '') }}
+                            @if($info['needs_photo'])<span class="workspace-text--danger">需補照片</span>@endif
+                        </td>
+                        <td>
+                            <span @class(['workspace-text--danger' => !in_array($info['status'], ['imported', 'not_surveyed'], true) && in_array($info['scan_status'] ?? 'missing', ['missing', 'update_required'], true)])>
+                                {{ in_array($info['status'], ['imported', 'not_surveyed'], true) ? '－' : (['missing'=>'尚未上傳','uploaded'=>'已上傳','update_required'=>'需重新上傳','reuploaded'=>'新版待確認','confirmed'=>'新版已確認'][$info['scan_status'] ?? 'missing'] ?? '－') }}
+                            </span>
+                        </td>
+                    </tr>
+                @endforeach
+                </tbody>
             </table>
         </div>
+        @if($hasMoreDates)
+            <div class="workspace-action-row">
+                <button type="button" wire:click="loadMoreDates" wire:loading.attr="disabled" wire:target="loadMoreDates">更多調查日期</button>
+            </div>
+        @endif
     </section>
 
     <section class="text_box" data-entry-section="date-info">

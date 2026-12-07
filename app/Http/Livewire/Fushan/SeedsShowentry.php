@@ -34,6 +34,8 @@ class SeedsShowentry extends Component
     public $skipnote = '';
     public $openCensus;
     public $photoReminders = [];
+    public int $dateHistoryLimit = 5;
+    public bool $hasMoreDates = false;
 
     public function mount($openCensus = null){
         $this->openCensus = $openCensus ? (int) $openCensus : null;
@@ -63,7 +65,6 @@ class SeedsShowentry extends Component
             $this->census2date = ['date' => ''];
         }
 
-        $this->dateinfo = FsSeedsDateinfo::query()->orderBy('census', 'desc')->take(5)->get()->toArray();
         $pendingCensuses = FsSeedsDateinfo::query()
             ->where('status', 'pending_review')
             ->pluck('census');
@@ -73,10 +74,14 @@ class SeedsShowentry extends Component
             ->where(function ($query): void {
                 $query->where(function ($species): void {
                     $species->where('requires_species_photo', true)
-                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'species_photo'));
+                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'species_photo')
+                            ->where(fn ($fresh) => $fresh->whereNull('review_items.supplement_requested_at')
+                                ->orWhereColumn('uploaded_at', '>=', 'review_items.supplement_requested_at')));
                 })->orWhere(function ($label): void {
                     $label->where('requires_label_photo', true)
-                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'label_photo'));
+                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'label_photo')
+                            ->where(fn ($fresh) => $fresh->whereNull('review_items.supplement_requested_at')
+                                ->orWhereColumn('uploaded_at', '>=', 'review_items.supplement_requested_at')));
                 });
             })
             ->get()
@@ -85,6 +90,7 @@ class SeedsShowentry extends Component
                 'census' => (int) $census,
                 'count' => $items->count(),
             ])->values()->all();
+        $this->refreshDateHistory();
 
         $entrytable = $pendingDate
             ? FsSeedsRecord1::query()->where('census', $pendingDate->census)->first()
@@ -96,6 +102,25 @@ class SeedsShowentry extends Component
             $this->entry = '';
             $this->thiscensus = null;
         }
+    }
+
+    private function refreshDateHistory(): void
+    {
+        $dates = FsSeedsDateinfo::query()->orderByDesc('census')
+            ->limit($this->dateHistoryLimit + 1)->get();
+        $this->hasMoreDates = $dates->count() > $this->dateHistoryLimit;
+        $photoCensuses = array_column($this->photoReminders, 'census');
+        $this->dateinfo = $dates->take($this->dateHistoryLimit)->map(function ($date) use ($photoCensuses): array {
+            return array_merge($date->toArray(), [
+                'needs_photo' => in_array((int) $date->census, $photoCensuses, true),
+            ]);
+        })->all();
+    }
+
+    public function loadMoreDates(): void
+    {
+        $this->dateHistoryLimit += 5;
+        $this->refreshDateHistory();
     }
 
     public $note='';

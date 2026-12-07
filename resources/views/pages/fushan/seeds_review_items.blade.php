@@ -27,7 +27,7 @@
         <div class="workspace-action-row">
             <form method="POST" action="{{ route('admin.fushan.seeds.reviews.close', $dateinfo->census) }}" onsubmit="return confirm('確定結案並匯入正式資料？');">
                 @csrf
-                <button type="submit">確認結案並匯入正式資料</button>
+                <button class="workspace-button--primary" type="submit">確認結案並匯入正式資料</button>
             </form>
         </div>
     </section>
