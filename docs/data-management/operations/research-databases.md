@@ -4,6 +4,16 @@
 
 研究資料庫由部署環境建立；Laravel migration 只管理資料表，不以應用程式帳號建立資料庫。
 
+## 2026-12-07 新增資料庫
+
+```sql
+CREATE DATABASE `pty_tree`
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+```
+
+建立後，依環境範本設定 `DB_*_PTY_TREE`，供北東眼山每木使用。本階段只建立空資料庫與 `pty_tree` 連線；研究 schema 確認後，才以指定 connection 的 migration 建立資料表。
+
 ## 2026-11-20 新增資料庫
 
 ```sql

@@ -1,6 +1,6 @@
 # 研究工作項目文件
 
-> 文件維護日期：2026-11-20
+> 文件維護日期：2026-12-07
 
 本區以「樣區 → 工作項目」分類。每個工作項目的 `README.md` 記錄用途、狀態、頁面、權限、資料來源及待補文件；跨樣區規格集中在「共用規格」。
 
@@ -9,6 +9,7 @@
 - [福山](fushan/README.md)：[每木](fushan/tree/README.md)、[小苗](fushan/seedling/README.md)、[小苗實驗](fushan/seedling-experiment/README.md)、[死亡率調查](fushan/mortality/README.md)、[GEO-TREES](fushan/geo-tree-survey/README.md)、[種子雨](fushan/seeds/README.md)
 - [福山哈盆溪](hapen/README.md)：[每木](hapen/tree/README.md)
 - [南仁山](nanjenshan/README.md)：[小苗](nanjenshan/seedling/README.md)、[樹木健康](nanjenshan/mortality/README.md)
+- [北東眼山](peitungyen/README.md)：[每木](peitungyen/tree/README.md)
 - [壽山](shoushan/README.md)：[每木](shoushan/tree/README.md)
 - [跨樣區共用規格](shared/README.md)
 
