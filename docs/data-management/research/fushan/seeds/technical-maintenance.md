@@ -1,6 +1,6 @@
 # 福山種子雨程式維護對照
 
-> 文件維護日期：2026-11-30
+> 文件維護日期：2026-12-07
 
 本文件供程式維護使用；使用者操作與資料判讀請回到各功能文件。
 
@@ -68,7 +68,7 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 「資料審核」不另設卡片外頁面標題；「資料審核」為 `.text_box` 內的 `h2 + hr`，批次統計使用 `.workspace-page-meta`，清單使用 `.data-table-wrap`。頁面使用 `--table-width` 與 `.workspace-grid-panel--table-width`，讓整張卡片依實際表格寬度收合並置中；回饋訊息放在主卡片標題下方。待審核批次維持全部列出，不因版型整理改變審核順序、操作或權限。掃描檔欄直接提供 PDF 連結；狀態為 `reuploaded` 時同格提供「確認新版」操作，Controller 會一次載入目前批次的掃描檔，不在 Blade 查詢資料庫。
 
-「輸入檢查與送審」、「完整資料審核」及「審核明細」均使用 `table-width` 外框與主卡片；完整資料審核及管理員審核明細的期次／日期標題與返回操作使用卡片外的共用頁首，兩頁卡片內標題分別為「完整資料」與「需要人工審核的項目」。其餘功能卡片標題使用 `h2 + hr`，返回、送審、掃描檔確認及結案操作使用 `.workspace-action-row`。完整資料審核的說明使用 `.workspace-note`。管理員審核明細頁首會顯示具名的調查資料掃描檔連結，若為新版待確認狀態則同列提供確認按鈕；完整資料審核頁也顯示相同格式的掃描檔連結。三頁不再使用 `seeds-workflow-page`、`seeds-page-title`、`seeds-section-title`、Blade 內資料庫查詢或行內排版樣式；研究專屬驗證、Handsontable 審核、照片補件及結案交易維持原流程。
+「輸入檢查與送審」、「完整資料審核」及「審核明細」均使用 `table-width` 外框與主卡片；輸入檢查頁另套用既有 `workspace-entry-page` 等寬卡片規則，使基本檢查、人工確認與掃描檔三張卡片依最寬表格等寬。基本檢查通過後，送審操作直接顯示於第一張卡片，照片與掃描檔不作為送審前置條件。完整資料審核及管理員審核明細的期次／日期標題與返回操作使用卡片外的共用頁首，兩頁卡片內標題分別為「完整資料」與「需要人工審核的項目」。其餘功能卡片標題使用 `h2 + hr`，返回、送審、掃描檔確認及結案操作使用 `.workspace-action-row`。完整資料審核的說明使用 `.workspace-note`。管理員審核明細頁首會顯示具名的調查資料掃描檔連結，若為新版待確認狀態則同列提供確認按鈕；完整資料審核頁也顯示相同格式的掃描檔連結。三頁不再使用 `seeds-workflow-page`、`seeds-page-title`、`seeds-section-title`、Blade 內資料庫查詢或行內排版樣式；研究專屬驗證、Handsontable 審核、照片補件及結案交易維持原流程。
 
 管理員完整資料審核使用共用 `<x-data-entry.handsontable>` 結構、上下儲存回饋及 `<x-data-entry.pagination-navigation>`，由 `HandsontablePaginationDraft` 保存完整 draft，每頁顯示 20 筆。表格高度隨該頁列數展開，不建立 Handsontable 內部捲軸；管理員修改、刪除、檢查錯誤與審核數量標記仍由 `SeedsReviewGrid` adapter 處理。換頁前若有未儲存修改，必須先儲存；儲存時送出完整 draft，不得只送目前頁。
 
@@ -80,7 +80,7 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 碎片 3 數量的紀錄制度以 census 404（2010-06-02）為界。census 403 以前的非 Code 3 資料可能保留 `fragments = NA`；儲存歷史正式資料時，`FsSeedsCheck` 不套用現行「空白或 0」限制，也不改寫原值。census 404 起則維持現行規則。Code 3 仍依其專屬碎片數驗證，不受此例外影響；`viability` 規則亦不變。
 
-種子活性人工檢查由 `SeedsReviewService::weeklyViabilityRates()` 與 `isViabilityOutlier()` 處理。程式以 census 與物種分組，彙總 Code 1／2 的數值型 `seeds`、`viability` 後計算每週活性率，再與該物種 `fulldata` 歷史各週活性率的算術平均比較；`seeds <= 0`、非數值及 `NA` 不參與計算，沒有歷史週資料時不建立提醒。差值必須 `> 0.10` 才標記 `viability_outlier`，剛好 10 個百分點不標記。送審前及管理員修改後都會執行 `syncAutomaticItems()`；未確認項目由結案交易再次擋下。
+種子活性人工檢查由 `SeedsReviewService::weeklyViabilityRates()` 與 `isViabilityOutlier()` 處理。程式以 census 與物種分組，彙總 Code 1／2 的數值型 `seeds`、`viability` 後計算每週活性率，再與該物種 `fulldata` 歷史各週活性率的算術平均比較；`seeds <= 0`、非數值及 `NA` 不參與計算，沒有歷史週資料時不建立提醒。差值必須 `> 0.10` 才標記 `viability_outlier`，剛好 10 個百分點不標記。送審前及管理員修改後都會執行 `syncAutomaticItems()`；只有 `uncertain_species`（`UNK` 或不在種類名單）自動要求樣本照片，其他自動項目由管理員決定是否補件。送審不檢查照片或掃描檔，未確認項目與缺少掃描檔則由結案交易擋下。
 
 ## 資料表與 Model
 

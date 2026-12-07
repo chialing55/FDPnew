@@ -26,6 +26,8 @@
                 @php($photos = $mode === 'check' ? $item->files->where('file_type', 'species_photo') : $item->files)
                 @php($recordRow = $item->row_uuid ? $recordRows->get($item->row_uuid) : null)
                 @php($requiresPhoto = $item->requires_species_photo || $item->requires_label_photo)
+                @php($missingRequiredPhoto = ($item->requires_species_photo && !$item->files->contains('file_type', 'species_photo')) || ($item->requires_label_photo && !$item->files->contains('file_type', 'label_photo')))
+                @php($canConfirm = !$missingRequiredPhoto && ($item->status !== 'needs_supplement' || $item->responded_at))
                 <tr>
                     <td>{{ $item->trap ?: '—' }}</td>
                     <td>{{ $item->csp ?: '—' }}</td>
@@ -53,7 +55,7 @@
                     @endif
                     @if($showUpload)
                         <td class="seeds-photo-upload-cell">
-                            @if ($item->status !== 'confirmed')
+                            @if ($item->status !== 'confirmed' && ($mode !== 'check' || $item->requires_species_photo))
                                 <form class="seeds-scan-upload seeds-photo-upload-form" method="POST" enctype="multipart/form-data" action="{{ route('admin.fushan.seeds.files.upload', $census) }}">
                                     @csrf<input type="hidden" name="review_item_id" value="{{ $item->id }}">
                                     @if($mode === 'supplement')
@@ -87,7 +89,13 @@
                                 </form>
                             @endif
                             @if ($item->status !== 'confirmed')
-                                <form method="POST" action="{{ route('admin.fushan.seeds.reviews.items.confirm', $item) }}">@csrf<button>確認完成</button></form>
+                                @if($canConfirm)
+                                    <form method="POST" action="{{ route('admin.fushan.seeds.reviews.items.confirm', $item) }}">@csrf<button>確認完成</button></form>
+                                @elseif($missingRequiredPhoto)
+                                    <p>請先補齊必要照片</p>
+                                @else
+                                    <p>等待調查者完成補件</p>
+                                @endif
                                 <details class="seeds-review-request-details">
                                     <summary>要求補件</summary>
                                     <form method="POST" action="{{ route('admin.fushan.seeds.reviews.items.request', $item) }}" class="seeds-review-request-form">

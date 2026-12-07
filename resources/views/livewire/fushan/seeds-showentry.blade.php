@@ -13,6 +13,15 @@
         <div class="workspace-page-meta">輸入者 {{ $user }}，輸入日期 {{ date('Y-m-d') }}</div>
     </x-workspace-page-header>
 
+    @if ($photoReminders !== [])
+        <div class="app-feedback-note app-feedback-note--warning app-feedback-note--block-spaced">
+            <b>尚有照片待補：</b>
+            @foreach ($photoReminders as $reminder)
+                <a class="line" href="{{ route('admin.fushan.seeds.submissions.show', $reminder['census']) }}">第 {{ $reminder['census'] }} 次（{{ $reminder['count'] }} 項）</a>@if(!$loop->last)、@endif
+            @endforeach
+        </div>
+    @endif
+
     @if ($entry == '')
         @if ($census == $census2)
             <section class="text_box">
@@ -91,7 +100,7 @@
                 <li>不需記錄種子數、活性、碎片 3 數量時，可填入 0 或保留空白（系統會自動補 0）。</li>
                 <li><span class="line">長葉木薑子</span>的花，需記錄性別 F / M / MF。</li>
                 <li>若不符合規則，會在檢查欄位顯示錯誤之處；若未更改，將無法完成輸入。</li>
-                <li><b>輸入完成後請按下 <button class="datasavebutton button--auto-width" type="button">輸入完成，進行檢查</button></b>，處理人工檢查照片與掃描檔後再送審。</li>
+                <li><b>輸入完成後請按下 <button class="datasavebutton button--auto-width" type="button">輸入完成，進行檢查</button></b>；基本資料檢查通過即可送審，照片與掃描檔可於送審後補上。</li>
             </ul>
         </x-data-entry.note>
 

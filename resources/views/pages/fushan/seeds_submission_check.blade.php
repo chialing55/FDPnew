@@ -1,7 +1,7 @@
 @extends('layouts/seeds')
 
 @section('workspace')
-<div class="workspace-content-body workspace-content-body--table-width">
+<div class="workspace-content-body workspace-content-body--table-width workspace-entry-page">
     <section class="text_box workspace-grid-panel--table-width">
         <h2>輸入檢查與送審</h2>
         <hr>
@@ -14,6 +14,14 @@
 
         @if ($validation['valid'])
             <p class="app-feedback-note app-feedback-note--success">基本資料檢查通過。</p>
+            <p>照片與調查資料掃描檔可於送審後補上，不影響開始下一次資料輸入。</p>
+            <div class="workspace-action-row">
+                <form method="POST" action="{{ route('admin.fushan.seeds.submission-submit', $dateinfo->census) }}">
+                    @csrf
+                    <button class="seeds-submit-button" type="submit">完成並送審</button>
+                </form>
+                <a class="line" href="{{ route('admin.fushan.seeds.entry', ['census' => $dateinfo->census]) }}">回到第 {{ $dateinfo->census }} 次資料輸入</a>
+            </div>
         @else
             <div class="app-feedback-note app-feedback-note--error">
                 <p>基本資料尚有錯誤：</p>
@@ -50,13 +58,6 @@
                 <input type="file" name="file" accept="application/pdf,.pdf" required>
                 <button type="submit">{{ $scan ? '重新上傳掃描檔' : '上傳掃描檔' }}</button>
             </form>
-            <div class="workspace-action-row">
-                <form method="POST" action="{{ route('admin.fushan.seeds.submission-submit', $dateinfo->census) }}">
-                    @csrf
-                    <button type="submit">完成並送審</button>
-                </form>
-                <a class="line" href="{{ route('admin.fushan.seeds.entry', ['census' => $dateinfo->census]) }}">返回第 {{ $dateinfo->census }} 次資料輸入</a>
-            </div>
         </section>
     @endif
 </div>

@@ -285,6 +285,24 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $submissionCheck = file_get_contents(resource_path('views/pages/fushan/seeds_submission_check.blade.php'));
         $this->assertStringNotContainsString('App\\Models\\FsSeedsCensusFile', $submissionCheck);
         $this->assertStringContainsString('$scan = $this->surveyScan($census);', $workflowController);
+        $this->assertStringContainsString('workspace-content-body--table-width workspace-entry-page', $submissionCheck);
+        $this->assertStringContainsString('class="seeds-submit-button"', $submissionCheck);
+        $this->assertLessThan(
+            strpos($submissionCheck, '<h2>需要人工確認的資料</h2>'),
+            strpos($submissionCheck, '完成並送審')
+        );
+
+        $submitMethod = substr($workflowController, strpos($workflowController, 'public function submit'));
+        $submitMethod = substr($submitMethod, 0, strpos($submitMethod, 'public function submissions'));
+        $this->assertStringNotContainsString('automaticItemsHavePhotos', $submitMethod);
+        $this->assertStringNotContainsString('surveyScan', $submitMethod);
+
+        $reviewService = file_get_contents(app_path('Services/Fushan/SeedsReviewService.php'));
+        $this->assertStringContainsString("['requires_species_photo' => \$uncertain]", $reviewService);
+
+        $entryComponent = file_get_contents(resource_path('views/livewire/fushan/seeds-showentry.blade.php'));
+        $this->assertStringContainsString('$photoReminders !== []', $entryComponent);
+        $this->assertStringContainsString("route('admin.fushan.seeds.submissions.show'", $entryComponent);
 
         $itemsTable = file_get_contents(resource_path('views/components/fushan/seeds-review-items-table.blade.php'));
         $this->assertStringContainsString('data-table-wrap', $itemsTable);

@@ -55,13 +55,6 @@ class SeedsWorkflowController extends Controller
         }
 
         $reviews->syncAutomaticItems($census, $this->actorAccount($request));
-        if (! $reviews->automaticItemsHavePhotos($census)) {
-            return back()->withErrors(['submission' => '仍有人工檢查事項尚未上傳物種確認照片。']);
-        }
-
-        if (! $this->surveyScan($census)) {
-            return back()->withErrors(['submission' => '請先上傳本期調查資料掃描檔。']);
-        }
 
         $dateinfo->update([
             'status' => 'pending_review',
@@ -432,7 +425,16 @@ class SeedsWorkflowController extends Controller
     public function confirmItem(Request $request, int $item): RedirectResponse
     {
         $this->admin($request);
-        $review = FsSeedsReviewItem::query()->findOrFail($item);
+        $review = FsSeedsReviewItem::query()->with('files')->findOrFail($item);
+        if ($review->requires_species_photo && ! $review->files->contains('file_type', 'species_photo')) {
+            return back()->withErrors(['review' => '此項目尚未上傳必要的樣本照片。']);
+        }
+        if ($review->requires_label_photo && ! $review->files->contains('file_type', 'label_photo')) {
+            return back()->withErrors(['review' => '此項目尚未上傳必要的樣本標籤照片。']);
+        }
+        if ($review->status === 'needs_supplement' && ! $review->responded_at) {
+            return back()->withErrors(['review' => '調查者尚未完成補件送出。']);
+        }
         $review->update([
             'status' => 'confirmed',
             'confirmed_by' => $this->actorAccount($request),

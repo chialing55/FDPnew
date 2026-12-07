@@ -13,6 +13,7 @@ use Livewire\WithPagination;
 use App\Models\FsSeedsDateinfo;
 use App\Models\FsSeedsFulldata;
 use App\Models\FsSeedsRecord1;
+use App\Models\FsSeedsReviewItem;
 use App\Services\PlantCatalog\FushanSeedSpeciesService;
 use App\Services\SeedsDateinfoSyncService;
 
@@ -32,6 +33,7 @@ class SeedsShowentry extends Component
     public $isAdmin = false;
     public $skipnote = '';
     public $openCensus;
+    public $photoReminders = [];
 
     public function mount($openCensus = null){
         $this->openCensus = $openCensus ? (int) $openCensus : null;
@@ -62,6 +64,27 @@ class SeedsShowentry extends Component
         }
 
         $this->dateinfo = FsSeedsDateinfo::query()->orderBy('census', 'desc')->take(5)->get()->toArray();
+        $pendingCensuses = FsSeedsDateinfo::query()
+            ->where('status', 'pending_review')
+            ->pluck('census');
+        $this->photoReminders = FsSeedsReviewItem::query()
+            ->whereIn('census', $pendingCensuses)
+            ->where('status', '<>', 'confirmed')
+            ->where(function ($query): void {
+                $query->where(function ($species): void {
+                    $species->where('requires_species_photo', true)
+                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'species_photo'));
+                })->orWhere(function ($label): void {
+                    $label->where('requires_label_photo', true)
+                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'label_photo'));
+                });
+            })
+            ->get()
+            ->groupBy('census')
+            ->map(fn ($items, $census): array => [
+                'census' => (int) $census,
+                'count' => $items->count(),
+            ])->values()->all();
 
         $entrytable = $pendingDate
             ? FsSeedsRecord1::query()->where('census', $pendingDate->census)->first()

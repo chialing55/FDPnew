@@ -158,7 +158,7 @@ class SeedsReviewService
                 );
             }
 
-            FsSeedsReviewItem::query()->updateOrCreate(
+            $item = FsSeedsReviewItem::query()->updateOrCreate(
                 ['row_uuid' => $row->row_uuid, 'source' => 'automatic'],
                 [
                     'census' => $census,
@@ -172,10 +172,12 @@ class SeedsReviewService
                     'viability_outlier' => $viabilityOutlier,
                     'description' => implode('；', $reasons),
                     'event_type' => 'automatic_check',
-                    'requires_species_photo' => true,
                     'created_by' => $actor,
                 ]
             );
+            if ($item->wasRecentlyCreated || $item->status === 'pending') {
+                $item->update(['requires_species_photo' => $uncertain]);
+            }
         }
 
         if ($dateinfo->status === 'in_progress') {
@@ -200,15 +202,6 @@ class SeedsReviewService
             ->orderBy('trap')
             ->orderBy('id')
             ->get();
-    }
-
-    public function automaticItemsHavePhotos(int $census): bool
-    {
-        return ! FsSeedsReviewItem::query()
-            ->where('census', $census)
-            ->where('source', 'automatic')
-            ->whereDoesntHave('files', fn ($query) => $query->where('file_type', 'species_photo'))
-            ->exists();
     }
 
     public function recordAdminChange(FsSeedsRecord1 $row, array $before, array $after, string $actor): FsSeedsReviewItem
