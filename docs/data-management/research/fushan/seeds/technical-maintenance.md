@@ -31,7 +31,7 @@
 | `SeedsWorkflowController` | 整期檢查、送審、補件、檔案、送審資料檢視、Handsontable 批次審核儲存、審核明細與交易結案。 |
 | `components/fushan/seeds-review-handsontable.blade.php`、`public/js/seeds-review-grid.js` | 管理員完整資料審核的共用 Handsontable 介面與整表儲存。 |
 | `public/js/seeds/data-grid.js` | 一般資料輸入、正式資料修改與 UNKNOWN 正式資料使用的原生 Handsontable 共用元件。 |
-| `components/fushan/seeds-review-items-table.blade.php` | 輸入完成檢查、調查者補件及管理員審核明細共用表格。 |
+| `components/fushan/seeds-review-items-table.blade.php` | 輸入完成檢查、調查者補件及管理員人工檢查審核共用表格。 |
 | `public/js/seeds/save-adapter.js` | 種子雨各輸入介面共用的儲存狀態、後端資料同步與 `checknote` 錯誤處理。 |
 | `SeedsReviewService` | 整期基本驗證與歷史資料人工檢查清單同步。 |
 | `FsSeedsCheck` | census、Trap、重複鍵及 Code 1–6 欄位驗證。 |
@@ -58,7 +58,7 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 正式資料修改頁已停止引用舊 `.entrytablediv`、`.pages`、`.simplenote` 與 `.fs100` 排版。這些 selector 暫留於舊 CSS 是因其他尚未逐頁驗收的種子介面仍可能使用；待全文搜尋確認所有引用者完成遷移後再刪除，不得讓其覆蓋資料管理公版。
 
-「送審資料」使用通用表格清單頁骨架，不另設卡片外頁面標題；外框與主卡片皆使用 `table-width`，依清單實際寬度收合並置中；調查者「審核明細」也使用 `table-width` 詳情頁骨架，人工檢查與掃描檔分為兩張公版卡片；「送審完整資料」的頁首、說明與主卡片同樣使用 `table-width`，依完整資料表寬度形成同一個置中的內容單位，修改、刪除及備註欄使用共用狀態樣式。完整資料由資料庫依 `id` 排序並每頁顯示 50 筆，使用 `<x-data-table.pagination>`；未刪除筆數與管理員修改筆數皆以整個 census 查詢，不受目前頁限制。照片上傳、補件狀態與管理員操作統一由種子雨共用 `seeds-review-items-table` 元件依 `mode` 控制；其頁面外框與 HTML 表格使用資料管理公版，但研究流程不抽成全站元件。
+「送審資料」使用通用表格清單頁骨架，不另設卡片外頁面標題；外框與主卡片皆使用 `table-width`，依清單實際寬度收合並置中；調查者「審核結果與補件」也使用 `table-width` 詳情頁骨架，人工檢查與掃描檔分為兩張公版卡片；「送審完整資料」的頁首、說明與主卡片同樣使用 `table-width`，依完整資料表寬度形成同一個置中的內容單位，修改、刪除及備註欄使用共用狀態樣式。完整資料由資料庫依 `id` 排序並每頁顯示 50 筆，使用 `<x-data-table.pagination>`；未刪除筆數與管理員修改筆數皆以整個 census 查詢，不受目前頁限制。照片上傳、補件狀態與管理員操作統一由種子雨共用 `seeds-review-items-table` 元件依 `mode` 控制；其頁面外框與 HTML 表格使用資料管理公版，但研究流程不抽成全站元件。
 
 送審流程的 redirect 成功訊息與 Laravel validation errors 統一使用全站 `<x-app-feedback>`；不保留種子雨專屬訊息 partial。
 
@@ -66,9 +66,11 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 「調查資料掃描檔」使用通用表格清單頁，外框與主卡片皆使用 `table-width`，並搭配篩選工具列、一般資料表及 `<x-data-table.pagination>`；資料庫每頁查詢 50 筆，census 與掃描檔狀態篩選透過 query string 保留。上傳、取代與管理員確認新版仍屬種子雨流程功能。
 
-「資料審核」不另設卡片外頁面標題；「資料審核」為 `.text_box` 內的 `h2 + hr`，批次統計使用 `.workspace-page-meta`，清單使用 `.data-table-wrap`。頁面使用 `--table-width` 與 `.workspace-grid-panel--table-width`，讓整張卡片依實際表格寬度收合並置中；回饋訊息放在主卡片標題下方。待審核批次維持全部列出，不因版型整理改變審核順序、操作或權限。掃描檔欄直接提供 PDF 連結；狀態為 `reuploaded` 時同格提供「確認新版」操作，Controller 會一次載入目前批次的掃描檔，不在 Blade 查詢資料庫。
+「資料審核」不另設卡片外頁面標題；「資料審核｜待審核批次」為 `.text_box` 內的 `h2 + hr`，批次統計使用 `.workspace-page-meta`，清單使用 `.data-table-wrap`。頁面使用 `--table-width` 與 `.workspace-grid-panel--table-width`，讓整張卡片依實際表格寬度收合並置中；回饋訊息放在主卡片標題下方。待審核批次維持全部列出，不因版型整理改變審核順序、操作或權限。掃描檔欄直接提供 PDF 連結；狀態為 `reuploaded` 時同格提供「確認新版」操作，Controller 會一次載入目前批次的掃描檔，不在 Blade 查詢資料庫。
 
-「輸入檢查與送審」、「完整資料審核」及「審核明細」均使用 `table-width` 外框與主卡片；輸入檢查頁另套用既有 `workspace-entry-page` 等寬卡片規則，使基本檢查、人工確認與掃描檔三張卡片依最寬表格等寬。基本檢查通過後，送審操作直接顯示於第一張卡片，照片與掃描檔不作為送審前置條件。完整資料審核及管理員審核明細的期次／日期標題與返回操作使用卡片外的共用頁首，兩頁卡片內標題分別為「完整資料」與「需要人工審核的項目」。其餘功能卡片標題使用 `h2 + hr`，返回、送審、掃描檔確認及結案操作使用 `.workspace-action-row`。完整資料審核的說明使用 `.workspace-note`。管理員審核明細頁首會顯示具名的調查資料掃描檔連結，若為新版待確認狀態則同列提供確認按鈕；完整資料審核頁也顯示相同格式的掃描檔連結。三頁不再使用 `seeds-workflow-page`、`seeds-page-title`、`seeds-section-title`、Blade 內資料庫查詢或行內排版樣式；研究專屬驗證、Handsontable 審核、照片補件及結案交易維持原流程。
+「輸入檢查與送審」、「完整資料審核」及「人工檢查審核」均使用 `table-width` 外框與主卡片；輸入檢查頁另套用既有 `workspace-entry-page` 等寬卡片規則，使基本檢查、人工確認與掃描檔三張卡片依最寬表格等寬。基本檢查通過後，送審操作直接顯示於第一張卡片，照片與掃描檔不作為送審前置條件。四個詳情頁使用卡片外的共用頁首，標題為「所屬入口｜頁面名稱」，期次與日期獨立置於下一行。送審端的「完整資料」「審核結果與補件」，以及管理員的「完整資料審核」「人工檢查審核」，均在列表入口、頁間切換與主卡片標題使用同一名稱。其餘功能卡片標題使用 `h2 + hr`，返回、送審、掃描檔確認及結案操作使用 `.workspace-action-row`。完整資料審核的說明使用 `.workspace-note`。管理員人工檢查審核頁首會顯示具名的調查資料掃描檔連結，若為新版待確認狀態則同列提供確認按鈕；完整資料審核頁也顯示相同格式的掃描檔連結。三頁不再使用 `seeds-workflow-page`、`seeds-page-title`、`seeds-section-title`、Blade 內資料庫查詢或行內排版樣式；研究專屬驗證、Handsontable 審核、照片補件及結案交易維持原流程。
+
+完整資料審核頁尚未有掃描檔時，頁首原連結位置以共用 `.workspace-text--danger` 顯示紅字「調查資料掃描檔：尚未上傳」；已有檔案時維持 PDF 連結。
 
 管理員完整資料審核使用共用 `<x-data-entry.handsontable>` 結構、上下儲存回饋及 `<x-data-entry.pagination-navigation>`，由 `HandsontablePaginationDraft` 保存完整 draft，每頁顯示 20 筆。表格高度隨該頁列數展開，不建立 Handsontable 內部捲軸；管理員修改、刪除、檢查錯誤與審核數量標記仍由 `SeedsReviewGrid` adapter 處理。換頁前若有未儲存修改，必須先儲存；儲存時送出完整 draft，不得只送目前頁。
 

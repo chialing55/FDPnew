@@ -126,7 +126,7 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $reviews = file_get_contents(resource_path('views/pages/fushan/seeds_reviews.blade.php'));
         $this->assertStringContainsString('workspace-content-body--table-width', $reviews);
         $this->assertStringContainsString('workspace-grid-panel--table-width', $reviews);
-        $this->assertStringContainsString('<h2>資料審核</h2>', $reviews);
+        $this->assertStringContainsString('<h2>資料審核｜待審核批次</h2>', $reviews);
         $this->assertStringContainsString('workspace-page-meta', $reviews);
         $this->assertStringContainsString('data-table-wrap', $reviews);
         $this->assertStringNotContainsString('seeds-page-title', $reviews);
@@ -147,15 +147,15 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $reviewEdit = file_get_contents(resource_path('views/pages/fushan/seeds_review_edit.blade.php'));
         $reviewItems = file_get_contents(resource_path('views/pages/fushan/seeds_review_items.blade.php'));
         $workspaceCss = file_get_contents(public_path('css/data-management/workspace.css'));
-        $this->assertStringContainsString('x-workspace-page-header title="第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）完整資料審核"', $reviewEdit);
+        $this->assertStringContainsString('x-workspace-page-header title="資料審核｜完整資料審核"', $reviewEdit);
         $this->assertStringContainsString('調查資料掃描檔：{{ $dateinfo->census }}.pdf', $reviewEdit);
-        $this->assertStringContainsString('<h2>完整資料</h2>', $reviewEdit);
+        $this->assertStringContainsString('<h2>完整資料審核</h2>', $reviewEdit);
         $this->assertStringContainsString('id="seeds-admin-review-hot-review-details"', $reviewEdit);
         $this->assertStringContainsString('class="text_box workspace-grid-panel--table-width seeds-review-detail-list" hidden', $reviewEdit);
         $this->assertStringContainsString('<h2>審核內容</h2>', $reviewEdit);
-        $this->assertStringContainsString('x-workspace-page-header title="第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）審核明細"', $reviewItems);
+        $this->assertStringContainsString('x-workspace-page-header title="資料審核｜人工檢查審核"', $reviewItems);
         $this->assertStringContainsString('調查資料掃描檔：{{ $dateinfo->census }}.pdf', $reviewItems);
-        $this->assertStringContainsString('<h2>需要人工審核的項目</h2>', $reviewItems);
+        $this->assertStringContainsString('<h2>人工檢查審核</h2>', $reviewItems);
         $this->assertStringContainsString('確認新版掃描檔', $reviewItems);
         $this->assertStringContainsString('$batch->surveyScanFile', $reviews);
         $this->assertStringContainsString('確認新版', $reviews);

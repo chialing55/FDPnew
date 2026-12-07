@@ -2,12 +2,15 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
-    <x-workspace-page-header title="第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）完整資料審核">
+    <x-workspace-page-header title="資料審核｜完整資料審核">
+        <div class="workspace-page-meta">第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）</div>
         <div class="workspace-action-row">
             <a class="line" href="{{ route('admin.fushan.seeds.reviews') }}">返回資料審核列表</a>
-            <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $dateinfo->census) }}">審核明細</a>
+            <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $dateinfo->census) }}">人工檢查審核</a>
             @if ($scan)
                 <a class="line" href="{{ route('admin.fushan.seeds.files.download', $scan) }}" target="_blank" rel="noopener">調查資料掃描檔：{{ $dateinfo->census }}.pdf</a>
+            @else
+                <span class="workspace-text--danger">調查資料掃描檔：尚未上傳</span>
             @endif
         </div>
         <div class="workspace-note">
@@ -20,7 +23,7 @@
     </x-workspace-page-header>
 
     <section class="text_box workspace-content-panel workspace-grid-panel--table-width">
-        <h2>完整資料</h2>
+        <h2>完整資料審核</h2>
         <hr>
         <x-fushan.seeds-review-handsontable
             id="seeds-admin-review-hot"

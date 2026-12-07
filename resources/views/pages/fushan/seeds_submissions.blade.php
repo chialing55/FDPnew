@@ -3,7 +3,7 @@
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
     <section class="text_box workspace-grid-panel--table-width">
-        <h2>尚未結案批次</h2>
+        <h2>送審資料｜尚未結案批次</h2>
         <hr>
 
         <x-app-feedback />
@@ -35,8 +35,8 @@
                         <td>{{ ['uploaded'=>'已上傳','update_required'=>'需重新上傳','reuploaded'=>'新版待確認','confirmed'=>'新版已確認'][$batch->scan_status] ?? '尚未上傳' }}</td>
                         <td class="data-table-cell--actions">
                             <div class="workspace-action-row">
-                                <a class="line" href="{{ route('admin.fushan.seeds.pending-data', $batch->census) }}">查看資料</a>
-                                <a class="line" href="{{ route('admin.fushan.seeds.submissions.show', $batch->census) }}">審核明細</a>
+                                <a class="line" href="{{ route('admin.fushan.seeds.pending-data', $batch->census) }}">完整資料</a>
+                                <a class="line" href="{{ route('admin.fushan.seeds.submissions.show', $batch->census) }}">審核結果與補件</a>
                             </div>
                         </td>
                     </tr>

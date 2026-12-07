@@ -3,7 +3,7 @@
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
     <section class="text_box workspace-grid-panel--table-width">
-        <h2>資料審核</h2>
+        <h2>資料審核｜待審核批次</h2>
         <hr>
         <x-app-feedback />
 
@@ -55,7 +55,7 @@
                             <td class="data-table-cell--actions">
                                 <div class="workspace-action-row">
                                     <a class="line" href="{{ route('admin.fushan.seeds.reviews.edit', $batch->census) }}">完整資料審核</a>
-                                    <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $batch->census) }}">審核明細</a>
+                                    <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $batch->census) }}">人工檢查審核</a>
                                 </div>
                             </td>
                         </tr>

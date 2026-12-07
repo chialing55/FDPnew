@@ -2,10 +2,11 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
-    <x-workspace-page-header title="第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）審核明細">
+    <x-workspace-page-header title="送審資料｜審核結果與補件">
+        <div class="workspace-page-meta">第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）</div>
         <div class="workspace-action-row">
             <a class="line" href="{{ route('admin.fushan.seeds.submissions') }}">返回送審資料列表</a>
-            <a class="line" href="{{ route('admin.fushan.seeds.pending-data', $dateinfo->census) }}">查看完整資料</a>
+            <a class="line" href="{{ route('admin.fushan.seeds.pending-data', $dateinfo->census) }}">完整資料</a>
         </div>
         <div class="workspace-page-meta">
             <span>狀態：{{ $dateinfo->review_started ? '審核中' : '待審核' }}</span>
@@ -21,7 +22,7 @@
 
     <div class="workspace-card-grid">
         <section class="text_box workspace-card-grid__item--full workspace-grid-panel--table-width">
-            <h2>人工檢查與補件</h2>
+            <h2>審核結果與補件</h2>
             <hr>
             <x-fushan.seeds-review-items-table :items="$items" :census="$dateinfo->census" mode="supplement" />
         </section>
