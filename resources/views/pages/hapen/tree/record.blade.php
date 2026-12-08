@@ -20,7 +20,7 @@
         .records .subquadrat-title td { background: #dedede; height: 30px; font-size: 18px; border-bottom: none; }
         .records .subquadrat-title .date-line { border-bottom: 1px solid #000; }
         .records .subquadrat-title .group-count { font-size: 12px; text-align: right; }
-        .records .branch-background { color: #b3b3b3; }
+        .records .branch-background { color: #999999; }
         .records .note { text-align: right; }
         .footer { position: absolute; bottom: 4mm; left: 0; right: 0; }
         .footer td { border: none; font-size: 12px; vertical-align: bottom; }
