@@ -114,6 +114,7 @@ $(function() {
             <li>選擇資料範圍並按「套用」，再展開研究成果項目產生摘要與圖表。</li>
             <li>重新選擇範圍並套用後，已產生的成果會依新範圍重新整理。</li>
             <li>圖表產生可能需要一些時間，請等待該項目載入完成。</li>
+            <li><a href="{{ route('admin.fushan.seeds.research-output.method') }}">查看圖表計算說明</a></li>
         </ul>
     </aside>
 
@@ -127,6 +128,10 @@ $(function() {
             :selected-end-census="$selectedEndCensus"
             empty-label="尚無 dateinfo 資料"
         />
+        <p class="workspace-note">摘要中的「週數」沿用調查次數表示；若有略過期次或不規則收集，請按調查次數判讀，不代表實際經過週數。</p>
+        @if ($hasAppliedRange)
+            <p class="workspace-page-meta">所選範圍：調查 {{ number_format($survey_count) }} 次，略過 {{ number_format($skipped_count) }} 次。</p>
+        @endif
     </section>
 
     <section class="text_box">

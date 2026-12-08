@@ -1,6 +1,6 @@
 # 福山種子雨研究成果
 
-> 文件維護日期：2026-11-26
+> 文件維護日期：2026-12-08
 
 研究成果頁依選定的起訖 census，從 `fulldata` 與 `dateinfo` 產生文字摘要與 R 圖表。選擇範圍並按「套用」後，展開個別項目才會整理資料與產圖；重新套用範圍後，成果依新範圍更新。
 
@@ -9,6 +9,14 @@
 - 頁面依[研究成果頁面規範](../../../interface-specs/research-output.md)使用 `--standard` 外框，不另設重複的頁面主標題，內容從使用說明 note 開始，再接資料範圍卡片及研究成果項目卡片。
 - 起訖 census 使用共用 `<x-research-output.range-selector>`；成果摺疊清單使用 `<x-research-output.item-list>`。
 - 共用版型只負責頁面結構與狀態樣式，不改變延遲載入、研究計算、圖表產生、下載、快取或 session 清理。
+
+## 資料範圍與調查次數
+
+- 套用範圍後列出調查次數及略過次數；略過包含 `status = not_surveyed`。
+- 調查次數為所選 dateinfo 筆數扣除略過期次；植物組成及物候摘要的 survey_count 採相同算法。
+- 資料範圍說明提醒：摘要仍沿用「週數」措辭，但略過期次或不規則收集時應按調查次數判讀，不代表實際經過週數。
+
+調查次數僅排除 `not_surveyed`，未另限於已結案期次；日期範圍選單仍包含可選的所有期次，不因略過而縮短所選起訖範圍。
 
 ## 種子雨之植物組成
 
@@ -43,6 +51,12 @@
 - 頁面離開時清理 session 圖檔；下載 PDF 時暫時保留資產。
 - 修改 Code 分類、物種排除、公式或 R 程式後，須更新快取版本並重新核對文字摘要、圖說及圖表。
 
-## 待補圖表計算說明
+## 圖表計算說明
 
-目前後台尚未提供獨立的「圖表計算說明」頁。新增時應逐項列出 SQL 篩選、Code 定義、數量欄位、UNKNOWN／nothing 排除、Trap 分母與 R 圖表座標設定；此項已列入 README 待辦。
+研究成果頁提供獨立的「圖表計算說明」入口，逐項說明資料來源、Code、公式、UNKNOWN／nothing 規則、Trap 分母及圖表座標。詳見[圖表計算說明](research-output-method.md)。資料範圍說明保留週數判讀提醒，摘要措辭維持不變；調查次數排除 not_surveyed，資料範圍另列略過次數。空間分布摘要已統一使用「包含該物種在內」與「至少 10 個收集網」，計算公式不變。
+
+### 說明頁程式對照
+
+- 入口：`admin.fushan.seeds.research-output.method` → `SeedsController::researchOutputMethod()` → `pages/fushan/seeds_research_output_method.blade.php`。
+- 研究成果頁使用說明提供連結，說明頁不執行統計查詢或產圖。
+- 頁首沿用 `<x-workspace-page-header>`；標題與返回連結間距由 `public/css/data-management/workspace.css` 的直向 flex 與子元素 12px 間距統一處理。

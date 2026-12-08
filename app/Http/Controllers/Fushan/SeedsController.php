@@ -137,13 +137,14 @@ class SeedsController extends Controller
         $site = $request->route('site');
 
         $dateOptions = FsSeedsDateinfo::query()
-            ->select('census', 'date')
+            ->select('census', 'date', 'status')
             ->whereNotNull('census')
             ->orderByDesc('census')
             ->get()
             ->map(fn ($row) => [
                 'census' => $row->census,
                 'date' => $row->date ?? '',
+                'status' => $row->status,
                 'label' => 'census ' . $row->census . ' : ' . ($row->date ?? ''),
             ])
             ->values();
@@ -176,12 +177,25 @@ class SeedsController extends Controller
             'selectedStartCensus' => $selectedStartCensus,
             'selectedEndCensus' => $selectedEndCensus,
             'hasAppliedRange' => $hasAppliedRange,
+            ...$this->seedSurveyCounts($dateOptions->filter(fn ($row) =>
+                (int) $row['census'] >= min((int) $selectedStartCensus, (int) $selectedEndCensus)
+                && (int) $row['census'] <= max((int) $selectedStartCensus, (int) $selectedEndCensus)
+            )),
             'itemUrls' => [
                 'composition' => route('admin.fushan.seeds.research-output.item', ['item' => 'composition']),
                 'phenology' => route('admin.fushan.seeds.research-output.item', ['item' => 'phenology']),
                 'distribution' => route('admin.fushan.seeds.research-output.item', ['item' => 'distribution']),
             ],
             'clearSessionUrl' => route('admin.fushan.seeds.research-output.clear-session'),
+        ]);
+    }
+
+    public function researchOutputMethod(Request $request)
+    {
+        return view('pages/fushan/seeds_research_output_method', [
+            'site' => $request->route('site'),
+            'project' => '種子雨',
+            'user' => $request->user()->account ?? $request->user()->name,
         ]);
     }
 
@@ -331,6 +345,13 @@ class SeedsController extends Controller
         ];
     }
 
+    private function seedSurveyCounts(\Illuminate\Support\Collection $dates): array
+    {
+        $skipped = $dates->where('status', 'not_surveyed')->count();
+
+        return ['survey_count' => $dates->count() - $skipped, 'skipped_count' => $skipped];
+    }
+
     private function seedCompositionSummary($startCensus, $endCensus): array
     {
         if ($startCensus === null || $endCensus === null) {
@@ -343,7 +364,7 @@ class SeedsController extends Controller
         $spinfoTable = '`' . str_replace('`', '``', $baseDatabase) . '`.`spinfo`';
 
         $dateRows = FsSeedsDateinfo::query()
-            ->select('census', 'date')
+            ->select('census', 'date', 'status')
             ->whereBetween('census', [$minCensus, $maxCensus])
             ->orderBy('census')
             ->get();
@@ -379,7 +400,7 @@ class SeedsController extends Controller
         return [
             'start_date_text' => $this->formatSeedDate($dateRows->first()->date ?? ''),
             'end_date_text' => $this->formatSeedDate($dateRows->last()->date ?? ''),
-            'survey_count' => $dateRows->count(),
+            ...$this->seedSurveyCounts($dateRows),
             'family_count' => (int) ($summary->family_count ?? 0),
             'genus_count' => (int) ($summary->genus_count ?? 0),
             'species_count' => (int) ($summary->species_count ?? 0),
@@ -404,6 +425,7 @@ class SeedsController extends Controller
             'start_date_text' => '',
             'end_date_text' => '',
             'survey_count' => 0,
+            'skipped_count' => 0,
             'family_count' => 0,
             'genus_count' => 0,
             'species_count' => 0,
@@ -547,7 +569,7 @@ class SeedsController extends Controller
         $maxCensus = max((int) $startCensus, (int) $endCensus);
 
         $dateRows = FsSeedsDateinfo::query()
-            ->select('census', 'date')
+            ->select('census', 'date', 'status')
             ->whereBetween('census', [$minCensus, $maxCensus])
             ->orderBy('census')
             ->get();
@@ -572,7 +594,7 @@ class SeedsController extends Controller
             'end_month_period_text' => $this->formatSeedMonthPeriod($dateRows->last()->date ?? ''),
             'start_month_text' => $this->formatSeedMonth($dateRows->first()->date ?? ''),
             'end_month_text' => $this->formatSeedMonth($dateRows->last()->date ?? ''),
-            'survey_count' => $dateRows->count(),
+            ...$this->seedSurveyCounts($dateRows),
             'flower_species_count' => (int) ($summary->flower_species_count ?? 0),
             'fruit_species_count' => (int) ($summary->fruit_species_count ?? 0),
             'flower_peak_month_text' => $this->formatSeedMonth($flowerPeakRow['date'] ?? ''),
@@ -591,6 +613,7 @@ class SeedsController extends Controller
             'start_month_text' => '',
             'end_month_text' => '',
             'survey_count' => 0,
+            'skipped_count' => 0,
             'flower_species_count' => 0,
             'fruit_species_count' => 0,
             'flower_peak_month_text' => '',
@@ -1124,7 +1147,7 @@ class SeedsController extends Controller
             if (in_array('status', $dateinfoColumns, true)) {
                 $query->where(function ($q) {
                     $q->whereNull('status')
-                        ->orWhereNotIn('status', ['skipped', 'not_surveyed']);
+                        ->orWhere('status', '<>', 'not_surveyed');
                 });
             }
 

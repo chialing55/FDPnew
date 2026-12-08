@@ -13,6 +13,19 @@ use Tests\TestCase;
 
 class FushanSeedsReviewWorkflowTest extends TestCase
 {
+    public function test_survey_count_excludes_not_surveyed_status(): void
+    {
+        $method = new ReflectionMethod(\App\Http\Controllers\Fushan\SeedsController::class, 'seedSurveyCounts');
+        $counts = $method->invoke(new \App\Http\Controllers\Fushan\SeedsController, collect([
+            ['status' => 'imported'], ['status' => 'not_surveyed'], ['status' => 'not_surveyed'],
+            ['status' => null], ['status' => 'pending_review'],
+        ]));
+        $this->assertSame(['survey_count' => 3, 'skipped_count' => 2], $counts);
+        $this->assertSame(['survey_count' => 0, 'skipped_count' => 0], $method->invoke(
+            new \App\Http\Controllers\Fushan\SeedsController, collect()
+        ));
+    }
+
     public function test_seed_trap_is_normalized_to_three_digits(): void
     {
         $this->assertSame('002', SeedTrap::normalize(2));

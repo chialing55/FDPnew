@@ -682,6 +682,10 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->defaults('site', 'fushan')
                 ->name('research-output');
 
+            Route::get('/research-output/method', [SeedsController::class, 'researchOutputMethod'])
+                ->defaults('site', 'fushan')
+                ->name('research-output.method');
+
             Route::get('/research-output/item/{item}', [SeedsController::class, 'researchOutputItem'])
                 ->defaults('site', 'fushan')
                 ->name('research-output.item');
