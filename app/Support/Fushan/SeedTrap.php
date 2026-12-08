@@ -4,6 +4,14 @@ namespace App\Support\Fushan;
 
 final class SeedTrap
 {
+    public static function isSurveyTrap(mixed $value): bool
+    {
+        $value = self::normalize($value);
+
+        return preg_match('/^\d{3}$/', $value) === 1
+            && (int) $value >= 1 && (int) $value <= 107 && (int) $value !== 42;
+    }
+
     public static function normalize(mixed $value): string
     {
         $value = trim((string) $value);

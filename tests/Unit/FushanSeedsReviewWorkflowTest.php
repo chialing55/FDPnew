@@ -21,6 +21,17 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertSame(2, SeedTrap::validationValue('002'));
     }
 
+    public function test_survey_traps_exclude_42_in_all_supported_formats(): void
+    {
+        foreach ([42, '42', '042', '0042', 0, 108, '', 'invalid'] as $trap) {
+            $this->assertFalse(SeedTrap::isSurveyTrap($trap));
+        }
+        foreach ([1, '001', 41, 43, 107] as $trap) {
+            $this->assertTrue(SeedTrap::isSurveyTrap($trap));
+        }
+        $this->assertCount(106, array_filter(range(1, 107), fn ($trap) => SeedTrap::isSurveyTrap($trap)));
+    }
+
     public function test_dateinfo_uses_census_as_its_primary_key(): void
     {
         $dateinfo = new FsSeedsDateinfo;

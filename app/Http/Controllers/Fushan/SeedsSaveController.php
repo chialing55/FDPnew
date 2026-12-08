@@ -574,7 +574,7 @@ class SeedsSaveController extends Controller
                 ->where('census', $census)
                 ->exists();
 
-            if (!$stillHasData) {
+            if (!$stillHasData && SeedTrap::isSurveyTrap($trap)) {
                 \App\Models\FsSeedsFulldata::insert([
                     'id' => 0,
                     'census' => $census,

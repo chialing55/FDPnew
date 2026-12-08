@@ -593,7 +593,7 @@ class SeedsWorkflowController extends Controller
 
             for ($number = 1; $number <= 107; $number++) {
                 $trap = SeedTrap::normalize($number);
-                if (in_array($trap, $traps, true)) {
+                if (! SeedTrap::isSurveyTrap($trap) || in_array($trap, $traps, true)) {
                     continue;
                 }
                 $insert[] = [

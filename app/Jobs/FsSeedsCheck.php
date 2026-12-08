@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\FsSeedsFulldata;
 use App\Models\FsSeedsRecord1;
+use App\Support\Fushan\SeedTrap;
 
 class FsSeedsCheck
 {
@@ -15,7 +16,7 @@ class FsSeedsCheck
 
         if (trim((string) ($record['census'] ?? '')) === '') return $this->fail($record, 'census 不得為 空白。');
         $trap = intval($record['trap']);
-        if ($trap < 1 || $trap > 107 || $trap == 42) return $this->fail($record, 'Trap 不正確');
+        if (!SeedTrap::isSurveyTrap($trap)) return $this->fail($record, 'Trap 不正確');
         if ($record['csp'] == 'nothing') return $this->pass($record);
         if ($record['count'] == 0) return $this->fail($record, '數量 不得為 0。');
         if ($record['csp'] == '') return $this->fail($record, '種類 不得為 空白。');
