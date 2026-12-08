@@ -61,3 +61,7 @@
 - 是否使用兩個研究成果共用 Blade 元件，而非工作項目行內樣式。
 - 未套用、載入中、無資料及錯誤狀態是否均有明確訊息。
 - 原有查詢、圖表、下載、快取及 session 清理功能是否保持不變。
+
+## 五、圖表計算說明頁
+
+說明頁使用共用 `<x-workspace-page-header>`。頁首標題與返回連結的垂直間距由 `public/css/data-management/workspace.css` 的 `.workspace-page-header` 統一管理：直向 flex 排列，子元素間距 12px、頁首下方 18px；避免以行內連結的 margin 排版或在個別頁面重複補間距。
