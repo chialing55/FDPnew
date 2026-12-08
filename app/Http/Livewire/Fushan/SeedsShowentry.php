@@ -161,20 +161,14 @@ class SeedsShowentry extends Component
                 $this->submitformnote='日期輸入錯誤，新 census 日期必須距離前一次 5～10 天。';
 
             } else {
-                $datecheck=$this->dateinfo($this->census, $this->date, $this->person1, $this->person2, $this->person3);
+                $inlist = ['workers' => $this->workers($this->person1, $this->person2, $this->person3)];
 
                 $this->census2date['date']=$this->date;
 
-                $inlist['year']=$datecheck['year'];
-                $inlist['month']=$datecheck['month'];
-                $inlist['date1']=$datecheck['date1'];
-                $inlist['period']=$datecheck['period'];
-                $inlist['workers']=$datecheck['workers'];
 
                 $additionalData=['date'=>$this->date, 'census'=>$this->census,  'updated_id' => $user,'note'=>$this->note, 'status' => 'in_progress', 'review_started' => false, 'scan_status' => 'missing', 'updated_at' => date("Y-m-d H:i:s")];
                 $inlist = array_merge($inlist, $additionalData);
-                FsSeedsDateinfo::insert($inlist);
-                SeedsDateinfoSyncService::sync();
+                SeedsDateinfoSyncService::saveDateinfo($inlist);
 
                 $this->refreshCensusState();
                 $this->createTable($this->census2);
@@ -213,54 +207,8 @@ class SeedsShowentry extends Component
         $this->refreshCensusState();
     }
 
-//處理日期欄位
-    public function dateinfo($census, $date, $person1, $person2, $person3){
-            $date1=explode('-', $date);
-            $year=$date1[0];
-            $month=$date1[1];
-            $day=$date1[2];
-
-//種子雨收集日期間隔(date1)判斷
-//如果這次的收集月份與上次不同，取得上次日期資料，與這次的日期資料相減，獲得$interval
-//如果本次日期($day)<$interval/2，則將本次資料歸為前一個月
-//若($day)=$interval/2，則需判斷前次月份和前前次月份是否皆已達五次(最多為五次)，若否，則歸入前月，若是，則維持為本月
-//若($day)>$interval/2，則屬於本月
-//
-//
-
-
-            $pcensus=FsSeedsDateinfo::query()->where('census', 'like', $census-1)->get()->toArray();
-            if ($pcensus[0]['month']!=$month){
-                $pdate=Carbon::parse($pcensus[0]['date']);
-                $ndate=Carbon::parse($date);
-                $interval = $pdate->diffInDays($ndate);
-                if ($day<($interval/2)){
-                    $month=$month-1;
-                    if ($month==0){
-                        $month='12';
-                        $year=$year-1;
-                    }
-                } elseif($day==($interval/2)){
-                    $p1=FsSeedsDateinfo::query()->where('month', 'like', $pcensus[0]['month']-1)->count();
-                    $p2=FsSeedsDateinfo::query()->where('month', 'like', $pcensus[0]['month']-2)->count();
-                    if ($p1=='5' || $p2=='5'){
-                        //$month不變
-                    } else {
-                        $month=$month-1;
-                    }
-                }
-            }
-//period判斷
-//以九月為切分，過九月後，即為新的一個period
-//
-            $month=str_pad($month, 2, '0', STR_PAD_LEFT);
-
-            if ($month>='09'){
-                $period=$year-2001;
-            } else {
-                $period=$year-2002;
-            }
-
+    private function workers($person1, $person2, $person3): string
+    {
             $workers1=[];
             if ($person1!=''){
                 $workers1[]=$person1;
@@ -276,16 +224,7 @@ class SeedsShowentry extends Component
 
             $workers=implode(', ', $workers1);
 
-            return [
-                'year'=>$year,
-                'month'=>$month,
-                'date1'=>$year."-".$month."-01",
-                'period'=>$period,
-                'workers'=>$workers
-
-            ];
-
-
+            return $workers;
     }
 
 
@@ -384,29 +323,53 @@ class SeedsShowentry extends Component
     }
 //更新調查日期資訊
     public function submitForm3(Request $request){
+        $this->resetValidation();
+        $this->validate([
+            'census3' => ['required', 'integer', 'min:1', 'exists:mysql2.dateinfo,census'],
+            'date3' => ['required', 'date_format:Y-m-d'],
+        ], [
+            'census3.required' => '請填寫 census。',
+            'census3.integer' => 'census 必須為整數。',
+            'census3.min' => 'census 必須大於 0。',
+            'census3.exists' => '找不到此 census 的調查日期資料。',
+            'date3.required' => '請填寫調查日期。',
+            'date3.date_format' => '調查日期格式必須為 YYYY-MM-DD，且為有效日期。',
+        ]);
+
+        $date = Carbon::createFromFormat('!Y-m-d', $this->date3);
+        $thisyear = (int) date('Y');
+        if (!in_array($date->year, [$thisyear, $thisyear - 1], true)) {
+            $this->addError('date3', '調查日期年份必須為當年或前一年。');
+            return;
+        }
+
+        $previousDate = FsSeedsDateinfo::query()->where('census', (int) $this->census3 - 1)->value('date');
+        if (!$previousDate) {
+            $this->addError('date3', '找不到前一次調查日期，無法檢查日期間隔。');
+            return;
+        }
+        $interval = Carbon::parse($previousDate)->startOfDay()->diffInDays($date, false);
+        if ($interval < 5 || $interval > 10) {
+            $this->addError('date3', '日期輸入錯誤，調查日期必須晚於前一次 5～10 天。');
+            return;
+        }
+
         $user = $this->actorAccount();
 
 
         if ($this->date3!=''){
 
-            $datecheck=$this->dateinfo($this->census3, $this->date3, $this->person31, $this->person32, $this->person33);
+            $inlist = ['workers' => $this->workers($this->person31, $this->person32, $this->person33)];
 
             if (is_null($this->note3)){$this->note3='';}
 
-            // dd($datecheck);
 
-            $inlist['year']=$datecheck['year'];
-            $inlist['month']=$datecheck['month'];
-            $inlist['date1']=$datecheck['date1'];
-            $inlist['period']=$datecheck['period'];
-            $inlist['workers']=$datecheck['workers'];
 
             $additionalData=['date'=>$this->date3, 'census'=>$this->census3,  'updated_id' => $user,'note'=>$this->note3 ,'updated_at' => date("Y-m-d H:i:s")];
 
             $inlist = array_merge($inlist, $additionalData);
             // dd($inlist);
-            FsSeedsDateinfo::where('census', 'like', $this->census3)->update($inlist);
-            SeedsDateinfoSyncService::sync();
+            SeedsDateinfoSyncService::saveDateinfo($inlist);
 
             // $this->createTable($this->census);
             $this->resetExcept(['user']);

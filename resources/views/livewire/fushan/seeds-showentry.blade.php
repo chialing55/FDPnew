@@ -94,6 +94,8 @@
     <section class="text_box" data-entry-section="date-info">
         <h2>修改調查日期資料</h2><hr>
         <form wire:submit.prevent="submitForm3" method="POST">
+            @error('census3') <p class="workspace-form-feedback">{{ $message }}</p> @enderror
+            @error('date3') <p class="workspace-form-feedback">{{ $message }}</p> @enderror
             <p class="workspace-form-row"><label for="census3">census：</label><input name="census3" id="census3" type="text" class="fs100 workspace-field--120" wire:model="census3"></p>
             <p class="workspace-form-row"><label for="date3">調查日期：</label><input name="date3" id="date3" type="date" placeholder="YYYY-MM-DD" class="fs100 workspace-field--120" wire:model="date3"></p>
             <p class="workspace-form-row">

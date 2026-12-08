@@ -5,9 +5,33 @@ namespace App\Services;
 use App\Models\FsSeedsDateinfo;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 
 class SeedsDateinfoSyncService
 {
+    public static function saveDateinfo(array $data): void
+    {
+        DB::connection('mysql2')->transaction(function () use ($data): void {
+            $rows = FsSeedsDateinfo::query()->orderBy('census')->lockForUpdate()->get(['census', 'date'])
+                ->reject(fn ($row) => (int) $row->census === (int) $data['census'])
+                ->map(fn ($row) => $row->toArray())->prepend(['census' => $data['census'], 'date' => $data['date']]);
+            $assignments = self::buildAssignments($rows);
+            $yearColumn = self::yearColumn();
+
+            foreach ($assignments as $assignment) {
+                $fields = [
+                    $yearColumn => $assignment['year'], 'month' => $assignment['month'],
+                    'date1' => $assignment['date1'], 'period' => $assignment['period'],
+                ];
+                if ((int) $assignment['census'] === (int) $data['census']) {
+                    FsSeedsDateinfo::query()->updateOrCreate(['census' => $data['census']], array_merge($data, $fields));
+                } else {
+                    FsSeedsDateinfo::query()->where('census', $assignment['census'])->update($fields);
+                }
+            }
+        });
+    }
+
     public static function sync(): void
     {
         $rows = FsSeedsDateinfo::query()
@@ -55,9 +79,15 @@ class SeedsDateinfoSyncService
         }
 
         $baseCounts = [];
-        foreach ($normalizedRows as $row) {
+        $baseDates = [];
+        $previousDate = null;
+        foreach ($normalizedRows as $index => $row) {
             $date = $row['date'];
-            $baseDate = $date->day < 4 ? $date->subMonthNoOverflow() : $date;
+            $interval = $previousDate ? $previousDate->diffInDays($date) : null;
+            $baseDate = $interval !== null && $date->day < $interval / 2
+                ? $date->subMonthNoOverflow() : $date;
+            $baseDates[$index] = $baseDate;
+            $previousDate = $date;
             $yearMonth = $baseDate->format('Y-m');
             $baseCounts[$yearMonth] = ($baseCounts[$yearMonth] ?? 0) + 1;
         }
@@ -65,7 +95,7 @@ class SeedsDateinfoSyncService
         $assignments = [];
         $previousActualYearMonth = null;
 
-        foreach ($normalizedRows as $row) {
+        foreach ($normalizedRows as $index => $row) {
             $date = $row['date'];
             $actualYearMonth = $date->format('Y-m');
             $previousYearMonth = $date->subMonthNoOverflow()->format('Y-m');
@@ -73,8 +103,7 @@ class SeedsDateinfoSyncService
 
             $modifyDate = match (true) {
                 $isFirstOfMonth && ($baseCounts[$previousYearMonth] ?? 0) === 3 => $date->subMonthNoOverflow(),
-                $date->day < 4 => $date->subMonthNoOverflow(),
-                default => $date,
+                default => $baseDates[$index],
             };
 
             $month = $modifyDate->format('m');
