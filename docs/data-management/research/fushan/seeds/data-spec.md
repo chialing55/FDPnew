@@ -1,15 +1,15 @@
 # 福山種子雨資料說明
 
-> 文件維護日期：2026-11-24
+> 文件維護日期：2026-12-08
 
 本文件說明福山種子雨資料的調查期次、工作資料、正式資料、物種名錄及 UNKNOWN 資料層級。完整資料表欄位字典尚待盤點，列於 README 待辦。
 
 ## 調查單位
 
 - `census`：每次種子網收集與分類的調查期次。
-- `trap`：種子網編號，正式格式為三碼；一般範圍為 001–107。目前輸入驗證排除 Trap 42，但結案補 `nothing` 仍包含 Trap 42，待規則確認後統一。
+- `trap`：種子網編號，正式格式為三碼；一般範圍為 001–107。輸入驗證、結案補 `nothing` 與刪除正式資料後補 `nothing` 均排除 Trap 42；有效收集網共 106 個，正式資料亦不保留 Trap 042。
 - 一筆分類資料由 census、trap、種類 `csp` 與類別 `code` 組成；同一組合不可重複。
-- 實際收集日保存在 `dateinfo.date`；系統另推算歸屬用的 `date1`、year、month 與 period。
+- 實際收集日保存在 `dateinfo.date`；系統另推算歸屬用的 `date1`、歸屬年（year／tyear）、month 與 period，規則見[調查日期與歸屬算法](survey-date-assignment.md)。
 
 ## 資料表與用途
 
@@ -34,18 +34,22 @@
         ↓
 record1 每週分類輸入與檢查
         ↓
-整期驗證、人工檢查照片與掃描檔
+整期基本驗證、產生人工檢查清單
         ↓
-送審並鎖定該 census，管理員審核與補件
+送審並鎖定該 census，管理員審核、照片與掃描檔補件
         ↓
 管理員結案：補齊 nothing、寫入 fulldata、刪除該 census 的 record1
         ↓
 資料檢視／資料下載／研究成果
 ```
 
-- 若某 Trap 在該 census 沒有分類資料，匯入正式資料時補一筆 `csp = nothing`、`sp = NOTHING` 的紀錄。
-- 略過某次調查會將 `dateinfo.status` 設為 `not_surveyed`；已有工作資料或正式資料時不可略過。舊有 `skipped` 紀錄視為相同狀態。
+- 若有效 Trap（001–107，排除 042）在該 census 沒有分類資料，匯入正式資料時補一筆 `csp = nothing`、`sp = NOTHING` 的紀錄。
+- 略過某次調查會將 `dateinfo.status` 設為 `not_surveyed`；已有工作資料或正式資料時不可略過。狀態統一使用 `not_surveyed`，舊值由資料 migration 轉換。
 - `fulldata.sp` 與 `identified` 由物種名錄補入；找不到名錄對應時，`sp` 為空白、`identified` 為 `N`。
+
+基本驗證通過即可送審；照片與掃描檔可送審後補齊，結案前須符合審核要求。
+
+種子雨設定以 `fs_seeds.splist` 為準，已鑑定物種透過植物名錄服務補入名稱與分類資訊；`fs_base.seeds_spinfo` 已由資料整理 migration 刪除。研究成果仍會使用另一張 `fs_base.spinfo`，兩者不可混淆。詳見[資料整理紀錄](data-cleanup-2026-12.md)。
 
 ## 類別 Code
 

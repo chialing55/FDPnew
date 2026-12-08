@@ -1,6 +1,6 @@
 # 福山種子雨程式維護對照
 
-> 文件維護日期：2026-12-07
+> 文件維護日期：2026-12-08
 
 本文件供程式維護使用；使用者操作與資料判讀請回到各功能文件。
 
@@ -17,9 +17,11 @@
 | 物種名錄 | `public/js/seeds.js` 開啟公開 `/splist`；不另設種子雨後台 route。 |
 | 資料輸入 | `SeedsController::entry()`、`SeedsShowentry`、`seeds-showentry.blade.php` |
 | 資料修改 | `SeedsController::updateBackData()`、`SeedsUpdatebackdata` |
+| 單次 census 資料檢視 | `SeedsController::dataviewer()`、`SeedsCensusDataviewer`、`seeds_census_dataviewer.blade.php` |
 | 歷年資料檢視 | `SeedsController::showdata()`、`SeedsDataviewer` |
 | UNKNOWN | `SeedsController::unknown()`、`unknownData()`、`SeedsUnknown`、`SeedsUnknownData` |
 | 資料下載 | `SeedsController::download*()`、`seeds_download.blade.php` |
+| 圖表計算說明 | `SeedsController::researchOutputMethod()`、`seeds_research_output_method.blade.php` |
 | 研究成果 | `SeedsController::researchOutput*()`、`seeds_research_output.blade.php` |
 
 ## 輸入與正式資料
@@ -38,7 +40,7 @@
 | `SeedsAddButton` | 將資料整理成前端表格所需格式與刪除操作欄。 |
 | `FushanSeedSpeciesService` | 合併種子雨名錄與植物名錄來源。 |
 | `App\Support\Fushan\SeedTrap` | 統一 Trap 驗證與三碼格式；接受 `2`、`02`、`002`，寫入 `record1` 與 `fulldata` 前一律正規化為 `002`。 |
-| `SeedsDateinfoSyncService` | dateinfo 變動後的同步處理。 |
+| `SeedsDateinfoSyncService` | `saveDateinfo()` 統一計算及交易寫入日期歸屬；`buildAssignments()` 為共用算法。 |
 | `public/js/seeds.js` | 串接共用資料表元件，處理分頁、排序、儲存回應、刪除及完成操作。 |
 
 種子雨輸入、正式資料修改與 UNKNOWN 正式資料皆以 `HandsontablePaginationDraft` 顯示分頁，研究端設定 `pageSize = 29`；不再呼叫舊版 `processDataTable()`、`pages()` 或以 `.prev/.next` 屬性保存頁碼。
@@ -84,6 +86,10 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 種子活性人工檢查由 `SeedsReviewService::weeklyViabilityRates()` 與 `isViabilityOutlier()` 處理。程式以 census 與物種分組，彙總 Code 1／2 的數值型 `seeds`、`viability` 後計算每週活性率，再與該物種 `fulldata` 歷史各週活性率的算術平均比較；`seeds <= 0`、非數值及 `NA` 不參與計算，沒有歷史週資料時不建立提醒。差值必須 `> 0.10` 才標記 `viability_outlier`，剛好 10 個百分點不標記。送審前及管理員修改後都會執行 `syncAutomaticItems()`；只有 `uncertain_species`（`UNK` 或不在種類名單）自動要求樣本照片，其他自動項目由管理員決定是否補件。送審不檢查照片或掃描檔，未確認項目與缺少掃描檔則由結案交易擋下。
 
+## 匯入大表與日期處理
+
+完整欄位轉換、補 nothing、結案交易、防重複匯入，見[匯入正式大表技術說明](data-import.md)；dateinfo 建立／修改後的日期同步與歷史整理 migration，見[調查日期與歸屬算法](survey-date-assignment.md)。
+
 ## 資料表與 Model
 
 | 資料表 | Model |
@@ -100,12 +106,12 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 | 方法 | 輸出 |
 | --- | --- |
-| `downloadFulldata()` | fulldata 研究欄位白名單，再接 dateinfo 日期與歸屬期間欄位。 |
-| `downloadFulldataTable()` | fulldata 研究欄位白名單；不輸出識別、檢核及更新等維運欄位。 |
-| `downloadDatainfo()` | dateinfo 研究欄位白名單，並略過 `not_surveyed` 及舊值 `skipped` census。 |
+| `downloadFulldata()` | 程式指定的 fulldata 研究欄位，再接 dateinfo 日期與歸屬期間欄位。 |
+| `downloadFulldataTable()` | 程式指定的 fulldata 研究欄位；不輸出識別、檢核及更新等維運欄位。 |
+| `downloadDatainfo()` | 程式指定的 dateinfo 研究欄位，並略過 `not_surveyed` census。 |
 | `streamTxt()` | UTF-8 BOM、Tab 分隔的串流 TXT。 |
 
-下載欄位由資料庫 schema 動態取得；修改資料表欄位時須同步核對下載文件與分析程式。
+只下載程式指定的研究欄位；資料表不存在的欄位會略過，新增欄位也不會自動加入下載檔。欄位、順序及說明由 `SeedDownloadFieldCatalog` 指定；修改下載欄位設定時須同步核對下載文件與分析程式。
 
 ## 研究成果
 
@@ -118,6 +124,10 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 圖表共用 `research_chart_runtime.R`、`research_chart_style.R` 與 `ManagesResearchOutputAssets`。修改查詢、圖表程式或樣式後須確認快取識別有更新，並測試 PNG、PDF 與中文字型。
 
-## 已知待核對
+## 收集網排除規則
 
-- `FsSeedsCheck` 排除 Trap 42，但完成匯入補 `nothing` 時使用 001–107 的完整範圍，需確認 Trap 42 是否應補紀錄。
+- `SeedTrap::isSurveyTrap()` 統一判斷 001–107 且排除 042；`FsSeedsCheck`、結案補 `nothing` 及正式資料刪除後補 `nothing` 共用此判斷。既有 042 清理方式見[Trap 042 清理](trap-042-cleanup.md)。
+
+## 2026 年 12 月資料整理
+
+舊物種表依賴盤點、fruiting_ht 搬移、Trap 042 清理及日期歸屬整理紀錄，集中於 [2026 年 12 月資料整理](data-cleanup-2026-12.md)。
