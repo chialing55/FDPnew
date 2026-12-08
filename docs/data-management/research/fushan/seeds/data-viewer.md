@@ -1,14 +1,30 @@
 # 福山種子雨資料檢視
 
-> 文件維護日期：2026-11-25
+> 文件維護日期：2026-12-08
 
-資料檢視包含物種名錄、歷年資料檢視與 UNKNOWN。現有歷年資料頁是跨年度彙整查詢，不是逐列呈現單次 census 的正式資料表。
+資料檢視包含物種名錄、資料檢視、歷年資料檢視與 UNKNOWN。現有歷年資料頁是跨年度彙整查詢，不是逐列呈現單次 census 的正式資料表。
 
 ## 物種名錄
 
 物種名錄提供種子雨使用的種類名稱與相關植物資訊。輸入下拉選項由既有 `fulldata.csp` 使用頻率與植物名錄服務合併產生；新增或更名物種時須核對 `splist`、植物名錄與歷史正式資料。
 
 後台導覽的物種名錄入口由 `public/js/seeds.js` 開啟公開 `/splist` 頁面，因此不另設 `admin.fushan.seeds.*` 後台 route。
+
+## 資料檢視
+
+- 使用資料檢視共用版型、摘要、排序及每頁 50 筆的資料庫分頁。
+- census 選單只載入具有正式資料的期次及日期；預設選擇最新 census，不載入所有 census 的資料列。
+- 資料、筆數及篩選均限定所選 census；切換期次會清除篩選、排序並回到第 1 頁。
+- 唯讀顯示 census、trap、sp、csp、code、count、seeds、viability、fragments、sex、identified、identifier、note，包含 nothing 與 UNKNOWN，NULL 顯示空白。
+- 可篩選 Trap、種類（包含）、Code、identified（Y／N 下拉選單，預設 all）與四個數量欄位；數值篩選排除 NA、空白等非數值內容。排序欄位使用白名單。
+
+### 程式對照
+
+- 入口：`admin.fushan.seeds.dataviewer` → `SeedsController::dataviewer()` → `pages/fushan/seeds_census_dataviewer.blade.php`。
+- 查詢與狀態：`App\Http\Livewire\Fushan\SeedsCensusDataviewer`；介面：`livewire/fushan/seeds-census-dataviewer.blade.php`。
+- `mount()` 只取得期次與日期清單，預設最新期次；`loadData()` 的筆數及資料列查詢均限定 census，使用 offset／limit 每頁 50 筆。
+- `identified` 透過共用 `select-filter` 提供 Y／N，預設 all；後端以 Y／N 白名單套用等值篩選。`search()` 回到第 1 頁，`changeCensus()` 清除篩選與排序。
+- 共用摘要、排序標題與 `<x-data-table.livewire-pagination>` 負責顯示；研究資料查詢留在此 Livewire component。
 
 ## 歷年資料檢視
 
@@ -20,7 +36,7 @@
 - 選擇「所有資料」時，year、month 或 Trap 會以 `-` 彙整；頁面將相同條件的 Code 合併顯示。
 - identified = Y 的種類可連到植物資訊；未鑑定資料可轉往 UNKNOWN 查閱。
 
-此頁不顯示 count、seeds、viability、fragments、sex、identifier、note 等逐列正式欄位。管理員可在「資料修改」依 census 查看正式資料；另提供給一般檢視用途的單次 census 唯讀頁仍為待辦。
+此頁不顯示 count、seeds、viability、fragments、sex、identifier、note 等逐列正式欄位。管理員可在「資料修改」依 census 查看正式資料；一般使用者可在新增的「資料檢視」次分頁依 census 查看上述正式欄位。
 
 ## UNKNOWN
 

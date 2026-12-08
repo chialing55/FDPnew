@@ -650,6 +650,10 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->middleware('admin')->whereNumber('census')->name('reviews.close');
 
             // 舊：/admin/fushan/seeds/showdata
+            Route::get('/dataviewer', [SeedsController::class, 'dataviewer'])
+                ->defaults('site', 'fushan')
+                ->name('dataviewer');
+
             Route::get('/showdata', [SeedsController::class, 'showdata'])
                 ->defaults('site', 'fushan')
                 ->name('showdata');

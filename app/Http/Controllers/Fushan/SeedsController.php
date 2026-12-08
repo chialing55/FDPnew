@@ -106,6 +106,15 @@ class SeedsController extends Controller
     }
 
 
+    public function dataviewer(Request $request)
+    {
+        return view('pages/fushan/seeds_census_dataviewer', [
+            'site' => $request->route('site'),
+            'project' => '種子雨',
+            'user' => $request->user()->account ?? $request->user()->name,
+        ]);
+    }
+
     public function showdata(Request $request)
     {
 
