@@ -3,7 +3,7 @@
 <div class="workspace-content-body workspace-content-body--standard">
   <div class="workspace-card-grid">
     <section class="text_box workspace-card-grid__item--full">
-        <h2>{{ $census !== null ? '下載第'.$census.'次調查的紀錄紙' : '調查紀錄紙' }}</h2>
+        <h2>{{ $census !== null ? '下載第'.$census.'次調查 ('.$recordSurveyYm.') 的紀錄紙' : '調查紀錄紙' }}</h2>
         <hr>
         <x-app-feedback class="app-feedback-note--block-spaced" />
 

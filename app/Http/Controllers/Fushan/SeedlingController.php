@@ -134,6 +134,7 @@ class SeedlingController extends Controller
             'user' => $user->account ?? $user->name,
             // 'maxcensus' => $maxCensus,
             'census' => $census,
+            'recordSurveyYm' => $census !== null ? sprintf('%04d-%02d', $survey['year'], $survey['month']) : null,
             'recordNote' => $recordNote,
             // 'entry1note' => $entry1note,
             // 'entry2note' => $entry2note
