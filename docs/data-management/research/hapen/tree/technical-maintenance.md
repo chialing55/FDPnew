@@ -1,6 +1,6 @@
 # 福山哈盆溪每木技術維護
 
-> 文件維護日期：2026-12-04
+> 文件維護日期：2026-12-08
 
 ## 輸入資料表與初始化
 
@@ -36,8 +36,9 @@
 - `TreeShowentry`：輸入次數、權限、初始化入口、樣區／小區載入及儲存事件。輸入次數與目前範圍使用 Livewire Locked 屬性，後端仍逐次驗證範圍與權限。
 - `TreeEntryService`：工作單位、研究欄位白名單、版本比對、背景核對及小區交易。
 - `TreeRecruitService`：新增空列、優先物種選項、型態與範圍、重號、主分枝及整批新增交易；只寫當次工作表。
-- `TreeCompare`：scope 保護的唯讀比對，使用研究 compareColumns 與 TreeEntryComparator；結果存 session、每頁 100 項，查詢失敗不顯示舊成功結果。
+- `TreeCompare`：scope 保護的唯讀比對，使用研究 compareColumns，透過 TreeEntryComparator adapter 接入跨研究 EntryComparator；結果存 session、每頁 100 項，查詢失敗不顯示舊成功結果。
 - `config/tree-entry.php` 的 hapen_tree：2×2 小區、欄位與 `mainStemStatusOnly`；不修改其他研究設定。
+- `<x-data-entry.input-preparation>`：未建立名單時的共用初始化卡片；傳入 entry／tablesExist、第一次輸入網址、prepare-method=prepare 與 message／messageStatus，統一權限提示及 Livewire loading。研究仍負責 ready 判斷、管理員檢查與名單建立，不改已就緒的每木輸入版型。
 - `<x-tree-entry.input>`：新版共用每木輸入頁，沿用 GEO-TREES 導覽概念，以通用頁首、卡片、note、上下儲存元件組合。
 - `data-entry-grid.js`：新版公版表格掛載、session、錯誤定位、儲存狀態。新增通用事件，保留小苗實驗既有事件相容；未遷移 GEO-TREES 舊表格。
 - `tree-entry-input.js`：每木 adapter，依研究設定鎖定欄位並交給 WorkUnitNavigator／UnsavedGuard 切換；不判斷研究名稱。
@@ -46,13 +47,33 @@
 
 小區導覽以目前樣方固定 11、12、22、21 四格計算，不依有資料的小區產生，因此空小區亦可進入；首尾停止，不跨樣方或循環。特殊修改沿用 TreeEntryGrid 的共用獨立表格與便條紙圖示，主表經 DataEntryGrid 強制一般儲存，成功後由後端派送 tree-entry-special-open。JSON 只保存更正欄位，stemid／version 不寫入；儲存採 row lock 與版本檢查，成功遞增版本並回傳權威 rows，避免下一次主表儲存覆蓋更新。
 
+## 特殊修改與刪除的公版比對
+
+以下為 2026-12-08 的實作盤點。`TreeEntryGrid`／`TreeEntryInput` 是每木專用共用層，不代表已接上跨工作項目的特殊修改與刪除公版。此次僅更新文件與待辦，未修改哈盆溪介面或資料流程。
+
+| 項目 | 哈盆溪每木現況 | 跨工作項目公版／遷移目標 |
+| --- | --- | --- |
+| 主表操作按鈕 | `tree-entry-input.js` 自建便條／X 圖示，使用 `tree-entry-special-button`；`tree-entry-grid.js` 另有特殊修改 renderer | 便條使用 `HandsontableSpecialModification.createButton()`，X 使用 `HandsontableEntryLayout.createDeleteButton()`；接入時盤點兩個 renderer 的實際入口，避免漏改或重複綁定 |
+| 特殊修改外框 | `components/tree-entry/special-modification.blade.php` 的自訂 div 視窗，透過 display 開關 | 使用 `x-data-entry.special-modification variant="fields"` 的米白圓角外框、行內提示、右上關閉、靠右儲存，開關交由 `HandsontableSpecialModification` |
+| 修改內容 | `TreeEntryGrid.openSpecialModification()` 建立一列 Handsontable，包含隱藏的 stemid／version | 改為共用樣式的欄位／值表單；研究 adapter 仍提供欄位與選項，stemid／version 作為識別與併發檢查參數，不混入修改內容 |
+| 開啟前儲存 | `DataEntryGrid.save()` 強制先儲存主表，成功後由後端派送開啟事件；先檢查新增表草稿 | 保留現有順序與檢查；主表失敗不得開啟視窗 |
+| 特殊修改未存與處理中狀態 | 特殊視窗未綁定 `HandsontableEntrySession`；關閉只隱藏視窗。送出時僅鎖定儲存按鈕，未完整鎖定編輯與關閉 | 補上獨立草稿 session；未存阻擋關閉、Esc 或切換。儲存期間鎖定編輯、送出與關閉；失敗保留內容，成功才清除 dirty |
+| 新增植株刪除 | 已顯示 X 圖示，但自行建立按鈕與事件；尚未使用公版刪除工廠 | 只替換按鈕呈現與事件入口，保留既有未存保護、確認與 Livewire 呼叫 |
+| 儲存與刪除後端 | `TreeEntryService::saveSpecialModification()`、`TreeRecruitService::delete()` | 保留研究服務與驗證，不因套版改成福山小苗 API 或移除交易／版本檢查 |
+
+特殊修改只存更正欄位至 alternote JSON，不直接更動背景；目前後端不接受空修改內容，也不允許新增植株使用特殊修改。公版介面不得自行加入「刪除特殊修改」按鈕或把空白送出當作清除；是否支援清除須另訂研究規格。
+
+新增植株刪除仍須由後端核對 scope、選定 recordN 與工作單位、status=-9、source_id=NULL、版本；主幹有分枝時拒絕，不連帶刪除。成功後只重載目前主表並校正頁碼，不影響另一輸入表或歷史資料。
+
+共用規範見[特殊修改](../../../interface-specs/data-editing.md#25-特殊修改)及[表格資料列刪除按鈕](../../../interface-specs/handsontable.md#資料列刪除按鈕)，實作遷移列於 [README 待辦](README.md#待辦事項建立資料頁面時處理)。
+
 ## 儲存範圍
 
 只允許 date、status、code、dbh、pom、note、confirm。背景、來源 id、前次數值、版本及管理欄位不得由瀏覽器決定。儲存只寫選定 record 表的當前小區，不修改歷史三表、raw 或另一份輸入表。
 
 哈盆溪主幹 Status 影響分枝驗證，採小區整批交易；此為跨列相依例外，不套用至其他每木。錯誤訊息帶 row／field／code／message，通過後回傳完整權威 rows，供前端同步版本。特殊修改由 TreeEntryService::saveSpecialModification 獨立保存 alternote；尚未實作完成核准及點圖。
 
-輸入注意事項為 pages/hapen/tree/entry-note，使用共用注意事項版型；比較頁套 tree-entry.comparison，GEO-TREES 共用同一 Blade 元件但保持原後端。config/data-management.php 的 hapen.tree.download 為 disabled，透過既有 feature access 同時隱藏導覽及禁止直接進入；不影響紀錄紙端點。僅隱藏下載不需 migration，新增植株則須套用下述 nullable migration。
+輸入注意事項為 pages/hapen/tree/entry-note，使用共用注意事項版型；比較頁套 data-entry.comparison，與 GEO-TREES、小苗共用結果元件及比對核心；每木配對／顯示設定在 config/data-comparison.php，研究 compareColumns 與排除仍由 adapter 處理。config/data-management.php 的 hapen.tree.download 為 disabled，透過既有 feature access 同時隱藏導覽及禁止直接進入；不影響紀錄紙端點。僅隱藏下載不需 migration，新增植株則須套用下述 nullable migration。
 
 ## 新增植株 schema 與介面契約
 

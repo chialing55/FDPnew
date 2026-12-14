@@ -2,28 +2,14 @@
     @if (! $ready)
         <div class="workspace-content-body workspace-content-body--standard workspace-content-body--single-card">
             <x-workspace-page-header :title="'第 '.$entry.' 次資料輸入'" />
-            <section class="text_box">
-                <h2>建立輸入名單</h2>
-                <hr>
-                @if (! $tablesExist)
-                    <p>請先由管理員執行輸入資料表 migration，再至第一次輸入建立名單。</p>
-                @elseif ($entry === '1')
-                    <p>目前尚無輸入名單。建立後會以已確認的歷史資料產生兩份相同名單，供兩次獨立輸入。</p>
-                    @if (auth()->user()?->is_admin)
-                        <button type="button" wire:click="prepare" wire:loading.attr="disabled" wire:target="prepare">建立輸入名單</button>
-                    @else
-                        <p>請管理員至第一次輸入建立輸入名單。</p>
-                    @endif
-                @else
-                    <p>請先至 <a href="{{ route('admin.hapen.tree.entry.1') }}">第一次輸入</a> 建立輸入名單。</p>
-                @endif
-                @if ($message !== '')
-                    <p class="app-feedback-note app-feedback-note--{{ $messageStatus }}" role="status">{{ $message }}</p>
-                @endif
-            </section>
+            <x-data-entry.input-preparation :entry="$entry" :tables-exist="$tablesExist"
+                :first-entry-url="route('admin.hapen.tree.entry.1')" prepare-method="prepare"
+                title="建立輸入名單"
+                description="目前尚無輸入名單。建立後會以已確認的歷史資料產生兩份相同名單，供兩次獨立輸入。"
+                :message="$message" :message-status="$messageStatus" />
         </div>
     @else
-        <x-tree-entry.input title="2027 年福山試驗林哈盆溪樣區" :entry="$entry" :user="auth()->user()?->name ?? ''"
+        <x-tree-entry.input title="2027 年 福山試驗林哈盆溪樣區每木調查" :entry="$entry" :user="auth()->user()?->name ?? ''"
             :note-url="route('admin.hapen.tree.note')" :grid-id="$this->gridId()"
             :qx-options="$qxOptions" :qy-options="$qyOptions" :qx="$qx" :qy="$qy" :sqx="$sqx" :sqy="$sqy"
             :record-count="count($records)" :selected="$selected" :previous-unit="$previousUnit" :next-unit="$nextUnit"

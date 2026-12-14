@@ -8,14 +8,24 @@ use App\Support\TreeEntry\TreeEntryComparator;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use App\Support\DataComparison\DownloadsComparisonExcel;
 
 class TreeCompare extends Component
 {
+    use DownloadsComparisonExcel;
+
+    private const COMPARISON_EXPORT = [
+        'filename' => 'hapen_tree_compare',
+        'columns' => 'data-comparison.tree.displayColumns',
+    ];
+
     #[Locked]
-    public string $statusNote = '按「開始比對」後，會比對兩次輸入的全部可輸入資料，包含未填日期的缺漏。';
+    public string $statusNote = '按「開始比對」後，會比對兩次輸入的全部可輸入資料，日期完整後才進行比對。';
 
     #[Locked]
     public bool $hasCompared = false;
+    #[Locked]
+    public string $comparisonError = '';
 
     #[Locked]
     public int $eligible = 0;
@@ -46,6 +56,7 @@ class TreeCompare extends Component
             session()->forget($this->resultKey);
         }
         $this->hasCompared = false;
+        $this->comparisonError = '';
         $this->rows = [];
         try {
             $preparation = app(TreeEntryPreparationService::class);
@@ -55,6 +66,9 @@ class TreeCompare extends Component
                 return;
             }
             $service = app(TreeEntryService::class);
+            app(\App\Support\DataComparison\EntryComparator::class)->assertQueryDatesComplete([[
+                $service->query('1')->where('show', 1), $service->query('2')->where('show', 1),
+            ]]);
             $columns = config('tree-entry.surveys.hapen_tree.compareColumns');
             $newColumns = config('tree-entry.surveys.hapen_tree.newCompareColumns');
             $fields = array_values(array_unique(array_merge(['stemid', 'qx', 'qy', 'sqx', 'sqy', 'show'], array_keys($columns), array_keys($newColumns))));
@@ -63,6 +77,10 @@ class TreeCompare extends Component
             $additional = collect(array_merge($first, $second))->where('status', '-9')->pluck('stemid')
                 ->mapWithKeys(fn ($stemid) => [$stemid => $newColumns])->all();
             $result = app(TreeEntryComparator::class)->compare($first, $second, $columns, [], $additional);
+        } catch (\DomainException $exception) {
+            $this->comparisonError = $exception->getMessage();
+            $this->statusNote = '尚未進行比對。';
+            return;
         } catch (\Throwable $exception) {
             report($exception);
             $this->statusNote = '比對失敗，請稍後重試或聯絡管理員；輸入資料未異動。';

@@ -84,13 +84,17 @@ GEO-TREES 只補充工作項目差異：切換子樣區前須先儲存目前資�
 
 系統檢查：
 
-- 任一側日期缺漏所代表的整筆未輸入資料。
+- 先依 show 查詢缺日期候選，只分批取 stemid 並確認 M／-- 排除；任一次仍有缺漏即停止，在「比對結果」顯示輸入未完成，不彈出視窗，也不產生差異表。日期通過才載入完整比較欄位。日期完整後，單邊缺少的 stem 仍列為缺資料。
 - 日期、Status、Code、DBH、POM 與 Note。
 - DBH 縮水確認及特殊更正內容。
 
 結果依樣方、子樣區及 `stemid` 排列，顯示兩次輸入值與差異原因。
 
-頁面採[每木資料比對公版](../../shared/tree/comparison.md)的共同操作與結果卡片；仍使用 GEO-TREES 原有資料來源、鎖定排除及比對後端。
+比對頁使用 layout 的 `workspace` slot，與小苗、哈盆溪相同，外層為 `workspace-content-page--centered`，元件內初始使用 `workspace-content-body--narrow`（最大 900px），有差異表格才整體改為 `workspace-content-body--standard`（最大 1100px），與小苗及哈盆溪共用同一規則，不再套舊 `.right`／`.text_outbox`。
+
+頁面採跨研究 `x-data-entry.comparison`，與小苗及哈盆溪共用結果元件；由[每木 adapter](../../shared/tree/comparison.md)接入相同的 `EntryComparator`，保留 GEO-TREES 原有資料來源、比較欄位及鎖定排除。每次操作重查 scope，結果狀態 Locked；缺表、查詢失敗或快照過期時不顯示舊相符結果。
+
+比對結果使用公版 Excel 匯出完整 session 快照，不限目前頁；日期不完整、尚未比對或快照失效時無法下載，不提供比對 PDF。
 
 兩次資料相符只代表雙次輸入比對完成；正式資料產製與核准仍由後續資料處理流程執行。
 

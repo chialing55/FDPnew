@@ -16,6 +16,21 @@ final class GeoTreeComparisonService
 
     public function compare(): array
     {
+        app(\App\Support\DataComparison\EntryComparator::class)->assertQueryDatesComplete([
+            [Record1::query()->where('show', 1), Record2::query()->where('show', 1)],
+        ], function ($query): bool {
+            // 只取缺日期候選的識別碼；每批確認 M／-- 排除，找到一筆可輸入列即停止。
+            $missing = false;
+            $query->select('stemid')->orderBy('stemid')->chunk(100, function ($rows) use (&$missing) {
+                $records = $rows->map->toArray()->all();
+                $locked = $this->rowLocks->resolve($records)['lockedStemids'];
+                if (count($locked) < count($records)) {
+                    $missing = true;
+                    return false;
+                }
+            });
+            return $missing;
+        });
         $columns = config('tree-entry.surveys.fushan_geo_trees.compareColumns', []);
         $selected = array_values(array_unique(array_merge(
             ['stemid', 'qx', 'qy', 'sqx', 'sqy', 'show'],

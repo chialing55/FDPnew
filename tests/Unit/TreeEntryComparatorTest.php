@@ -2,6 +2,8 @@
 
 use App\Support\TreeEntry\TreeEntryComparator;
 
+uses(Tests\TestCase::class);
+
 it('reports missing dates and ignores locked rows', function () {
     $rows1 = [
         ['stemid' => '1.0', 'qx' => 1, 'qy' => 2, 'sqx' => 1, 'sqy' => 1, 'show' => 1, 'date' => ''],
@@ -12,11 +14,10 @@ it('reports missing dates and ignores locked rows', function () {
         ['stemid' => '2.0', 'qx' => 1, 'qy' => 2, 'sqx' => 1, 'sqy' => 1, 'show' => 1, 'date' => ''],
     ];
 
-    $result = (new TreeEntryComparator())->compare($rows1, $rows2, ['date' => '日期'], ['2.0']);
-
-    expect($result['eligible'])->toBe(1)
-        ->and($result['differences'])->toHaveCount(1)
-        ->and($result['differences'][0]['message'])->toBe('第一次輸入缺資料');
+    expect(fn () => (new TreeEntryComparator)->compare($rows1, $rows2, ['date' => '日期'], ['2.0']))
+        ->toThrow(DomainException::class, '第一次輸入未完成（日期有缺），請檢查。');
+    $rows1[0]['date'] = '2026-09-04';
+    expect((new TreeEntryComparator)->compare($rows1, $rows2, ['date' => '日期'], ['2.0'])['differences'])->toBe([]);
 });
 
 it('normalizes numbers and json but reports actual field differences', function () {

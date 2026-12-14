@@ -121,8 +121,10 @@ class HapenTreeEntryTest extends TestCase
         Livewire::test(TreeCompare::class)->call('compare')->assertSet('hasCompared', false)->assertSee('尚未備妥');
         $this->initialize();
         $db = DB::connection('hapen_tree');
-        Livewire::test(TreeCompare::class)->call('compare')->assertSet('eligible', 3)
-            ->assertSet('differenceCount', 6)->assertSee('第一次輸入缺資料')->assertSee('第二次輸入缺資料');
+        $incomplete = Livewire::test(TreeCompare::class)->call('compare')->assertSet('hasCompared', false)
+            ->assertSee('第一次、第二次輸入未完成（日期有缺），請檢查。');
+        $this->assertArrayNotHasKey('xjs', $incomplete->effects);
+        $incomplete->assertSee('比對結果');
         foreach (['record1', 'record2'] as $table) {
             $db->table($table)->update(['date' => '2027-01-02', 'dbh' => 3]);
         }
@@ -130,6 +132,7 @@ class HapenTreeEntryTest extends TestCase
         $db->table('record2')->where('stemid', '0001.0')->update(['alternote' => '{"other":"更正","qx":0}']);
         $component = Livewire::test(TreeCompare::class)->call('compare')
             ->assertSet('differenceCount', 0)->assertSee('兩次輸入資料皆相符');
+        $component->call('downloadExcel')->assertFileDownloaded();
         $db->table('record2')->where('stemid', '0001.0')->update(['note' => '第二份不同']);
         $before = $db->table('record2')->orderBy('id')->get()->toJson();
         $component->call('compare')->assertSet('differenceCount', 1)->assertSee('note 資料不合');
@@ -150,20 +153,24 @@ class HapenTreeEntryTest extends TestCase
         $this->initialize();
         $db = DB::connection('hapen_tree');
         foreach (['record1', 'record2'] as $table) {
+            $db->table($table)->update(['date' => '2027-01-02', 'dbh' => 3]);
             $row = (array) $db->table($table)->first();
             unset($row['id']);
             for ($index = 10; $index < 70; $index++) {
                 $db->table($table)->insert(array_replace($row, ['source_id' => $index, 'tag' => 'T'.$index, 'stemid' => 'T'.$index.'.0']));
             }
         }
+        $db->table('record2')->update(['note' => '第二次不同', 'dbh' => 4]);
         $component = Livewire::test(TreeCompare::class)->call('compare')->assertSet('differenceCount', 126)
             ->assertCount('rows', 100)->call('nextPage')->assertSet('page', 2)->assertCount('rows', 26)
             ->call('nextPage')->assertSet('page', 2)->call('previousPage')->assertSet('page', 1);
         session()->forget($component->get('resultKey'));
         $component->call('nextPage')->assertSet('hasCompared', false)->assertSee('比對結果已失效');
         $component = Livewire::test(TreeCompare::class);
+        $downloadComponent = Livewire::test(TreeCompare::class);
         $this->loginAs(true, false);
         $component->call('compare')->assertForbidden();
+        $downloadComponent->call('downloadExcel')->assertForbidden();
         Livewire::test(TreeCompare::class)->assertForbidden();
     }
 

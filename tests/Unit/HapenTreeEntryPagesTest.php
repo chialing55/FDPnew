@@ -71,7 +71,7 @@ class HapenTreeEntryPagesTest extends TestCase
     public function test_geo_comparison_reuses_the_shared_page_and_escapes_difference_content(): void
     {
         $html = view('livewire.fushan.geo-tree-survey-compare', [
-            'statusNote' => '測試比對', 'hasCompared' => true, 'eligible' => 10, 'locked' => 2,
+            'statusNote' => '測試比對', 'comparisonError' => '', 'hasCompared' => true, 'eligible' => 10, 'locked' => 2,
             'differenceCount' => 1, 'page' => 1, 'lastPage' => 2,
             'rows' => [['qx' => 0, 'qy' => 1, 'sqx' => 1, 'sqy' => 2, 'stemid' => '0001.0',
                 'field' => '特殊修改', 'first' => '<script>bad()</script>', 'second' => '{"other":"修改"}', 'message' => '特殊修改 資料不合']],
@@ -83,4 +83,21 @@ class HapenTreeEntryPagesTest extends TestCase
         $this->assertStringNotContainsString('<script>bad()', $html);
         $this->assertStringContainsString('不會修改任一次輸入', $html);
     }
+    public function test_comparison_expands_the_entire_shared_shell_only_when_a_table_is_visible(): void
+    {
+        foreach ([
+            [false, '', 0, 'narrow'],
+            [false, '輸入未完成，請檢查。', 0, 'narrow'],
+            [true, '', 0, 'narrow'],
+            [true, '', 1, 'standard'],
+        ] as [$compared, $error, $count, $width]) {
+            $html = view('components.data-entry.comparison', [
+                'title' => '資料比對', 'statusNote' => '測試', 'hasCompared' => $compared,
+                'comparisonError' => $error, 'differenceCount' => $count, 'eligible' => 1,
+            ])->render();
+            $this->assertStringContainsString('workspace-content-body--'.$width, $html);
+            $this->assertSame($count > 0, str_contains($html, '<table'));
+        }
+    }
+
 }
