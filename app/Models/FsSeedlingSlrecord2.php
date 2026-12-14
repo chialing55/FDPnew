@@ -8,6 +8,6 @@ use Illuminate\Database\Eloquent\Model;
 class FsSeedlingSlrecord2 extends Model
 {
     use HasFactory;
-    protected $table = "slrecord2";
+    protected $table = "record2";
     protected $connection = 'mysql3';
 }

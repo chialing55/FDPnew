@@ -15,11 +15,13 @@
 
 ### `seedling_individuals`
 
-保存個體層級資料，包括 `mtag`、Trap、Plot、物種 `csp`、位置 `x／y`、合併目標及軟刪除狀態。
+保存個體層級資料，包括 `mtag`、Trap、Plot、物種 `csp`、位置 `x／y`、合併目標 `merge_to`（nullable unsigned int，指向目標個體 id）及軟刪除狀態。
+
+X／Y 的 `-1` 表示座標缺資料，與有效座標 `0` 不同；匯入檢查接受 `-1` 或 0～100，並保留原值。
 
 ### `seedling_stems`
 
-保存枝幹層級資料，包括 `mtag`、`tag`、枝號 `ind`、是否萌蘗 `sprout` 及軟刪除狀態。一個個體可以有主幹及多個萌蘗枝幹。
+保存枝幹層級資料，包括 `mtag`、`tag`、枝號 `ind`、是否萌蘗 `sprout`、改號目標 `merge_to`（nullable unsigned int，指向目標 Stem id）及軟刪除狀態。一個個體可以有主幹及多個萌蘗枝幹。
 
 ### `seedling_records`
 
@@ -27,7 +29,9 @@
 
 ### `seedling_cov`
 
-保存 Trap／Plot 的調查日期、地表覆蓋度 `cov`、冠層光度 `canopy`、note 與更新者。
+保存 census、年、月、Trap／Plot 的調查日期、地表覆蓋度 `cov`、冠層光度 `canopy`、note 與更新者。
+
+census 為必要的調查期次，與 seedling_records 使用同一期次；保留既有年月及日期欄位。歷史資料依 seedling_records 的 year／month 唯一對應回填，無法唯一對應時 migration 停止。第 58 次調查年份更正與覆蓋度歷史 census 回填的條件、migration 及驗證見[資料修復紀錄](data-corrections.md)。
 
 ### `seedling`
 
@@ -37,11 +41,15 @@
 
 | 資料內容 | 第一次輸入 | 第二次輸入 | 正式資料 |
 | --- | --- | --- | --- |
-| 小苗調查 | `slrecord1` | `slrecord2` | individuals、stems、records |
+| 小苗調查 | `record1` | `record2` | individuals、stems、records |
 | 樣區環境 | `slcov1` | `slcov2` | `seedling_cov` |
 | 撿到環 | `slroll1` | `slroll2` | 無獨立正式大表；匯入前留存與查核 |
 
-`slrecord` 是建立下一次輸入名單的中介工作表。工作表不是正式資料；未完成兩次輸入、比對與管理員匯入前，不會出現在正式資料檢視及下載結果。
+`record1／record2` 由最新一期正式資料依紀錄紙共用篩選規則初始化，不另建 slrecord 中介表。工作表不是正式資料；未完成兩次輸入、比對與管理員匯入前，不會出現在正式資料檢視及下載結果。
+
+兩工作表皆有隱藏、唯讀的 nullable `source_id`，指向來源 `seedling_records.id`。初始名單及補入的歷史主幹保存來源，本次真正新增的苗為 NULL；以此區分原名單與新增資料，不再用流水號上限。source_id 不顯示於輸入及修改表格，不參與雙次比對，也不接受用戶端寫入。判斷 Recruit 是否由 O 自動轉 S 時，透過此 id 回查來源；不另存 original_recruit。前次 R 在本次初始化成 O，回復時亦視為本次 O 基準。
+
+`2026_12_11_000001_rename_fs_seedling_entry_tables` 將 slrecord1／2 改名並保留既有資料，新增 source_id；只有能唯一對應本次以前最後一期正式紀錄時回填。不變更舊歷史備份表名。record1 保留 alternote_completed／deleted_at，record2 沒有這兩欄。舊 slrecord 不再被程式讀寫，但 migration 不擅自刪除既有舊表或內容。
 
 ## 四、調查欄位與代碼
 
@@ -59,8 +67,12 @@
 | 代碼 | 意義 |
 | --- | --- |
 | R | 本次新增苗 |
-| O | 過去漏記的舊苗，note 須說明「漏作」 |
+| O | 舊苗；過去漏記而補入的舊苗，note 須說明「漏作」 |
 | T | DBH ≥ 1 cm，因萌蘗而納入調查的樹苗 |
+| S | 原本為小苗，後來長大至 DBH > 1 cm，長度、子葉數及真葉數記 -2；存活狀態另外填寫 |
+| N | 先前已消失的工作名單標記 |
+
+Status 的研究代碼為 A／G／D／N；T／S 屬於 Recruit。新增苗 Recruit 選項維持 R／O／T，舊苗長大使用 Recruit=S，存活時 Status=A。2026-12-11 本機正式資料查核：recruit=S 有 185 筆、status=S 無資料。輸入時原 O 的主幹／分支三個量測皆 -2 會自動轉 S，誤填還原與備註提醒見資料輸入文件。
 
 ### 量測特殊值
 
@@ -100,3 +112,9 @@
 - [資料檢視](data-viewer.md)：正式整併資料的查詢與篩選。
 - [資料下載](data-download.md)：census 範圍及輸出欄位。
 - [程式維護對照](technical-maintenance.md)：程式、資料表與維護責任。
+
+## 操作中資料表的儲存引擎
+
+`record1／record2`、`slcov1／slcov2`、`slroll1／slroll2`、`seedling_individuals`、`seedling_stems`、`seedling_records`、`seedling_cov` 及現行 `seedling` 統一使用 InnoDB。migration `2026_12_14_000003_use_innodb_for_fs_seedling_active_tables` 只轉換明列且已存在的表，不改欄位、資料或歷史備份；已是 InnoDB 者略過。新建 record1／2 明確指定 InnoDB，seedling 重建保留既有 InnoDB 表，只更換資料。
+
+歷史備份與已停用的 slrecord 中介表維持原引擎，不強制轉為 MyISAM；新備份使用 CREATE TABLE LIKE 時沿用來源的 InnoDB。引擎轉換屬 DDL，執行前先備份，逐表轉換失敗時核對已完成範圍後重試，不可自動轉回 MyISAM。
