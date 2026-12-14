@@ -111,7 +111,7 @@
 
     <section class="text_box workspace-content-panel" data-entry-section="grid" hidden>
         <div class="loading-container" wire:loading.class="visible"><div class="loading-spinner"></div></div>
-        <h2>第 {{ $thiscensus }} 次（{{ $census2date['date'] }}）調查輸入</h2><hr>
+        <h2>調查輸入｜第 {{ $thiscensus }} 次（{{ $census2date['date'] }}）</h2><hr>
         <x-data-entry.note>
             <ul>
                 <li><b>輸入資料後需按 <button class="datasavebutton button--auto-width" type="button">儲存</button>，才能確實將資料儲存。</b></li>

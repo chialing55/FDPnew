@@ -10,18 +10,18 @@ use Illuminate\Support\Facades\Log;
 // use Illuminate\Support\Facades\Input;
 use App\Http\Controllers\Controller;
 
+use App\Services\Fushan\SeedlingRenumberingService;
 use App\Models\FsSeedlingCov;
 use App\Models\FsSeedlingSlcov1;
 use App\Models\FsSeedlingSlcov2;
-use App\Models\FsSeedlingSlrecord;
 use App\Models\FsSeedlingSlrecord1;
 use App\Models\FsSeedlingSlrecord2;
 use App\Models\FsSeedlingSlroll1;
 use App\Models\FsSeedlingSlroll2;
 use App\Models\PlantCatalog\SiteSpecies;
 
-use App\Jobs\FsSeedlingDataCheck;
-use App\Jobs\FsSeedlingRecruitCheck;
+use App\Services\Fushan\SeedlingEntryValidator;
+use App\Services\Fushan\SeedlingMainStemService;
 
 use App\Jobs\SeedlingAddButton;
 use App\Support\ResolvesActorAccount;
@@ -292,6 +292,31 @@ class SeedlingSaveController extends Controller
         }
     }
 
+    private function entryGridError(int $row, array $data, string $message, string $fallback = 'date'): array
+    {
+        $field = $fallback;
+        if (str_contains($message, '空白') || str_contains($message, '不完整')) {
+            foreach (['date', 'plot', 'tag', 'csp', 'ht', 'leafno', 'cov', 'canopy'] as $required) {
+                if (array_key_exists($required, $data) && trim((string) $data[$required]) === '') {
+                    $field = $required;
+                    break;
+                }
+            }
+        }
+        foreach (['日期' => 'date', '覆蓋度' => 'cov', '光度' => 'canopy', '長度' => 'ht', '子葉' => 'cotno', '真葉' => 'leafno', '葉片' => 'leafno', '狀態' => 'status', '種類' => 'csp', 'Tag' => 'tag', 'Plot' => 'plot', '位置' => 'x'] as $label => $candidate) {
+            if (str_contains($message, $label)) {
+                $field = $candidate;
+                break;
+            }
+        }
+
+        if (preg_match('/^([a-z]+) /', $message, $match) && array_key_exists($match[1], $data)) {
+            $field = $match[1];
+        }
+
+        return ['row' => $row, 'field' => $field, 'code' => 'validation', 'message' => strip_tags($message)];
+    }
+
     public function getRedata($entry, $trap)
     {
         //存檔後都需重新產生資料
@@ -311,41 +336,21 @@ class SeedlingSaveController extends Controller
 
         $tablecov = $this->getTableInstanceCov($entry);
         $table = $this->getTableInstance($entry);
-        $pass = '1';
-        $finishnote = '';
-        $cov = $tablecov::query()->where('date', 'like', '0000-00-00')->get();
-        if (count($cov) != '0') {
-            foreach ($cov as $temp) {
-                $traplist[] = $temp['trap'];
-            }
-            $traplist = array_unique($traplist);
-            sort($traplist);
-            $string = implode(", ", $traplist);
-            $finishnote = '有資料未輸入完成 [' . $string . ']';
-        } else {
-
-            $data = $table::query()->where('date', 'like', '0000-00-00')->get();
-            if (count($data) != '0') {
-                foreach ($data as $temp) {
-                    $traplist[] = $temp['trap'];
-                }
-                $traplist = array_unique($traplist);
-                sort($traplist);
-                $string = implode(", ", $traplist);
-                $finishnote = '有資料未輸入完成 [' . $string . ']';
-            }
-        }
-
-        if ($finishnote == '') {
-            $finishnote = '輸入完成';
-        }
-
-        // echo $user;
+        $tableroll = $this->getTableInstanceRoll($entry);
+        $errors = app(SeedlingEntryValidator::class)->survey(
+            $tablecov::query()->orderBy('trap')->orderBy('plot')->get(),
+            $table::query()->orderBy('trap')->orderBy('plot')->orderBy('tag')->get(),
+            $tableroll::query()->orderBy('trap')->orderBy('plot')->orderBy('tag')->get(),
+            $table,
+        );
+        $pass = $errors === [] ? '1' : '0';
+        $finishnote = $errors === [] ? '輸入完成' : '尚有 ' . count($errors) . ' 筆資料未通過檢查，請修正後重新儲存。';
 
         return [
             'result' => 'ok',
             'pass' => $pass,
-            ...$this->noteField('finishnote', $finishnote, $pass !== '1')
+            'errors' => $errors,
+            ...$this->noteField('finishnote', $finishnote, $pass !== '1'),
         ];
     }
     //地被資料儲存
@@ -368,21 +373,9 @@ class SeedlingSaveController extends Controller
             if ($savecov[$i]['date'] == '') {
                 $savecov[$i]['date'] = '0000-00-00';
             }
-            //地被資料基本檢查
-            if ($savecov[$i]['date'] == '0000-00-00') {
-                $covsavenote = '需有日期資料';
-                $hasCovError = true;
-                break;
-            }
-
-            if ($savecov[$i]['canopy'] == '' || $savecov[$i]['date'] == '' || $savecov[$i]['cov'] == '') {
-                $covsavenote = '資料有空白值';
-                $hasCovError = true;
-                break;
-            }
-
-            if ($savecov[$i]['cov'] < 0 || $savecov[$i]['cov'] > 100) {
-                $covsavenote = '覆蓋度資料有誤';
+            $check = app(SeedlingEntryValidator::class)->environment($savecov[$i]);
+            if ($check['pass'] !== '1') {
+                $covsavenote = $check['datasavenote'];
                 $hasCovError = true;
                 break;
             } else {
@@ -396,6 +389,8 @@ class SeedlingSaveController extends Controller
 
         return [
             'result' => 'ok',
+            'errors' => $hasCovError ? [$this->entryGridError($i, $savecov[$i], $covsavenote)] : [],
+            'covs' => $tablecov::where('trap', $savecov[0]['trap'])->orderBy('plot')->get(),
             // 'covs' => $slcov,
             ...$this->noteField('covsavenote', $covsavenote, $hasCovError),
 
@@ -411,216 +406,148 @@ class SeedlingSaveController extends Controller
         $workRows = $payload['workRows'] ?? [];
         $identityRows = $payload['identityRows'] ?? [];
         $masterRows = $payload['masterRows'] ?? [];
+        $individualRows = $payload['individualRows'] ?? [];
         $user = $this->actorAccount($request);
         $from = (string) ($payload['from'] ?? '');
         $currentTag = (string) ($payload['tag'] ?? '');
 
-        if (!is_array($workRows) || !is_array($identityRows) || !is_array($masterRows)) {
+        if (!is_array($workRows) || !is_array($identityRows) || !is_array($masterRows) || !is_array($individualRows)) {
             return [
                 'result' => 'error',
                 'datasavenote' => '資料格式錯誤。',
                 'datasavenote_type' => 'error',
+
             ];
+        }
+
+        $request->validate([
+            'tag' => ['required', 'string'],
+            'workRows.*.alternote_completed' => ['sometimes', 'required', 'boolean'],
+        ]);
+        if ($from !== 'alternote') {
+            $workRows = [];
         }
 
         $savedTag = $currentTag;
         $updatedAt = now()->toDateTimeString();
-        $duplicateNote = $this->seedlingUpdateDuplicateNumberNote($identityRows);
-        if ($duplicateNote !== '') {
-            return [
-                'result' => 'error',
-                'datasavenote' => $duplicateNote,
-                'datasavenote_type' => 'error',
-            ];
-        }
+        $analysisTags = [];
 
-        $analysisTags = $this->collectAffectedSeedlingTags($workRows, $identityRows, $masterRows);
-
+        $errorContext = null;
         try {
-            DB::connection('mysql3')->transaction(function () use ($workRows, $identityRows, $masterRows, $user, $updatedAt, &$savedTag) {
+            DB::connection('mysql3')->transaction(function () use ($workRows, $identityRows, $masterRows, $individualRows, $user, $updatedAt, $currentTag, $from, &$analysisTags, &$savedTag, &$errorContext) {
+            $this->assertSeedlingUpdateScope($individualRows, $identityRows, $masterRows, $workRows, $currentTag, $from);
+            $renumbering = app(SeedlingRenumberingService::class);
+            $plan = $renumbering->plan($individualRows, $identityRows, $currentTag);
+            $newRecords = $this->prepareSeedlingNewRecords($masterRows, $currentTag, $errorContext);
+            $validateRecordIds = [];
+            $validateRelatedIds = [];
+            $completions = [];
             foreach ($workRows as $row) {
-                if (!is_array($row)) {
-                    continue;
+                if (!is_array($row) || !array_key_exists('alternote_completed', $row)) continue;
+                $originalTag = DB::connection('mysql3')->table('record1')
+                    ->where('id', $row['work_id'] ?? $row['id'] ?? null)
+                    ->whereNull('deleted_at')->value('tag');
+                if ($originalTag === null) continue;
+                $value = (bool) $row['alternote_completed'];
+                if (isset($completions[$originalTag]) && $completions[$originalTag]['value'] !== $value) {
+                    throw new \DomainException('同一分支的特殊修改完成狀態必須一致。');
                 }
-
-                $workId = $row['work_id'] ?? $row['id'] ?? null;
-                if (!$workId) {
-                    continue;
-                }
-
-                ['tag' => $tag, 'mtag' => $mtag] = $this->seedlingIdentityValues($row);
-
-                $update = $this->onlySeedlingUpdateFields($row, [
-                    'census', 'year', 'month', 'date', 'trap', 'plot', 'tag', 'mtag', 'csp',
-                    'ht', 'cotno', 'leafno', 'ind', 'note', 'recruit', 'status', 'sprout',
-                    'x', 'y', 'alternote',
-                ]);
-
-                if ($tag !== '') {
-                    $update['tag'] = $tag;
-                    $savedTag = $tag;
-                }
-                if ($mtag !== '') {
-                    $update['mtag'] = $mtag;
-                }
-                $update['updated_id'] = $user;
-
-                DB::connection('mysql3')
-                    ->table('slrecord1')
-                    ->where('id', $workId)
-                    ->update($update);
+                $completions[$originalTag] = [
+                    'value' => $value,
+                    'ids' => DB::connection('mysql3')->table('record1')->where('tag', $originalTag)
+                        ->whereNull('deleted_at')->pluck('id')->all(),
+                ];
             }
-
-            foreach ($identityRows as $row) {
-                if (!is_array($row)) {
+            foreach ($individualRows as $index => $row) {
+                $errorContext = "individualRows.$index";
+                if (!is_array($row) || empty($row['individual_id'])) {
                     continue;
                 }
-
-                [
-                    'tag' => $tag,
-                    'mtag' => $mtag,
-                    'originalTag' => $originalTag,
-                    'originalMtag' => $originalMtag,
-                    'isSprout' => $isSprout,
-                ] = $this->seedlingIdentityValues($row);
-                if ($tag !== "") {
-                    $savedTag = $tag;
+                $individual = DB::connection('mysql3')->table('seedling_individuals')
+                    ->where('id', $row['individual_id'])->first();
+                if (!$individual || $individual->deleted_at !== null) {
+                    continue;
                 }
-
-                $stemId = $row["stem_id"] ?? null;
-                if ($stemId) {
-                    $stemUpdate = $this->onlySeedlingUpdateFields($row, ["mtag", "tag", "sprout"]);
-                    $stemUpdate["ind"] = 1;
-                    if ($tag !== "") {
-                        $stemUpdate["tag"] = $tag;
-                        $stemUpdate = $this->withSeedlingStemBranch($stemUpdate, $tag);
-                    }
-                    if ($mtag !== "") {
-                        $stemUpdate["mtag"] = $mtag;
-                    }
-                    if (($tag !== "" && $tag !== $originalTag) || ($mtag !== "" && $mtag !== $originalMtag)) {
-                        $oldStem = DB::connection("mysql3")
-                            ->table("seedling_stems")
-                            ->where("id", $stemId)
-                            ->first();
-
-                        if ($oldStem) {
-                            $newStem = (array) $oldStem;
-                            unset($newStem["id"]);
-                            $newStem = array_merge($newStem, $stemUpdate, [
-                                "deleted_at" => null,
-                                "updated_id" => $user,
-                                "updated_at" => $updatedAt,
-                            ]);
-
-                            DB::connection("mysql3")
-                                ->table("seedling_stems")
-                                ->insert($newStem);
-
-                            DB::connection("mysql3")
-                                ->table("seedling_stems")
-                                ->where("id", $stemId)
-                                ->update([
-                                    "deleted_at" => $updatedAt,
-                                    "updated_id" => $user,
-                                    "updated_at" => $updatedAt,
-                                ]);
-                        }
-                    } else {
-                        $this->updateChangedSeedlingRow('seedling_stems', $stemId, $stemUpdate, $user, $updatedAt);
-                    }
+                $values = $this->onlySeedlingUpdateFields($row, ['trap', 'plot', 'csp', 'x', 'y']);
+                if (Schema::connection('mysql3')->hasColumn('seedling_individuals', 'spcode')
+                    && array_key_exists('csp', $values)) {
+                    $values['spcode'] = $this->spcodeForCsp($values['csp']);
                 }
-
-                $individualId = $row["individual_id"] ?? null;
-                if ($individualId && !$isSprout) {
-                    $individualUpdate = $this->onlySeedlingUpdateFields($row, ["mtag", "trap", "plot", "x", "y", "csp"]);
-                    if (Schema::connection('mysql3')->hasColumn('seedling_individuals', 'spcode')
-                        && array_key_exists('csp', $individualUpdate)) {
-                        $individualUpdate['spcode'] = $this->spcodeForCsp($individualUpdate['csp']);
+                $changedValues = $this->changedSeedlingUpdateFields('seedling_individuals', $individual->id, $values);
+                if ($changedValues !== []) {
+                    $validation = app(SeedlingEntryValidator::class)->managementIndividual(array_merge((array) $individual, $values));
+                    if ($validation['pass'] !== '1') {
+                        $errorContext .= empty($validation['field']) ? '' : '.'.$validation['field'];
+                        throw new \DomainException($validation['datasavenote']);
                     }
-                    if ($mtag !== "") {
-                        $individualUpdate["mtag"] = $mtag;
-                    }
-                    if ($originalMtag !== "" && $mtag !== "" && $mtag !== $originalMtag) {
-                        $oldIndividual = DB::connection("mysql3")
-                            ->table("seedling_individuals")
-                            ->where("id", $individualId)
-                            ->first();
-
-                        if ($oldIndividual) {
-                            $newIndividual = (array) $oldIndividual;
-                            unset($newIndividual["id"]);
-                            $newIndividual = array_merge($newIndividual, $individualUpdate, [
-                                "mtag" => $mtag,
-                                "merge_to" => null,
-                                "deleted_at" => null,
-                                "updated_id" => $user,
-                                "updated_at" => $updatedAt,
-                            ]);
-
-                            $existingNewIndividual = DB::connection("mysql3")
-                                ->table("seedling_individuals")
-                                ->where("mtag", $mtag)
-                                ->whereNull("deleted_at")
-                                ->first();
-
-                            if ($existingNewIndividual) {
-                                DB::connection("mysql3")
-                                    ->table("seedling_individuals")
-                                    ->where("id", $existingNewIndividual->id)
-                                    ->update($newIndividual);
-                            } else {
-                                DB::connection("mysql3")
-                                    ->table("seedling_individuals")
-                                    ->insert($newIndividual);
-                            }
-
-                            DB::connection("mysql3")
-                                ->table("seedling_individuals")
-                                ->where("id", $individualId)
-                                ->update([
-                                    "deleted_at" => $updatedAt,
-                                    "merge_to" => $mtag,
-                                    "updated_id" => $user,
-                                    "updated_at" => $updatedAt,
-                                ]);
-                        }
-                    } else {
-                        $this->updateChangedSeedlingRow('seedling_individuals', $individualId, $individualUpdate, $user, $updatedAt);
-                    }
+                    $this->updateChangedSeedlingRow('seedling_individuals', $individual->id, $changedValues, $user, $updatedAt);
+                    $analysisTags = array_merge($analysisTags, DB::connection('mysql3')->table('seedling_stems')
+                        ->where('mtag', $individual->mtag)->whereNull('deleted_at')->pluck('tag')->all());
                 }
-
-                if ($tag !== "" && $originalTag !== "" && $tag !== $originalTag) {
-                    DB::connection("mysql3")
-                        ->table("seedling_records")
-                        ->where("tag", $originalTag)
-                        ->update([
-                            "tag" => $tag,
-                            "updated_id" => $user,
-                            "updated_at" => $updatedAt,
-                        ]);
+                $workValues = $this->onlySeedlingUpdateFields($changedValues, ['trap', 'plot', 'csp', 'x', 'y']);
+                if ($from === 'alternote' && $workValues !== []) {
+                    DB::connection('mysql3')->table('record1')->where('mtag', $individual->mtag)->whereNull('deleted_at')
+                        ->update(array_merge($workValues, ['updated_id' => $user]));
                 }
             }
 
-            foreach ($masterRows as $row) {
+            foreach ($masterRows as $index => $row) {
+                $errorContext = "masterRows.$index";
                 if (!is_array($row)) {
                     continue;
                 }
 
                 $recordId = $row["record_id"] ?? $row["id"] ?? null;
-                if (!$recordId) {
+                if (!$recordId || !DB::connection('mysql3')->table('seedling_records')->where('id', $recordId)->whereNull('deleted_at')->exists()) {
                     continue;
                 }
 
                 $recordUpdate = $this->onlySeedlingUpdateFields($row, [
-                    "census", "year", "month", "date", "ht", "cotno", "leafno",
+                    "date", "ht", "cotno", "leafno",
                     "recruit", "status", "note",
                 ]);
-                $this->updateChangedSeedlingRow('seedling_records', $recordId, $recordUpdate, $user, $updatedAt);
+                validator($recordUpdate, ['note' => ['nullable', 'string', 'max:255']])->validate();
+                $recordChanges = $this->changedSeedlingUpdateFields('seedling_records', $recordId, $recordUpdate);
+                if ($recordChanges !== []) {
+                    if (array_intersect(array_keys($recordChanges), ['date', 'ht', 'cotno', 'leafno', 'recruit', 'status']) !== []) $validateRecordIds[] = $recordId;
+                    if (array_intersect(array_keys($recordChanges), ['ht', 'status']) !== []) $validateRelatedIds[] = $recordId;
+                    $this->updateChangedSeedlingRow('seedling_records', $recordId, $recordUpdate, $user, $updatedAt);
+                    $analysisTags[] = DB::connection('mysql3')->table('seedling_records')->where('id', $recordId)->value('tag');
+                }
             }
 
-            });
+            foreach ($newRecords as $record) {
+                $record['updated_id'] = $user;
+                $record['updated_at'] = $updatedAt;
+                if (Schema::connection('mysql3')->hasColumn('seedling_records', 'created_at')) {
+                    $record['created_at'] = $updatedAt;
+                }
+                $newId = DB::connection('mysql3')->table('seedling_records')->insertGetId($record);
+                $validateRecordIds[] = $newId;
+                $validateRelatedIds[] = $newId;
+                $analysisTags[] = $record['tag'];
+            }
+
+            $this->validateSeedlingManagedRecords($validateRecordIds, $validateRelatedIds, $masterRows, $errorContext);
+            $errorContext = null;
+
+            foreach ($completions as $originalTag => $completion) {
+                if ($originalTag === $currentTag) {
+                    $savedTag = (string) DB::connection('mysql3')->table('record1')
+                        ->whereIn('id', $completion['ids'])->value('tag');
+                }
+                DB::connection('mysql3')->table('record1')->whereIn('id', $completion['ids'])
+                    ->whereNull('deleted_at')->where('alternote_completed', '!=', $completion['value'])->update([
+                        'alternote_completed' => $completion['value'],
+                        'updated_id' => $user,
+                        'updated_at' => $updatedAt,
+                    ]);
+            }
+            $map = $renumbering->apply($plan, $from, $user, $updatedAt);
+            $savedTag = $map[$currentTag] ?? $currentTag;
+            $analysisTags = array_values(array_unique(array_merge($analysisTags, array_keys($map), array_values($map))));
             $this->syncSeedlingAnalysisRows($analysisTags);
+            });
         } catch (\Throwable $e) {
             Log::error('seedling.saveupdate.failed', [
                 'tag' => $currentTag,
@@ -632,6 +559,9 @@ class SeedlingSaveController extends Controller
                 'result' => 'error',
                 'datasavenote' => '資料儲存失敗：' . $e->getMessage(),
                 'datasavenote_type' => 'error',
+                'errors' => $errorContext === null ? [] : ($e instanceof \Illuminate\Validation\ValidationException
+                    ? collect($e->errors())->mapWithKeys(fn ($messages, $field) => [$errorContext.'.'.$field => $messages])->all()
+                    : [$errorContext => [$e->getMessage()]]),
             ];
         }
 
@@ -644,116 +574,209 @@ class SeedlingSaveController extends Controller
         ];
     }
 
+    private function assertSeedlingUpdateScope(array $individualRows, array $stemRows, array $recordRows, array $workRows, string $tag, string $from): void
+    {
+        $db = DB::connection('mysql3');
+        $mtags = $db->table('seedling_stems')->where('tag', $tag)->whereNull('deleted_at')->pluck('mtag')
+            ->merge($db->table('seedling_individuals')->where('mtag', explode('.', $tag)[0])->whereNull('deleted_at')->pluck('mtag'));
+        if ($from === 'alternote') {
+            $mtags = $mtags->merge($db->table('record1')->where('tag', $tag)->whereNull('deleted_at')->pluck('mtag'));
+        }
+        $mtags = $mtags->filter()->unique()->all();
+        $tags = $db->table('seedling_stems')->whereIn('mtag', $mtags)->pluck('tag')->push($tag);
+        if ($from === 'alternote') $tags = $tags->merge($db->table('record1')->whereIn('mtag', $mtags)->pluck('tag'));
+        $groups = [
+            ['seedling_individuals', $individualRows, 'individual_id', 'mtag', $mtags],
+            ['seedling_stems', $stemRows, 'stem_id', 'mtag', $mtags],
+            ['seedling_records', $recordRows, 'record_id', 'tag', $tags->unique()->all()],
+            ['record1', $workRows, 'work_id', 'tag', $tags->unique()->all()],
+        ];
+        foreach ($groups as [$table, $rows, $idField, $field, $allowed]) {
+            $ids = collect($rows)->filter(fn ($row) => is_array($row))
+                ->map(fn ($row) => $row[$idField] ?? $row['id'] ?? null)->filter()->unique()->all();
+            if ($ids === []) continue;
+            if ($db->table($table)->whereIn('id', $ids)->whereNull('deleted_at')->whereNotIn($field, $allowed)->exists()) {
+                throw new \DomainException('修改資料不屬於目前查詢的小苗，請重新載入。');
+            }
+        }
+    }
+
+    private function prepareSeedlingNewRecords(array $rows, string $currentTag, ?string &$errorContext = null): array
+    {
+        if (!collect($rows)->contains(fn ($row) => is_array($row) && empty($row['record_id']) && empty($row['id']))) return [];
+        $db = DB::connection('mysql3');
+        $fields = ['census', 'year', 'month', 'date', 'tag', 'ht', 'cotno', 'leafno', 'recruit', 'status', 'note'];
+        $records = [];
+        $keys = [];
+        $periods = collect(app(SeedlingEntryValidator::class)->censusPeriods())->keyBy('census');
+        $mtags = $db->table('seedling_stems')->where('tag', $currentTag)->whereNull('deleted_at')->pluck('mtag')
+            ->merge($db->table('seedling_individuals')->where('mtag', $currentTag)->whereNull('deleted_at')->pluck('mtag'))->unique()->all();
+        $allowedTags = $db->table('seedling_stems as st')
+            ->join('seedling_individuals as i', 'st.mtag', '=', 'i.mtag')
+            ->whereIn('st.mtag', $mtags)->whereNull('st.deleted_at')->whereNull('i.deleted_at')
+            ->lockForUpdate()->pluck('st.tag')->all();
+        foreach ($rows as $index => $row) {
+            $errorContext = "masterRows.$index";
+            if (!is_array($row) || !empty($row['record_id']) || !empty($row['id'])) continue;
+            $data = $this->onlySeedlingUpdateFields($row, $fields);
+            // 忽略完全空白的新增列，不將預設空值當成新增調查。
+            if (!collect(array_intersect_key($row, array_flip($fields)))->contains(fn ($value) => $value !== null && trim((string) $value) !== '')) continue;
+            $data['tag'] = strtoupper(trim((string) ($data['tag'] ?? '')));
+            $data = validator($data, [
+                'census' => ['required', 'integer', 'min:1'],
+                'date' => ['required', 'date_format:Y-m-d'],
+                'tag' => ['required', 'string', 'max:12'],
+                'ht' => ['nullable', 'numeric'],
+                'cotno' => ['nullable', 'integer'],
+                'leafno' => ['nullable', 'integer'],
+                'recruit' => ['nullable', 'string', 'max:2'],
+                'status' => ['nullable', 'in:A,G,D,N'],
+                'note' => ['nullable', 'string', 'max:255'],
+            ])->validate();
+            $period = $periods->get((int) $data['census']);
+            if (!$period) throw new \DomainException('新增調查僅限已存在的 census：'.$data['census']);
+            if (!$period['valid']) throw new \DomainException('該 census 的調查年月不唯一或無效，請先確認正式資料：'.$data['census']);
+            $data['year'] = $period['year'];
+            $data['month'] = $period['month'];
+            if (!in_array($data['tag'], $allowedTags, true)) {
+                throw new \DomainException('新增調查 tag 必須是目前小苗有效的主幹或分支：' . $data['tag']);
+            }
+            $key = $data['tag'] . ':' . (int) $data['census'];
+            if (isset($keys[$key]) || $db->table('seedling_records')->where('tag', $data['tag'])
+                ->where('census', $data['census'])->lockForUpdate()->first(['id'])) {
+                throw new \DomainException('同一 tag 與 census 已有調查紀錄（包含已軟刪除資料），請先確認舊資料：' . $key);
+            }
+            $keys[$key] = true;
+            foreach (['ht', 'cotno', 'leafno', 'recruit', 'status', 'note'] as $field) {
+                if (($data[$field] ?? '') === '') $data[$field] = null;
+            }
+            $data['cotno'] ??= 0;
+            $records[] = $data;
+        }
+        $errorContext = null;
+        return $records;
+    }
+
+    private function validateSeedlingManagedRecords(array $ids, array $relatedIds, array $submittedRows = [], ?string &$errorContext = null): void
+    {
+        $db = DB::connection('mysql3');
+        foreach (array_unique($relatedIds) as $id) {
+            $main = $db->table('seedling_records as r')->join('seedling_stems as st', 'r.tag', '=', 'st.tag')
+                ->where('r.id', $id)->whereNull('st.deleted_at')->where('st.sprout', 'FALSE')->select('st.mtag', 'r.census')->first();
+            if ($main) $ids = array_merge($ids, $db->table('seedling_records as r')->join('seedling_stems as st', 'r.tag', '=', 'st.tag')
+                ->where('st.mtag', $main->mtag)->where('r.census', $main->census)->whereNull('st.deleted_at')->whereNull('r.deleted_at')->pluck('r.id')->all());
+        }
+        foreach (array_unique($ids) as $id) {
+            $record = $db->table('seedling_records')->where('id', $id)->first();
+            $errorContext = "recordKeys.$id";
+            foreach ($submittedRows as $index => $submitted) {
+                if (!is_array($submitted)) continue;
+                if ((string) ($submitted['record_id'] ?? $submitted['id'] ?? '') === (string) $id
+                    || (empty($submitted['record_id']) && empty($submitted['id'])
+                        && strtoupper(trim((string) ($submitted['tag'] ?? ''))) === $record->tag
+                        && (string) ($submitted['census'] ?? '') === (string) $record->census)) {
+                    $errorContext = "masterRows.$index";
+                    break;
+                }
+            }
+
+            $stem = $db->table('seedling_stems')->where('tag', $record->tag)->whereNull('deleted_at')->first();
+            $individual = $stem ? $db->table('seedling_individuals')->where('mtag', $stem->mtag)->whereNull('deleted_at')->first() : null;
+            if (!$stem || !$individual) throw new \DomainException('調查紀錄沒有有效的個體與枝幹關聯：'.$record->tag);
+            $row = array_merge((array) $individual, (array) $stem, (array) $record,
+                ['csp' => $individual->csp, 'trap' => $individual->trap, 'plot' => $individual->plot, 'x' => $individual->x, 'y' => $individual->y, 'sprout' => $stem->sprout]);
+            $main = null;
+            if (strtoupper((string) $stem->sprout) === 'TRUE') {
+                $main = $db->table('seedling_stems as st')->join('seedling_records as r', 'st.tag', '=', 'r.tag')
+                    ->where('st.mtag', $stem->mtag)->where('st.sprout', 'FALSE')->where('r.census', $record->census)
+                    ->whereNull('st.deleted_at')->whereNull('r.deleted_at')->select('r.ht', 'r.status')->first();
+                if ($main) $main = array_merge((array) $main, ['csp' => $individual->csp, 'trap' => $individual->trap, 'plot' => $individual->plot]);
+            }
+            $validation = app(SeedlingEntryValidator::class)->managementRecord($row, $main);
+            if ($validation['pass'] !== '1') throw new \DomainException($record->tag.'：'.$validation['datasavenote']);
+        }
+    }
+
     public function deleteupdate(Request $request)
     {
         abort_unless((int) ($request->user()?->is_admin ?? 0) === 1, 403);
-
-        $payload = $request->all();
-        $tableType = (string) ($payload["tableType"] ?? "");
-        $rows = $payload["rows"] ?? [];
+        $request->validate([
+            'tableType' => ['required', 'in:work,identity,records,all'],
+            'tag' => ['required', 'string'],
+            'rows' => ['sometimes', 'array'],
+        ]);
+        $db = DB::connection('mysql3');
+        $hasWork = Schema::connection('mysql3')->hasTable('record1');
+        if (!$hasWork && $request->input('tableType') === 'work') {
+            return ['result' => 'error', 'datasavenote' => '目前沒有工作資料。', 'datasavenote_type' => 'error'];
+        }
+        $tag = strtoupper(trim($request->input('tag')));
+        $type = $request->input('tableType');
+        $rows = $request->input('rows', []);
+        $from = (string) $request->input('from', '');
         $user = $this->actorAccount($request);
-        $deletedAt = now()->toDateTimeString();
-
-        if (!in_array($tableType, ["work", "identity", "records", "all"], true) || !is_array($rows)) {
-            return [
-                "result" => "error",
-                "datasavenote" => "刪除資料格式錯誤。",
-                "datasavenote_type" => "error",
-            ];
+        $stamp = now()->toDateTimeString();
+        $changes = ['deleted_at' => $stamp, 'updated_id' => $user, 'updated_at' => $stamp];
+        $analysisTags = [];
+        try {
+            $deletedCount = $db->transaction(function () use ($db, $tag, $type, $rows, $changes, $hasWork, $from, &$analysisTags) {
+                // 關聯範圍從資料庫取得，不以畫面篩選或送出的資料列決定。
+                $mtags = $db->table('seedling_stems')->where('tag', $tag)->whereNull('deleted_at')->pluck('mtag')
+                    ->merge($db->table('seedling_individuals')->where('mtag', explode('.', $tag)[0])->whereNull('deleted_at')->pluck('mtag'));
+                if ($mtags->isEmpty() && $from === 'alternote' && $hasWork) {
+                    $mtags = $db->table('record1')->where('tag', $tag)->whereNull('deleted_at')->pluck('mtag');
+                }
+                $mtags = $mtags->filter()->unique()->all();
+                $tags = $db->table('seedling_stems')->whereIn('mtag', $mtags)->pluck('tag')
+                    ->merge($hasWork ? $db->table('record1')->whereIn('mtag', $mtags)->pluck('tag') : [])
+                    ->push($tag)->unique()->all();
+                $analysisTags = $tags;
+                if ($type === 'all') {
+                    $count = $db->table('seedling_individuals')->whereIn('mtag', $mtags)->whereNull('deleted_at')->update($changes);
+                    $count += $db->table('seedling_stems')->whereIn('mtag', $mtags)->whereNull('deleted_at')->update($changes);
+                    $count += $db->table('seedling_records')->whereIn('tag', $tags)->whereNull('deleted_at')->update($changes);
+                    if ($hasWork) $count += $db->table('record1')->whereIn('tag', $tags)->whereNull('deleted_at')
+                        ->update($changes + ['alternote_completed' => true]);
+                    $this->syncSeedlingAnalysisRows($analysisTags);
+                    return $count;
+                }
+                $table = ['work' => 'record1', 'identity' => 'seedling_stems', 'records' => 'seedling_records'][$type];
+                $idField = ['work' => 'work_id', 'identity' => 'stem_id', 'records' => 'record_id'][$type];
+                $ids = collect($rows)->map(fn ($row) => is_array($row) ? ($row[$idField] ?? $row['id'] ?? null) : null)
+                    ->filter()->unique()->values()->all();
+                $targets = $db->table($table)->whereIn('id', $ids)->whereNull('deleted_at')->get();
+                if ($targets->count() !== count($ids)) throw new \DomainException('資料已刪除或不存在，請重新載入。');
+                foreach ($targets as $target) {
+                    if (!in_array($target->tag, $tags, true)) throw new \DomainException('不能刪除其他小苗的資料。');
+                    if ($type === 'identity') {
+                        if (strtoupper((string) $target->sprout) !== 'TRUE' && (string) $target->sprout !== '1') {
+                            throw new \DomainException('主幹不可單獨刪除，請使用「刪除此苗全部資料」。');
+                        }
+                    } elseif (($type === 'work' ? $target->recruit : $target->status) !== 'N') {
+                        throw new \DomainException($type === 'work' ? '只有新舊 recruit 為 N 的工作資料可單筆刪除。' : '只有狀態為 N 的調查資料可單筆刪除。');
+                    }
+                }
+                $count = $db->table($table)->whereIn('id', $ids)->whereNull('deleted_at')
+                    ->update($type === 'work' ? $changes + ['alternote_completed' => true] : $changes);
+                if ($type === 'identity') {
+                    $branchTags = $targets->pluck('tag')->unique()->all();
+                    $count += $db->table('seedling_records')->whereIn('tag', $branchTags)->whereNull('deleted_at')->update($changes);
+                    if ($hasWork) $count += $db->table('record1')->whereIn('tag', $branchTags)->whereNull('deleted_at')
+                        ->update($changes + ['alternote_completed' => true]);
+                }
+                $this->syncSeedlingAnalysisRows($analysisTags);
+                return $count;
+            });
+        } catch (\DomainException $e) {
+            return ['result' => 'error', 'datasavenote' => $e->getMessage(), 'datasavenote_type' => 'error'];
+        } catch (\Throwable $e) {
+            Log::error('seedling.deleteupdate.failed', ['tag' => $tag, 'message' => $e->getMessage()]);
+            return ['result' => 'error', 'datasavenote' => '資料刪除失敗，未儲存本次刪除，請稍後重試。', 'datasavenote_type' => 'error'];
         }
-
-        $workRows = $tableType === "all" ? ($payload["workRows"] ?? []) : ($tableType === "work" ? $rows : []);
-        $identityRows = $tableType === "all" ? ($payload["identityRows"] ?? []) : ($tableType === "identity" ? $rows : []);
-        $recordRows = $tableType === "all" ? ($payload["masterRows"] ?? []) : ($tableType === "records" ? $rows : []);
-
-        if (!is_array($workRows) || !is_array($identityRows) || !is_array($recordRows)) {
-            return [
-                "result" => "error",
-                "datasavenote" => "刪除資料格式錯誤。",
-                "datasavenote_type" => "error",
-            ];
-        }
-
-        $analysisTags = $this->collectAffectedSeedlingTags($workRows, $identityRows, $recordRows);
-
-        $deletedCount = 0;
-
-        DB::connection("mysql3")->transaction(function () use ($workRows, $identityRows, $recordRows, $user, $deletedAt, &$deletedCount) {
-            $workIds = collect($workRows)
-                ->map(fn ($row) => $row["work_id"] ?? $row["id"] ?? null)
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-
-            if (!empty($workIds)) {
-                $deletedCount += DB::connection("mysql3")
-                    ->table("slrecord1")
-                    ->whereIn("id", $workIds)
-                    ->delete();
-            }
-
-            $stemIds = collect($identityRows)
-                ->map(fn ($row) => $row["stem_id"] ?? $row["id"] ?? null)
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-            $individualIds = collect($identityRows)
-                ->map(fn ($row) => $row["individual_id"] ?? null)
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-
-            if (!empty($stemIds)) {
-                $deletedCount += DB::connection("mysql3")
-                    ->table("seedling_stems")
-                    ->whereIn("id", $stemIds)
-                    ->update([
-                        "deleted_at" => $deletedAt,
-                        "updated_id" => $user,
-                        "updated_at" => $deletedAt,
-                    ]);
-            }
-
-            if (!empty($individualIds)) {
-                $deletedCount += DB::connection("mysql3")
-                    ->table("seedling_individuals")
-                    ->whereIn("id", $individualIds)
-                    ->update([
-                        "deleted_at" => $deletedAt,
-                        "updated_id" => $user,
-                        "updated_at" => $deletedAt,
-                    ]);
-            }
-
-            $recordIds = collect($recordRows)
-                ->map(fn ($row) => $row["record_id"] ?? $row["id"] ?? null)
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-
-            if (!empty($recordIds)) {
-                $deletedCount += DB::connection("mysql3")
-                    ->table("seedling_records")
-                    ->whereIn("id", $recordIds)
-                    ->update([
-                        "deleted_at" => $deletedAt,
-                        "updated_id" => $user,
-                        "updated_at" => $deletedAt,
-                    ]);
-            }
-        });
-        $this->syncSeedlingAnalysisRows($analysisTags);
-
         return [
-            "result" => "ok",
-            "tag" => $payload["tag"] ?? null,
-            "from" => $payload["from"] ?? null,
-            "datasavenote" => $deletedCount > 0 ? "已刪除此筆資料" : "沒有可刪除資料。",
-            "datasavenote_type" => $deletedCount > 0 ? "success" : "error",
+            'result' => 'ok', 'tag' => $tag, 'from' => $request->input('from'),
+            'datasavenote' => $deletedCount > 0 ? '已軟刪除資料。' : '沒有可刪除資料。',
+            'datasavenote_type' => $deletedCount > 0 ? 'success' : 'error',
         ];
     }
 
@@ -822,73 +845,6 @@ class SeedlingSaveController extends Controller
             ->table($table)
             ->where('id', $id)
             ->update($changes);
-    }
-
-    private function seedlingUpdateDuplicateNumberNote(array $identityRows): string
-    {
-        foreach ($identityRows as $row) {
-            if (!is_array($row)) {
-                continue;
-            }
-
-            [
-                'tag' => $tag,
-                'mtag' => $mtag,
-                'originalTag' => $originalTag,
-                'originalMtag' => $originalMtag,
-                'isSprout' => $isSprout,
-            ] = $this->seedlingIdentityValues($row);
-
-            if (str_contains($tag, ".") && !$isSprout) {
-                return "tag {$tag} 為分支編號，萌櫱需為 TRUE。";
-            }
-
-            if ($isSprout) {
-                if ($mtag === "") {
-                    return "萌櫱資料需填寫 mtag，請確認後再儲存。";
-                }
-
-                $hasParentMtag = DB::connection("mysql3")
-                    ->table("seedling_individuals")
-                    ->where("mtag", $mtag)
-                    ->whereNull("deleted_at")
-                    ->exists();
-
-                if (!$hasParentMtag) {
-                    return "萌櫱 mtag {$mtag} 不存在於 seedling_individuals，請先確認主幹編號。";
-                }
-            }
-
-            $individualId = $row["individual_id"] ?? null;
-            if (!$isSprout && $originalMtag !== "" && $mtag !== "" && $mtag !== $originalMtag) {
-                $duplicateMtag = DB::connection("mysql3")
-                    ->table("seedling_individuals")
-                    ->where("mtag", $mtag)
-                    ->whereNull("deleted_at")
-                    ->when($individualId, fn ($query) => $query->where("id", "!=", $individualId))
-                    ->exists();
-
-                if ($duplicateMtag) {
-                    return "mtag {$mtag} 已存在，請先確認資料檢視中沒有重號。";
-                }
-            }
-
-            $stemId = $row["stem_id"] ?? null;
-            if ($originalTag !== "" && $tag !== "" && $tag !== $originalTag) {
-                $duplicateTag = DB::connection("mysql3")
-                    ->table("seedling_stems")
-                    ->where("tag", $tag)
-                    ->whereNull("deleted_at")
-                    ->when($stemId, fn ($query) => $query->where("id", "!=", $stemId))
-                    ->exists();
-
-                if ($duplicateTag) {
-                    return "tag {$tag} 已存在，請先確認資料檢視中沒有重號。";
-                }
-            }
-        }
-
-        return "";
     }
 
     private function spcodeForCsp($csp): string
@@ -965,6 +921,8 @@ class SeedlingSaveController extends Controller
         // $list='';
         $datasavenote = '';
         $hasDataError = false;
+        $notices = [];
+        $warnings = [];
 
         $table = $this->getTableInstance($entry);
 
@@ -977,14 +935,22 @@ class SeedlingSaveController extends Controller
             $uplist = [];
             //需有資料  
             $datacheck = ['pass' => '1', 'datasavenote' => ''];
+            $current = $table::where('id', $data[$i]['id'])->first();
+            if (!$current) {
+                $datasavenote = '找不到要儲存的小苗資料。';
+                $hasDataError = true;
+                break;
+            }
+            $data[$i]['source_id'] = $current->source_id; // 隱藏來源只信任資料庫原值。
+            $validator = app(SeedlingEntryValidator::class);
+            $data[$i] = $validator->normalizeRecruit($data[$i], $current->toArray());
             //舊苗檢查
-            $check = new FsSeedlingDataCheck;
-            $datacheck = $check->check($data[$i], $table);
+            $datacheck = $validator->record($data[$i], $table);
             $data[$i] = $datacheck['data'];
 
             //修改tag  //如果是修改新增小苗的號碼，則mtag也要一起修改
             $alterdata = [];
-            $slrecord = $table::where('id', 'like', $data[$i]['id'])->first();
+            $slrecord = $current;
 
             if (!$slrecord) {
                 $datasavenote = '找不到要儲存的小苗資料。';
@@ -1019,7 +985,7 @@ class SeedlingSaveController extends Controller
                 // ['year' => date('Y'), 'month' => $month, 'date' => '0000-00-00']
                 foreach ($data[$i] as $key => $value) {
                     // dd($key);
-                    if (!in_array($key, ['user', 'entry', 'updated_at', 'updated_id', 'alternotetable'])) {
+                    if (!in_array($key, ['user', 'entry', 'updated_at', 'updated_id', 'alternotetable', 'alternote_completed', 'deleted_at', 'source_id'])) {
                         if ($slrecord[$key] != $value) {
                             $uplist[$key] = trim($value);
                         }
@@ -1034,7 +1000,11 @@ class SeedlingSaveController extends Controller
                     $table::where('id', 'like', $data[$i]['id'])->update($uplist);
 
                     $datasavenote = '資料已儲存';
+                    if (($uplist['recruit'] ?? null) !== null) {
+                        $notices[] = $data[$i]['tag'] . ' 已將新舊類型改為 ' . $uplist['recruit'] . '。';
+                    }
                 }
+                foreach ($validator->dbhWarnings($data[$i]) as $warning) $warnings[] = $data[$i]['tag'] . ' ' . $warning;
             } else {
                 $datasavenote = $datacheck['datasavenote'];
                 $hasDataError = true;
@@ -1042,10 +1012,14 @@ class SeedlingSaveController extends Controller
             }
         } //最外層
 
+        if ($notices !== [] || $warnings !== []) $datasavenote .= ' ' . implode(' ', array_unique([...$notices, ...$warnings]));
+
         $redata = $this->getRedata($entry, $data[0]['trap']);
 
         return [
             'result' => 'ok',
+            'warnings' => array_values(array_unique($warnings)),
+            'errors' => $hasDataError ? [$this->entryGridError($i, $data[$i], $datasavenote, 'ht')] : [],
             // 'uplist' => $uplist,
             'data' => $redata,
             // 'list' => $list,
@@ -1069,6 +1043,7 @@ class SeedlingSaveController extends Controller
         }
         $recruitsavenote = '';
         $hasRecruitError = false;
+        $warnings = [];
         $nonsavelist = [];
         $appendRecruitNote = function (string $message) use (&$recruitsavenote) {
             $recruitsavenote .= ($recruitsavenote === '' ? '' : '<br>') . $message;
@@ -1078,9 +1053,13 @@ class SeedlingSaveController extends Controller
 
         $table = $this->getTableInstance($entry);
 
-        // $temp=[[]];
+        // 同批先存主幹，再存分支；沿用原列索引顯示錯誤及回傳草稿。
+        $saveOrder = array_keys($recruit);
+        usort($saveOrder, fn ($left, $right) =>
+            (($recruit[$left]['sprout'] ?? '') === 'TRUE') <=> (($recruit[$right]['sprout'] ?? '') === 'TRUE')
+            ?: $left <=> $right);
 
-        for ($i = 0; $i < count($recruit); $i++) {
+        foreach ($saveOrder as $i) {
             // $recruitsavenote='';
 
             if ($recruit[$i]['date'] == '') {
@@ -1109,6 +1088,20 @@ class SeedlingSaveController extends Controller
 
                 $datacheck = ['pass' => '1', 'datasavenote' => ''];
 
+                unset($recruit[$i]['source_id']);
+                $recoveredSourceId = null;
+                $mainStem = null;
+                if ($recruit[$i]['sprout'] === 'TRUE') {
+                    try {
+                        $mainStem = app(SeedlingMainStemService::class)->prepare($recruit[$i], $table);
+                    } catch (\DomainException $exception) {
+                        $appendRecruitNote('第' . ($i + 1) . '筆資料 ' . $exception->getMessage());
+                        $hasRecruitError = true;
+                        $nonsavelist[$i] = $recruit[$i];
+                        continue;
+                    }
+                }
+
                 if ($recruit[$i]['tofix'] == '1') {  //勾選為漏資料
                     //找舊資料
                     $seedling = $this->previousSeedlingRows($recruit[$i]['tag']);
@@ -1131,6 +1124,7 @@ class SeedlingSaveController extends Controller
                             }
                         }
 
+                        $recoveredSourceId = $seedling[0]['id'];
                         $recruit[$i]['status'] = 'A';
                         $recruit[$i]['recruit'] = 'O';
                         $recruit[$i]['alternotetable'] = "{\"other\":\"漏資料\"}";
@@ -1147,13 +1141,11 @@ class SeedlingSaveController extends Controller
                             }
                         }
                         //漏資料的舊苗走舊苗的檢查
-                        $check = new FsSeedlingDataCheck;
-                        $datacheck = $check->check($recruit[$i], $table);
+                        $datacheck = app(SeedlingEntryValidator::class)->record($recruit[$i], $table, $mainStem['row'] ?? null);
                     }
                 } else {
                     //新增苗檢查
-                    $check = new FsSeedlingRecruitCheck;
-                    $datacheck = $check->check($recruit[$i], $entry, $i);
+                    $datacheck = app(SeedlingEntryValidator::class)->recruit($recruit[$i], $entry, $i, $mainStem['row'] ?? null);
                 }
 
                 // //補上資料庫其他欄位的資料       
@@ -1178,8 +1170,9 @@ class SeedlingSaveController extends Controller
                         $recruit[$i]['alternote'] = $recruit[$i]['alternotetable'];
                         unset($recruit[$i]['alternotetable']);
                     }
-                    unset($recruit[$i]['tofix']);
+                    unset($recruit[$i]['source_id'], $recruit[$i]['tofix'], $recruit[$i]['alternote_completed'], $recruit[$i]['deleted_at']);
 
+                    $recruit[$i]['source_id'] = $recoveredSourceId;
                     $recruit[$i]['updated_id'] = $user;
                     $recruit[$i]['updated_at'] = date("Y-m-d H:i:s");
 
@@ -1207,9 +1200,22 @@ class SeedlingSaveController extends Controller
                     $nonsavelist[$i]['note'] = '';
                     $nonsavelist[$i]['tofix'] = '';
 
-                    $table::insert($insert2);
+                    unset($insert2['id']); // 新增列由資料庫配置流水號。
+                    if ($mainStem['needs_insert'] ?? false) {
+                        $parent = $mainStem['row'] + ['updated_id' => $user, 'updated_at' => $recruit[$i]['updated_at']];
+                        // 同一 INSERT 寫入主幹與分支，驗證失敗時不先留下主幹。
+                        $columns = array_unique([...array_keys($parent), ...array_keys($insert2)]);
+                        $defaults = array_fill_keys($columns, '');
+                        $defaults['source_id'] = null;
+                        $table::insert([array_replace($defaults, $parent), array_replace($defaults, $insert2)]);
+                    } else {
+                        $table::insert($insert2);
+                    }
 
                     $appendRecruitNote('第' . ($i + 1) . '筆資料已儲存');
+                    foreach (app(SeedlingEntryValidator::class)->dbhWarnings($recruit[$i]) as $warning) {
+                        $warnings[] = $recruit[$i]['tag'] . ' ' . $warning;
+                    }
                     $savedRecruitTag = $recruit[$i]['tag'];
                     $savedRecruitTrap = $recruit[$i]['trap'];
                 } else {  // $datacheck['pass']!=1
@@ -1223,7 +1229,7 @@ class SeedlingSaveController extends Controller
         } //最外層
 
         //maxid
-        $maxid = FsSeedlingSlrecord::count();
+        $maxid = 0;
 
         //重新載入資料
         $thispage = '1';
@@ -1239,8 +1245,19 @@ class SeedlingSaveController extends Controller
             }
         }
 
+        if ($warnings !== []) $appendRecruitNote(implode(' ', array_unique($warnings)));
+        ksort($nonsavelist);
+        $entryErrors = [];
+        foreach ($nonsavelist as $rowIndex => $remaining) {
+            if (trim((string) ($remaining['tag'] ?? '')) !== '' || trim((string) ($remaining['date'] ?? '')) !== '') {
+                $entryErrors[] = $this->entryGridError($rowIndex, $remaining, $recruitsavenote, 'tag');
+            }
+        }
+
         return [
             'result' => 'ok',
+            'warnings' => array_values(array_unique($warnings)),
+            'errors' => $entryErrors,
             'data' => $recruit,
             'recruit' => $redata,
             'thispage' => $thispage,
@@ -1263,6 +1280,11 @@ class SeedlingSaveController extends Controller
 
         $table = $this->getTableInstance($entry);
 
+        $candidate = $table::where('tag', $tag)->first();
+        if (!$candidate || $candidate->source_id !== null) {
+            return response()->json(['result' => 'error', 'datasavenote' => '原有調查名單不能在新增苗功能刪除。', 'datasavenote_type' => 'error'], 403);
+        }
+
         $trap = $table::where('tag', 'like', $tag)->get();
         $thistrap = $trap[0]['trap'];
         $total = $table::where('trap', 'like', $thistrap)->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
@@ -1270,7 +1292,7 @@ class SeedlingSaveController extends Controller
         $d_record = $table::where('tag', 'like', $tag)->delete();
 
         $datasavenote = '已刪除 ' . $tag . ' 新增小苗資料';
-        $maxid = FsSeedlingSlrecord::count();
+        $maxid = 0;
 
         $redata = $this->getRedata($entry, $thistrap);
 
@@ -1302,20 +1324,15 @@ class SeedlingSaveController extends Controller
             $uplist = [];
             if (empty($slrollnew[$i])) break;
 
-            if ($slrollnew[$i]['date'] == '') {
-                if (
-                    ($slrollnew[$i]['plot'] ?? '') !== ''
-                    || ($slrollnew[$i]['tag'] ?? '') !== ''
-                    || ($slrollnew[$i]['note'] ?? '') !== ''
-                ) {
-                    $slrollsavenote = '撿到環資料需填寫日期。';
-                    $hasRollError = true;
-                }
-                break;
+            // 全空白草稿不儲存；已開始輸入的列使用與整份複核相同的規則。
+            if (collect(['date', 'trap', 'plot', 'tag', 'note'])->every(
+                fn ($field) => trim((string) ($slrollnew[$i][$field] ?? '')) === ''
+            )) {
+                continue;
             }
-
-            if ($slrollnew[$i]['trap'] == '' || $slrollnew[$i]['plot'] == '' || $slrollnew[$i]['tag'] == '') {
-                $slrollsavenote = '撿到環資料有空白值。';
+            $check = app(SeedlingEntryValidator::class)->ring($slrollnew[$i]);
+            if ($check['pass'] !== '1') {
+                $slrollsavenote = $check['datasavenote'];
                 $hasRollError = true;
                 break;
             }
@@ -1377,7 +1394,9 @@ class SeedlingSaveController extends Controller
 
         // //重新載入資料
 
-        $slroll = $tableroll::where('trap', 'like', $trap)->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
+        $slroll = $tableroll::query()
+            ->when(!request()->boolean('all_traps'), fn ($query) => $query->where('trap', 'like', $trap))
+            ->orderBy('trap', 'asc')->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
 
         if (!$slroll->isEmpty()) {
             $slroll = $slroll->toArray();
@@ -1390,6 +1409,7 @@ class SeedlingSaveController extends Controller
 
         return [
             'result' => 'ok',
+            'errors' => $hasRollError ? [$this->entryGridError($i, $slrollnew[$i], $slrollsavenote)] : [],
             'entry' => $entry,
             'data' => $slroll,
             'text' => $slrollnew,
@@ -1412,7 +1432,9 @@ class SeedlingSaveController extends Controller
 
         // 重新載入資料
 
-        $slroll = $tableroll::where('trap', 'like', $trap)->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
+        $slroll = $tableroll::query()
+            ->when(!request()->boolean('all_traps'), fn ($query) => $query->where('trap', 'like', $trap))
+            ->orderBy('trap', 'asc')->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
 
         if (!$slroll->isEmpty()) {
             $slroll = $slroll->toArray();
@@ -1501,7 +1523,7 @@ class SeedlingSaveController extends Controller
         ]);
 
         //重新載入資料
-        $maxid = FsSeedlingSlrecord::count();
+        $maxid = 0;
 
         $redata = $this->getRedata($entry, $olddata->trap);
 
@@ -1550,7 +1572,7 @@ class SeedlingSaveController extends Controller
                 'datasavenote_type' => 'error',
             ], 404);
         }
-        $maxid = FsSeedlingSlrecord::count();
+        $maxid = 0;
 
         // $redata='1';
 

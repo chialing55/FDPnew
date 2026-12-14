@@ -1,6 +1,6 @@
 # 福山小苗研究成果
 
-> 文件維護日期：2026-11-30
+> 文件維護日期：2026-12-14
 
 本頁依選定的起訖 census，由正式福山小苗資料產生組成、存活與生長彙整。它是可重現的分析輸出，不是資料輸入、修改或匯入介面。
 
@@ -39,7 +39,7 @@
 
 ## 資料與暫存
 
-- 分析只讀取正式資料，不讀取 `slrecord1／2` 等工作表。
+- 分析只讀取正式資料，不讀取 `record1／2` 等工作表。
 - 結果依成果類型、起訖 census、程式版本及圖表樣式建立 cache key。
 - PNG／PDF 暫存資產透過受控 route 讀取，不把無法重現的手動圖片當正式成果。
 - 修改公式、排除條件或 R 腳本後，須使舊 cache 失效並重新核對結果。
@@ -47,3 +47,9 @@
 ## 程式與重現
 
 種類組成使用 `resources/scripts/seedling_composition.R`；生長圖表使用 `resources/scripts/seedling_growth_histograms.R`。Controller 負責查詢、摘要、暫存、資產及 DOCX。完整位置見[程式維護對照](technical-maintenance.md#研究成果)。
+
+## 未知種類排除
+
+所有摘要、圖表及 Word 表格統一排除空白種類、UNK／UNKNOWN 與 `seedling_individuals.spcode=UNKUNK`，包含代碼為 UNKUNK 的暫定種類。比對忽略大小寫及前後空白。調查次數及面積／收集網數等分母維持既有規則；僅影響研究成果，不修改正式資料或一般資料下載。成果快取版本已更新，避免沿用調整前的統計。
+
+存活條件統一為 Recruit=O／R、Status=A；T／S 僅作為 Recruit 代碼。未知種類的排除僅用於研究成果，紀錄紙與輸入名單仍保留。

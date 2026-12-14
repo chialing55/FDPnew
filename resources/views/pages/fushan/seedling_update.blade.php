@@ -15,6 +15,6 @@ window.seedlingRoutes = {
 </script>
 @endsection
 
-@section('rightbox')
+@section('workspace')
 @livewire($site.'.seedling-updatebackdata', ['user' => $user, 'site' => $site])
 @endsection

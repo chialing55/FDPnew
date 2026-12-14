@@ -224,38 +224,73 @@
 	display: none;
 	content: none;
 }
-.seedling-update-mode-card {
-  border: 1px solid #e3e7d0;
-  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-.seedling-update-mode-card:hover {
-  background-color: #eef6d1;
-  border-color: #a9bf45;
-  box-shadow: 0 0 0 2px rgba(169, 191, 69, 0.18);
-}
-
-.seedling-update-mode-card.thistype {
-  background-color: #dfeaa1;
-  border-color: #7d941b;
-  box-shadow: 0 0 0 2px rgba(125, 148, 27, 0.25);
-}
 .seedling-readonly-cell {
   background: #eeeeee !important;
   color: #777777 !important;
 }
 
-
-.seedling-update-fit-table .wtHolder {
-  height: auto !important;
-  overflow: visible !important;
+.handsontable td.seedling-update-completed-cell {
+  background: #eeeeee !important;
 }
 
-.seedling-update-fit-table .ht_master .wtHolder {
+
+/* 只調整主表 viewport，避免覆蓋下拉選單內部的捲動高度。 */
+.seedling-update-fit-table > .ht_master > .wtHolder {
   height: auto !important;
   overflow: visible !important;
 }
 
 .list3inner, .list4inner, .list6inner {
   display: none;
+}
+
+/* 資料修改入口：保留原有 hover 與目前選取的卡片配色。 */
+.seedling-update-mode-card {
+    border: 1px solid #e3e7d0;
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.seedling-update-mode-card:hover {
+    background: #eef6d1;
+    border-color: #a9bf45;
+    box-shadow: 0 0 0 2px rgba(169, 191, 69, .18);
+}
+.seedling-update-mode-card.thistype {
+    background: #dfeaa1;
+    border-color: #7d941b;
+    box-shadow: 0 0 0 2px rgba(125, 148, 27, .25);
+}
+
+/* 資料修改頁已刪除列，保留可查閱的內容。 */
+.handsontable td.seedling-update-deleted-cell {
+    color: #b91c1c !important;
+    text-decoration: line-through;
+}
+
+.seedling-update-work-wrap { overflow-x: auto; }
+.seedling-update-work-table { border-collapse: collapse; font-size: 1em; }
+.seedling-update-work-table th, .seedling-update-work-table td {
+    border: 1px solid #d1d5db;
+    padding: 6px 8px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.seedling-update-work-table th { background: #e0e58c; }
+.seedling-update-work-table td.seedling-update-work-note {
+    min-width: 160px;
+    max-width: 320px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.seedling-update-work-table .seedling-update-work-deleted td {
+    color: #b91c1c;
+    text-decoration: line-through;
+}
+
+.handsontable td.seedling-update-sprout-false {
+    font-weight: bold;
+}
+
+.seedling-update-table-note {
+    display: block;
+    font-size: 85%;
 }

@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Support\ResolvesActorAccount;
 
 use Barryvdh\DomPDF\Facade\Pdf;
-use App\Models\FsSeedlingSlrecord;
+use App\Services\Fushan\SeedlingRosterService;
 
 //產生pdf紀錄紙的內容
 //小苗比對之後，產生比對結果的資料表
@@ -43,7 +43,11 @@ class SeedlingPDFController extends Controller
             return redirect()->back()->withErrors(['record_range' => '請輸入正確的 Trap 範圍。']);
         }
 
-        $rangeData = $this->buildRangeData($start, $end);
+        try {
+            $rangeData = $this->buildRangeData($start, $end);
+        } catch (\DomainException $exception) {
+            return redirect()->route('admin.fushan.seedling.doc')->withErrors(['record_range' => $exception->getMessage()]);
+        }
 
         if ($rangeData['record']->isEmpty()) {
             return redirect()->back()->withErrors(['record_range' => '此範圍沒有可輸出的紀錄紙資料。']);
@@ -51,7 +55,7 @@ class SeedlingPDFController extends Controller
 
         if ($rangeData['survey'] === null) {
             return redirect()->back()->withErrors([
-                'record_range' => '紀錄紙工作資料包含不同調查期次或缺少正確的調查年月，請先檢查工作資料。',
+                'record_range' => '紀錄紙來源缺少唯一有效的調查期次或年月，請先確認正式資料。',
             ]);
         }
 
@@ -86,11 +90,8 @@ class SeedlingPDFController extends Controller
             }
         }
 
-        $record = FsSeedlingSlrecord::whereBetween('trap', [$start, $end])
-            ->orderBy('trap', 'asc')
-            ->orderBy('plot', 'asc')
-            ->orderBy('tag', 'asc')
-            ->get();
+        $record = app(SeedlingRosterService::class)->rows($start, $end)
+            ->map(fn ($row) => new \Illuminate\Support\Fluent((array) $row));
 
         $groupedRecord = [];
         foreach ($record as $item) {
@@ -130,38 +131,8 @@ class SeedlingPDFController extends Controller
 
     private function resolveSurveyMetadata(int $census): ?array
     {
-        $workPeriods = DB::connection('mysql3')
-            ->table('slrecord1')
-            ->where('census', $census)
-            ->select('year', 'month')
-            ->distinct()
-            ->get();
-
-        if ($workPeriods->count() === 1) {
-            $period = $workPeriods->first();
-            $year = (int) $period->year;
-            $month = (int) $period->month;
-
-            if ($year > 0 && in_array($month, [2, 8], true)) {
-                return compact('census', 'year', 'month');
-            }
-        }
-
-        $previous = DB::connection('mysql3')
-            ->table('seedling_records')
-            ->where('census', '<', $census)
-            ->orderByDesc('census')
-            ->select('year', 'month')
-            ->first();
-
-        if ($previous === null || (int) $previous->year < 1 || ! in_array((int) $previous->month, [2, 8], true)) {
-            return null;
-        }
-
-        $year = (int) $previous->year + ((int) $previous->month === 8 ? 1 : 0);
-        $month = (int) $previous->month === 2 ? 8 : 2;
-
-        return compact('census', 'year', 'month');
+        $survey = app(SeedlingRosterService::class)->survey();
+        return $survey && $survey['census'] === $census ? $survey : null;
     }
 
     protected function shouldSplitRange(array $rangeData): bool
@@ -284,20 +255,5 @@ class SeedlingPDFController extends Controller
         return $pdf->stream($filename);
     }
 
-
-    public function compare(Request $request){
-        $comnote = $request->session()->get('comnote');
-        $data = [
-            'title' => '福山小苗資料比對結果',
-            'comnote' => $comnote ?: '目前沒有可匯出的比對結果。',
-        ];
-
-        $pdf = PDF::loadView('pages.fushan.seedling_compare_pdf', $data)->setPaper('A4');
-        $pdf->set_option('isFontSubsettingEnabled', true);
-        $pdf->set_option('defaultFont', 'msjh');
-        return $pdf->stream("seedling_compare.pdf");
-
-
-    }
 
 }

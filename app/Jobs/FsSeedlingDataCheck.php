@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
 
 use App\Models\FsSeedlingRecord;
-use App\Models\FsSeedlingSlrecord;
 use App\Models\FsSeedlingSlrecord1;
 use App\Models\FsSeedlingSlrecord2;
 
@@ -17,7 +16,7 @@ use App\Models\FsSeedlingSlrecord2;
 
 class FsSeedlingDataCheck
 {
-	public function check($data2, $table){
+	public function check($data2, $table, ?array $mainStem = null, bool $comparePrevious = true){
 		$data[0]=$data2;
 		$pass='1';
 		$datasavenote='';
@@ -35,7 +34,7 @@ class FsSeedlingDataCheck
 
                 $sprout_tag=explode('.',trim($data[$i]['tag']));
 
-                $slrecord=$table::where('mtag', 'like', $sprout_tag[0])->where('sprout', 'like', 'FALSE')->get();
+                $slrecord = $mainStem !== null ? collect([$mainStem]) : ($table === null ? collect() : $table::where('mtag', 'like', $sprout_tag[0])->where('sprout', 'like', 'FALSE')->get());
 
                 if (!$slrecord->isEmpty()){
 
@@ -125,15 +124,17 @@ class FsSeedlingDataCheck
                 break;
             } 
 
-            $slrecord=FsSeedlingRecord::where('tag', 'like', $data[$i]['tag'])
-                ->orderBy('census', 'DESC')
-                ->orderBy('id', 'DESC')
-                ->get();
-            if (!$slrecord->isEmpty()){
-                if ($slrecord[0]['cotno']>=0 && $data[$i]['cotno']> $slrecord[0]['cotno']){
-                    $datasavenote=$data[$i]['tag']." 子葉數不得增加，如需修改增加和舊資料，請利用特殊修改";
-                    $pass='0';
-                    break;
+            if ($comparePrevious) {
+                $slrecord=FsSeedlingRecord::where('tag', 'like', $data[$i]['tag'])
+                    ->orderBy('census', 'DESC')
+                    ->orderBy('id', 'DESC')
+                    ->get();
+                if (!$slrecord->isEmpty()){
+                    if ($slrecord[0]['cotno']>=0 && $data[$i]['cotno']> $slrecord[0]['cotno']){
+                        $datasavenote=$data[$i]['tag']." 子葉數不得增加，如需修改增加和舊資料，請利用特殊修改";
+                        $pass='0';
+                        break;
+                    }
                 }
             }
 

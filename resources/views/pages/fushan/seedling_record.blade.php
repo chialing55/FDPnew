@@ -58,7 +58,6 @@
             border-collapse: collapse;
         }
 
-        table th,
         table td {
             box-sizing: border-box;
             border: thin solid #000000;
@@ -69,12 +68,11 @@
             padding: 0px 0px 0px 3px;
             font-size: 12px;
             text-overflow: ellipsis;
-            overflow: hidden;
         }
 
-        table th {
-            font-weight: normal;
-            white-space: nowrap;
+
+        .note-text {
+            background-color: #ffffff;
         }
 
         .table-header {
@@ -136,26 +134,26 @@
         <table width="100%" cellpadding="6" cellspacing="0" class=' chinese'>
             <thead class='table-header'>
               <tr>
-                <th class="table-left table-header" style='width:30px'>Date</th>
-                <th class="table-header" style='width:35px'>T-P</th>
-                <th class="table-header" style='width:50px'>Tag</th>
-                <th class="table-header" style='width:75px'>種類</th>
-                <th class="table-header" style='width:35px'>長度</th>
-                <th class="table-header" style='width:35px'>葉片數</th>
-                <th class="table-header table-left" style='width:35px'>長度</th>
-                <th class="table-header" style='width:35px'>葉片數</th>
-                <th class="table-header" style='width:35px'>狀態</th>
-                <th class="table-header" style='width:20px'>x</th>
-                <th class="table-header" style='width:20px'>y</th>
-                <th class="table-header" style='width:150px'>Note</th>
-                <th class="table-header table-left" style='width:30px'>T-P</th>
-                <th class="table-header" style='width:40px'>Tag</th>
-                <th class="table-header" style='width:100px'>種類</th>
-                <th class="table-header" style='width:35px'>長度</th>
-                <th class="table-header" style='width:35px'>葉片數</th>
-                <th class="table-header" style='width:20px'>x</th>
-                <th class="table-header" style='width:20px'>y</th>
-                <th class="table-header table-right" style='width:100px'>Note</th>
+                <td class="table-left table-header" style='width:3.208556%'>Date</td>
+                <td class="table-header" style='width:3.743316%'>T-P</td>
+                <td class="table-header" style='width:5.347594%'>Tag</td>
+                <td class="table-header" style='width:8.021390%'>種類</td>
+                <td class="table-header" style='width:3.743316%'>長度</td>
+                <td class="table-header" style='width:3.743316%'>葉片數</td>
+                <td class="table-header table-left" style='width:3.743316%'>長度</td>
+                <td class="table-header" style='width:3.743316%'>葉片數</td>
+                <td class="table-header" style='width:3.743316%'>狀態</td>
+                <td class="table-header" style='width:2.139037%'>x</td>
+                <td class="table-header" style='width:2.139037%'>y</td>
+                <td class="table-header" style='width:16.042781%'>Note</td>
+                <td class="table-header table-left" style='width:3.208556%'>T-P</td>
+                <td class="table-header" style='width:4.278075%'>Tag</td>
+                <td class="table-header" style='width:10.695187%'>種類</td>
+                <td class="table-header" style='width:3.743316%'>長度</td>
+                <td class="table-header" style='width:3.743316%'>葉片數</td>
+                <td class="table-header" style='width:2.139037%'>x</td>
+                <td class="table-header" style='width:2.139037%'>y</td>
+                <td class="table-header table-right" style='width:10.695187%'>Note</td>
               </tr>
             </thead>
             @for ($k = 0; $k < count($plot); $k++)
@@ -227,11 +225,11 @@
                                     {{ $record[$plot[$k]][$i]['y'] }}
                                 @endif
                             </td>
-                            @if (mb_strlen((string) $record[$plot[$k]][$i]['note']) > 35)
+                            @if (mb_strwidth((string) $record[$plot[$k]][$i]['note']) > 27)
                                 <td class="table-right" colspan="9" style='font-size: 10px'>
-                                    {{ $record[$plot[$k]][$i]['note'] }}</td>
+                                    <span class="note-text">{{ $record[$plot[$k]][$i]['note'] }}</span></td>
                             @else
-                                <td class="table-right" style='font-size: 10px'>{{ $record[$plot[$k]][$i]['note'] }}
+                                <td class="table-right" style='font-size: 10px'><span class="note-text">{{ $record[$plot[$k]][$i]['note'] }}</span>
                                 </td>
                                 <td class=""></td>
                                 <td class=""></td>

@@ -11,7 +11,7 @@
         <h6 id="seedling-download-note-title">資料下載說明</h6>
         <ul>
             <li>檔案為 UTF-8 BOM、Tab 分隔的 TXT，第一列為欄位名稱。</li>
-            <li>起訖 census 皆包含在下載範圍內，資料依 census、Trap、Plot、Tag 排列。</li>
+            <li>系統依所選兩個 census 的較小值至較大值輸出，包含兩端期次；資料依 census、Trap、Plot、Tag 排列。</li>
             <li>下載檔只包含研究資料，不輸出流水號、軟刪除及更新紀錄等維運欄位。</li>
             <li>空白、0、負值與狀態代碼意義不同，分析時請依欄位說明判讀。</li>
         </ul>

@@ -1,123 +1,112 @@
-<div class='flex text_outbox' style='flex-direction: column; align-items: center;'>
-    <div class="loading-container" wire:loading.class="visible">
-        <div class="loading-spinner"></div>
-    </div>
+<div class="workspace-content-body {{ $go !== '' && $go !== 'no' ? 'workspace-content-body--table-width' : 'workspace-content-body--standard' }}">
+    <div class="loading-container" wire:loading.class="visible"><div class="loading-spinner"></div></div>
 
-    @php
-        $addclass1 = $type === '1' ? 'thistype' : '';
-        $addclass2 = $type === '2' ? 'thistype' : '';
-    @endphp
+    <div class="workspace-card-grid">
+        <section class="text_box seedling-update-mode-card {{ $type === '1' ? 'thistype' : '' }}">
+            <h2>特殊修改</h2><hr>
+            <p class="app-feedback-note">請確認資料比對完成，再進行 record1 的特殊修改。</p>
+            <p>record1 資料：{{ $workCount }} 筆</p>
+            <p>{{ $alternoteCount > 0 ? '尚有 ' . $alternoteCount . ' 個分支需要特殊修改' : ($workCount > 0 ? '特殊修改完成' : '目前沒有工作資料') }}</p>
+            <form wire:submit.prevent="alternote" class="workspace-action-row">
+                <button type="submit" wire:loading.attr="disabled">進入特殊修改</button>
+            </form>
+        </section>
+        <section class="text_box seedling-update-mode-card {{ $type === '2' ? 'thistype' : '' }}">
+            <h2>個別編號修改</h2><hr>
+            <p class="app-feedback-note">個別編號修改不會同步修改 record1／record2；如需同步，須先調整程式。</p>
+            <form wire:submit.prevent="indTag" class="workspace-form-row">
+                <label for="seedling-update-tag">輸入小苗 tag：</label>
+                <input id="seedling-update-tag" name="tag" class="fs100 workspace-field--120" placeholder="tag" wire:model.defer="tag">
+                <button type="submit" wire:loading.attr="disabled">GO</button>
+            </form>
+        </section>
 
-    <div class='seedling-update-mode-switch' style='display: flex; flex-wrap: wrap; justify-content: center;'>
-        <div class='text_box seedling-update-mode-card {{ $addclass1 }}'>
-            <h2>特殊修改</h2>
-            <hr>
-            <div style='display: inline-flex; align-items: center;'>
-                <div>slrecord1 有特殊修改的資料：{{ $alternoteCount }} 筆</div>
-                <div style='margin-left:20px'>
-                    <form wire:submit.prevent='alternote'>
-                        <button type="submit">進入特殊修改</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <div class='text_box seedling-update-mode-card {{ $addclass2 }}'>
-            <h2>個別 tag 修改</h2>
-            <hr>
-            <div style='display: inline-flex; align-items: center;'>
-                <div>輸入小苗 tag：</div>
-                <div style="margin-left:20px;">
-                    <form wire:submit.prevent="indTag">
-                        <input name="tag" class="fs100" placeholder="tag" wire:model.defer="tag" style="width: 120px; text-transform: uppercase;">
-                        <button type="submit" style="margin-left: 20px;">GO</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    @if ($go !== '')
-        @if ($go === 'no')
-            <div class='text_box'>
-                <div class='tablenote'>
-                    <span style='margin-right: 20px'>{{ $dataNote }}</span>
-                </div>
-            </div>
-        @else
-            <div id='simplenote' class='text_box' style='max-width: 900px;'>
-                <ul>
-                    <li>上方表格為 slrecord1 工作表資料；正式表資料拆成 seedling_individuals / seedling_stems 基本資料，以及 seedling_records 調查資料。</li>
-                    <li>trap、plot、x、y、csp 會更新 seedling_individuals；mtag、tag、ind、sprout 會更新 seedling_stems；調查資料會更新 seedling_records。</li>
-                    <li>若修改 tag 或 mtag，請先確認資料檢視中沒有重號。</li>
-                    <li>刪除資料分為刪除全部資料與刪除單筆資料；若在特殊修改介面中要刪除單筆資料，請先刪除 seedling_records 的資料，再刪除 slrecord1 的資料。</li>
-                </ul>
-            </div>
-
-            <div class='text_box' style='position: relative; min-width: 900px;'>
-                @if ($taglist === [])
-                    <div class='tablenote'>
-                        <span style='margin-right: 20px'>沒有可修改資料</span>
-                    </div>
-                @else
-                    @if ($type === '1')
-                        @php($key = array_search($updateTag, $taglist, true))
-                        <div style='display: flex; justify-content: space-between; align-items: center;'>
-                            <div class='totalnum'>共有 {{ count($taglist) }} 筆資料需進行特殊修改</div>
-                            <div>
-                                <span style='margin-left:20px'>{{ ($key === false ? 0 : $key + 1) }} / {{ count($taglist) }}</span>
+        @if ($go !== '')
+            @if ($go === 'no')
+                <section class="text_box workspace-card-grid__item--full">
+                    <h2>查詢結果</h2><hr>
+                    <p role="status" class="app-feedback-note">{{ $dataNote }}</p>
+                </section>
+            @else
+                <x-data-entry.note class="workspace-card-grid__item--full">
+                    <ul>
+                        @if ($type === '1')
+                            <li>依序顯示 record1 工作資料、seedling_individuals 個體資料、seedling_stems 枝幹資料及 seedling_records 調查資料。</li>
+                            <li>record1 資料欄位唯讀；「特殊修改完成」核取欄及符合條件的刪除按鈕仍可操作。</li>
+                        @else
+                            <li>個別編號修改僅顯示正式個體、枝幹與調查資料；儲存與改號不會同步修改 record1／record2。</li>
+                        @endif
+                        <li>樣站、小樣區、種類與 X／Y 只能在 seedling_individuals 修改，特殊修改模式儲存時同步 record1；整株換號修改 individuals 的 mtag，分支改號修改 stems 的 tag，同株一次只能採一種方式。分支選單同步篩選 stems 與 records，篩選不影響儲存與刪除此苗全部資料的原始載入範圍。</li>
+                        <li>整株換號會連動全部未刪除分支（含死亡分支）；主幹併入別株時，所有未刪除分支都須指定新 tag。分支轉入的目標個體必須存在，整株的新 mtag 不得已存在；完成狀態仍由你自行勾選。</li>
+                        <li>刪除資料分為刪除此苗全部資料與刪除單筆資料；單筆工作資料僅新舊 recruit 為 N 可刪除，調查紀錄則僅狀態 status 為 N 可刪除；分支刪除同步處理所有期次調查及 record1，不處理 record2。</li>
+                    </ul>
+                </x-data-entry.note>
+                <section class="text_box workspace-card-grid__item--full workspace-grid-panel--table-width">
+                    <div class="workspace-card-header">
+                        <h2>{{ $type === '2' ? 'mtag: ' . $updateMtag : $updateTag }}</h2>
+                        @if ($taglist !== [])
+                            <div class="workspace-action-row">
+                                <button type="button" name="seedlingUpdateShowDeleted" aria-pressed="false">顯示已刪除資料</button>
+                                <button type="button" name="seedlingUpdateDeleteAll" class="workspace-button--danger button--auto-width">刪除此苗全部資料</button>
+                            </div>
+                        @endif
+                    </div><hr>
+                    @if ($taglist === [])
+                        <p role="status">沒有可修改資料</p>
+                    @else
+                        @if ($type === '1')
+                            @php($key = array_search($updateTag, $taglist, true))
+                            <div class="workspace-grid-toolbar">
+                                <span>共有 {{ count($taglist) }} 個特殊修改分支，尚有 {{ $alternoteCount }} 個未完成</span>
+                                <span>{{ $key === false ? 0 : $key + 1 }} / {{ count($taglist) }}</span>
                                 @if ($key !== false && $key > 0)
-                                    <span style='margin-left:40px'><button type="button" class="a_" wire:click="searchTag({{ $key - 1 }})" wire:loading.attr="disabled" wire:target="searchTag" style="border:0; background:transparent; padding:0; cursor:pointer;">上一筆</button></span>
+                                    <button type="button" wire:click="searchTag({{ $key - 1 }})" wire:loading.attr="disabled" wire:target="searchTag">上一筆</button>
                                 @endif
                                 @if ($key !== false && $key < count($taglist) - 1)
-                                    <span style='margin-left:30px'><button type="button" class="a_" wire:click="searchTag({{ $key + 1 }})" wire:loading.attr="disabled" wire:target="searchTag" style="border:0; background:transparent; padding:0; cursor:pointer;">下一筆</button></span>
+                                    <button type="button" wire:click="searchTag({{ $key + 1 }})" wire:loading.attr="disabled" wire:target="searchTag">下一筆</button>
                                 @endif
-                                <span style='margin-left:30px;'>直接前往：
-                                    <input name="goto" class="fs100" wire:model.defer="goto" wire:change="searchTag($event.target.value - 1)" style="width: 40px;">
-                                </span>
+                                <label>選擇編號：
+                                    <select name="goto" class="fs100" wire:change="searchTag($event.target.value)">
+                                        @foreach ($taglist as $tagIndex => $tagOption)
+                                            <option value="{{ $tagIndex }}" @selected($updateTag === $tagOption)>{{ $tagOption }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                                <button type="button" wire:click="nextUnfinished" wire:loading.attr="disabled" wire:target="nextUnfinished">下一筆未完成</button>
                             </div>
+                        @endif
+                        <div class="workspace-action-row workspace-action-row--spaced">
+                            <span id="seedlingUpdateMasterTable-feedback" class="seedlingupdatesavenote savenote app-feedback-note {{ $dataNoteType === 'success' ? 'app-feedback-note--success' : ($dataNoteType === 'error' ? 'app-feedback-note--error' : '') }}" role="status">{{ $dataNote }}</span>
+                        </div>
+                        <script type="application/json" id="seedlingUpdatePayload">{!! json_encode([
+                            'tag' => $updateTag, 'from' => $from, 'workRows' => $workRows,
+                            'identityRows' => $identityRows, 'masterRows' => $masterRows, 'csplist' => $csplist, 'censusPeriods' => $censusPeriods,
+                        ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+
+                        <div class="workspace-grid-actions data-entry-save-row workspace-grid-actions--top">
+                            <button type="button" name="seedlingUpdateSave" class="datasavebutton">儲存</button>
+                        </div>
+                        @if ($type === '1')
+                            <p class="workspace-page-meta"><strong>record1</strong><small class="seedling-update-table-note">* 內容唯讀，完成勾選儲存後生效</small></p>
+                            <div class="data-table-wrap seedling-update-work-wrap"><div id="seedlingUpdateWorkTable" wire:ignore></div></div>
+                        @endif
+                        <p class="workspace-page-meta"><strong>seedling_individuals</strong>
+                            <small class="seedling-update-table-note">* 修改整株編號或是基本資料</small>
+                            @if ($type === '1')
+                                <small class="seedling-update-table-note">* X／Y 若與 record1 不同，匯入大表時會以 record1 的 X／Y 同步更新。</small>
+                            @endif</p>
+                        <div class="data-table-wrap"><x-data-entry.handsontable id="seedlingUpdateIndividualTable" :show-save="false" /></div>
+                        <div class="workspace-form-row workspace-page-meta"><label for="seedlingUpdateBranchFilter">顯示分支：</label><select id="seedlingUpdateBranchFilter" wire:ignore><option value="">所有分支</option></select></div>
+                        <p class="workspace-page-meta"><strong>seedling_stems</strong><small class="seedling-update-table-note">* 修改分支編號為他株分支</small></p>
+                        <div class="data-table-wrap"><x-data-entry.handsontable id="seedlingUpdateIdentityTable" :show-save="false" /></div>
+                        <p class="workspace-page-meta"><strong>seedling_records</strong><small class="seedling-update-table-note">* 既有 census／year／month／tag 唯讀；右鍵新增列選擇既有 census，year／month 自動帶入，date 填實際日期；同一 tag 與 census 不可重複（含已刪除資料）</small></p>
+                        <div class="data-table-wrap"><x-data-entry.handsontable id="seedlingUpdateMasterTable" :show-save="false" /></div>
+                        <div class="workspace-grid-actions data-entry-save-row workspace-grid-actions--bottom">
+                            <button type="button" name="seedlingUpdateSave" class="datasavebutton">儲存</button>
                         </div>
                     @endif
-
-                    <div style='display: flex; align-items: center; gap: 32px; margin-top: 12px;'>
-                        <h2 style='margin: 0;'>{{ $type === '2' ? 'mtag: ' . $updateMtag : $updateTag }}</h2>
-                        <button type='button' name='seedlingUpdateDeleteAll' class='datasavebutton' style='width:auto;'>刪除全部資料</button>
-                        <span class='seedlingupdatesavenote savenote app-feedback-note {{ $dataNoteType === "success" ? "app-feedback-note--success" : ($dataNoteType === "error" ? "app-feedback-note--error" : "") }}'>{{ $dataNote }}</span>
-                    </div>
-
-                    <script type="application/json" id="seedlingUpdatePayload">{!! json_encode([
-                        'tag' => $updateTag,
-                        'from' => $from,
-                        'workRows' => $workRows,
-                        'identityRows' => $identityRows,
-                        'masterRows' => $masterRows,
-                        'csplist' => $csplist,
-                    ], JSON_UNESCAPED_UNICODE) !!}</script>
-
-                    <div style='margin-top: 15px;'>
-                        <h3 style='margin:0;'>slrecord1</h3>
-                    </div>
-                    <div id='seedlingUpdateWorkTable' wire:ignore style='margin-top: 10px; min-height: 70px;' class='fs100'></div>
-
-                    <div style='margin-top: 25px;'>
-                        <h3 style='margin:0;'>seedling_individuals / seedling_stems</h3>
-                    </div>
-                    <div id='seedlingUpdateIdentityTable' wire:ignore style='margin-top: 10px; min-height: 70px;' class='fs100'></div>
-
-                    <div style='margin-top: 25px; display:flex; align-items:center; gap:14px;'>
-                        <h3 style='margin:0;'>seedling_records</h3>
-                        @if ($type === '2')
-                            <button type='button' name='seedlingUpdateSortTag' class='datasavebutton' style='width:auto;'>依 tag 排序</button>
-                            <button type='button' name='seedlingUpdateSortCensus' class='datasavebutton' style='width:auto;'>依 census 排序</button>
-                        @endif
-                    </div>
-                    <div id='seedlingUpdateMasterTable' wire:ignore style='margin-top: 10px; min-height: 70px;' class='fs100'></div>
-
-                    <p style='margin-top:12px; text-align: center;'>
-                        <button name='seedlingUpdateSave' class='datasavebutton'>儲存</button>
-                    </p>
-                @endif
-            </div>
+                </section>
+            @endif
         @endif
-    @endif
+    </div>
 </div>

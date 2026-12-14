@@ -247,6 +247,10 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->defaults('site', 'fushan')
                 ->name('doc');
 
+            Route::post('/doc/record-paper', [SeedlingController::class, 'prepareRecordPaper'])
+                ->defaults('site', 'fushan')
+                ->name('doc.prepare');
+
             // 舊：/admin/fushan/seedling/note
             Route::get('/note', [SeedlingController::class, 'note'])
                 ->defaults('site', 'fushan')
@@ -256,6 +260,10 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
             Route::get('/entry1', [SeedlingController::class, 'entry'])
                 ->defaults('site', 'fushan')->defaults('entry', '1')
                 ->name('entry.1');
+
+            Route::post('/entry1/prepare', [SeedlingController::class, 'prepareEntry'])
+                ->defaults('site', 'fushan')
+                ->name('entry.prepare');
 
             // 舊：/admin/fushan/seedling/entry2
             Route::get('/entry2', [SeedlingController::class, 'entry'])
@@ -283,11 +291,6 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->middleware('project-feature:fushan,seedling,download')
                 ->defaults('site', 'fushan')
                 ->name('download');
-
-            Route::get('/download/seedling', [SeedlingController::class, 'downloadSeedling'])
-                ->middleware('project-feature:fushan,seedling,download')
-                ->defaults('site', 'fushan')
-                ->name('download.seedling');
 
             Route::get('/download/all-data', [SeedlingController::class, 'downloadAllSeedling'])
                 ->middleware('project-feature:fushan,seedling,download')
@@ -918,10 +921,6 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         // 舊：GET /fsseedling/record-pdf/{start}/{end}
         Route::get('/pdf/record/{start}/{end}', [SeedlingPDFController::class, 'record'])
             ->name('pdf.record');
-
-        // 舊：GET /fsseedling/compare-pdf
-        Route::get('/pdf/compare', [SeedlingPDFController::class, 'compare'])
-            ->name('pdf.compare');
 
         // save
         // 舊：POST /fsseedling/savecov

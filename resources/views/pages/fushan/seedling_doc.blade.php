@@ -3,10 +3,13 @@
 <div class="workspace-content-body workspace-content-body--standard">
   <div class="workspace-card-grid">
     <section class="text_box workspace-card-grid__item--full">
-        <h2>下載第{{$census}}次調查的紀錄紙</h2>
+        <h2>{{ $census !== null ? '下載第'.$census.'次調查的紀錄紙' : '調查紀錄紙' }}</h2>
         <hr>
         <x-app-feedback class="app-feedback-note--block-spaced" />
 
+        @if ($census === null)
+        <p class="app-feedback-note {{ ($recordNote ?? '') !== '' ? 'app-feedback-note--error' : '' }}">{{ ($recordNote ?? '') !== '' ? $recordNote : '目前沒有可輸出的最新一期正式調查資料。' }}</p>
+        @else
         <form class="workspace-form-row form-reset-margin" method="GET"
               action="{{ route('admin.fushan.seedling.pdf.record.query') }}" target="_blank">
             <label for="seedling-record-start">起始 Trap</label>
@@ -31,6 +34,7 @@
                 @endforeach
             </div>
         </div>
+        @endif
     </section>
     <section class="text_box">
         <h2>小苗調查相關文件</h2>

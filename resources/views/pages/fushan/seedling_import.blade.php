@@ -5,9 +5,6 @@
 </script>
 
 @endsection
-@section('rightbox')
-
+@section('workspace')
 @livewire($site.'.seedling-import', ['user' => $user, 'site' => $site])
-
-
 @endsection

@@ -715,7 +715,7 @@ function fsseedlingtable(data, thispage, pps, maxid) {
         {
             data: "status",
             type: "dropdown",
-            source: ["A", "G", "D", "N"],
+            source: ["A", "G", "D", "N", "S"],
             allowInvalid: false,
         },
         { data: "recruit", readOnly: true },
@@ -1344,12 +1344,18 @@ function finish(entry) {
     makeAjaxRequest(saveUrl, ajaxData, ajaxType, handleSuccess, function () {});
 }
 
+function seedlingUpdateRowDeleted(row, shape) {
+    if (shape === "individual") return Boolean(row.individual_deleted_at);
+    if (shape === "identity") return Boolean(row.stem_deleted_at || row.individual_deleted_at);
+    return Boolean(row.deleted_at || row.record_deleted_at);
+}
+
 // 後端資料修改：特殊修改與個別 tag 共用同一組 Handsontable。
 function buildSeedlingUpdateColumns(csplist) {
     return [
         { data: "census", type: "numeric", allowInvalid: false },
-        { data: "year", type: "numeric", allowInvalid: false },
-        { data: "month", type: "numeric", allowInvalid: false },
+        { data: "year", type: "numeric", allowInvalid: false, readOnly: true },
+        { data: "month", type: "numeric", allowInvalid: false, readOnly: true },
         { data: "date", dateFormat: "YYYY-MM-DD", type: "date", allowInvalid: false },
         { data: "trap", type: "numeric", allowInvalid: false },
         { data: "plot", type: "numeric", allowInvalid: false },
@@ -1407,7 +1413,12 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
     });
 
     const tableRows = Array.isArray(rows) ? rows : [];
-    if (tableRows.length === 0) {
+    if (tableShape === "records" && tableRows.length === 0) {
+        const blank = { _new_record: true };
+        tableRows.push(blank);
+        container.trigger("seedling-records-added", [[blank]]);
+    }
+    if (tableRows.length === 0 && tableShape !== "records") {
         container.html("<div class='tablenote'>沒有資料</div>");
         return null;
     }
@@ -1437,37 +1448,43 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
         "",
     ];
     let colWidths = [
-        60, 55, 50, 115, 45, 45, 100, 100, 120, 50, 50, 50, 45, 45, 45, 90, 40, 40, 180, 220, 45,
+        55, 50, 45, 120, 40, 40, 80, 80, 120, 45, 45, 45, 45, 40, 45, 100, 40, 40, 160, 160, 45,
     ];
-    let hiddenColumns = { columns: [12, 21, 22, 23, 24, 25, 26, 27] };
+    let hiddenColumns = { columns: [1, 2, 12, 21, 22, 23, 24, 25, 26, 27] };
+    if (tableShape === "work") {
+        columns.splice(20, 0, { data: "alternote_completed", type: "checkbox", checkedTemplate: true, uncheckedTemplate: false });
+        colHeaders.splice(20, 0, "完成");
+        colWidths.splice(20, 0, 50);
+        hiddenColumns = { columns: [1, 2, 12, 22, 23, 24, 25, 26, 27, 28] };
+    }
 
-    if (tableShape === "identity") {
+    if (tableShape === "individual") {
         columns = [
+            { data: "mtag" },
             { data: "trap", type: "numeric", allowInvalid: false },
             { data: "plot", type: "numeric", allowInvalid: false },
-            { data: "tag" },
-            { data: "mtag" },
-            { data: "csp", type: "autocomplete", source: csplist || [], strict: false, visibleRows: 10 },
-            { data: "sprout", type: "dropdown", source: ["TRUE", "FALSE"], allowInvalid: false },
+            { data: "csp", type: "autocomplete", source: csplist || [], strict: false },
             { data: "x", type: "numeric", allowInvalid: false },
             { data: "y", type: "numeric", allowInvalid: false },
-            { data: "deletion_note", readOnly: true },
-            { data: "source" },
-            { data: "work_id" },
-            { data: "record_id" },
-            { data: "individual_id" },
-            { data: "stem_id" },
-            { data: "original_tag" },
-            { data: "original_mtag" },
         ];
-        colHeaders = ["trap", "plot", "tag", "mtag", "種類", "萌櫱", "X", "Y", "備註"];
-        colWidths = [55, 55, 120, 120, 140, 100, 50, 50, 180];
-        hiddenColumns = { columns: [9, 10, 11, 12, 13, 14, 15] };
+        colHeaders = ["mtag", "trap", "plot", "種類", "X", "Y"];
+        colWidths = [80, 40, 40, 120, 40, 40];
+        hiddenColumns = { columns: [] };
+    } else if (tableShape === "identity") {
+        columns = [
+            { data: "tag" },
+            { data: "mtag", readOnly: true },
+            { data: "sprout", readOnly: true },
+        ];
+        columns.push({ data: "delete_action", renderer: "html", readOnly: true });
+        colHeaders = ["tag", "mtag", "萌櫱", "刪除"];
+        colWidths = [80, 80, 100, 60];
+        hiddenColumns = { columns: [] };
     } else if (tableShape === "records") {
         columns = [
-            { data: "census", type: "numeric", allowInvalid: false },
-            { data: "year", type: "numeric", allowInvalid: false },
-            { data: "month", type: "numeric", allowInvalid: false },
+            { data: "census", type: "numeric", allowInvalid: false, readOnly: true },
+            { data: "year", type: "numeric", allowInvalid: false, readOnly: true },
+            { data: "month", type: "numeric", allowInvalid: false, readOnly: true },
             { data: "date", dateFormat: "YYYY-MM-DD", type: "date", allowInvalid: false },
             { data: "tag", readOnly: true },
             { data: "ht", type: "numeric", allowInvalid: false },
@@ -1487,24 +1504,27 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
             { data: "original_mtag" },
         ];
         colHeaders = ["census", "year", "month", "date", "tag", "長度", "子葉", "真葉", "新舊", "狀態", "Note", "備註", ""];
-        colWidths = [60, 55, 55, 115, 120, 60, 55, 55, 55, 55, 260, 180, 45];
-        hiddenColumns = { columns: [13, 14, 15, 16, 17, 18, 19] };
+        colWidths = [55, 50, 45, 120, 80, 45, 45, 45, 40, 45, 200, 180, 45];
+        hiddenColumns = { columns: [11, 13, 14, 15, 16, 17, 18, 19] };
     }
 
     if (tableShape === "work") {
-        tableRows.forEach((row) => {
-            row.delete_action = "<button type=\"button\" class=\"seedling-update-row-delete\" data-delete-table=\"work\">X<\/button>";
+        columns.forEach((column) => {
+            if (column.data !== "alternote_completed") column.readOnly = true;
         });
-    } else if (tableShape === "records") {
-        tableRows.forEach((row, rowIndex) => {
-            row.delete_action = rowIndex === 0
-                ? ""
-                : "<button type=\"button\" class=\"seedling-update-row-delete\" data-delete-table=\"records\">X<\/button>";
+    }
+
+    if (["work", "records", "identity"].includes(tableShape)) {
+        tableRows.forEach((row) => {
+            const eligible = !seedlingUpdateRowDeleted(row, tableShape) && (tableShape === "identity"
+                ? ["TRUE", "1"].includes(String(row.sprout).toUpperCase()) : (tableShape === "work" ? row.recruit : row.status) === "N");
+            row.delete_action = eligible
+                ? `<button type="button" class="seedling-update-row-delete data-entry-delete-button" data-delete-table="${tableShape}" aria-label="刪除此筆資料"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>` : "";
         });
     }
 
     const visibleHiddenColumns = Array.isArray(hiddenColumns?.columns) ? hiddenColumns.columns : [];
-    const tableWidth = 40 + colWidths.reduce((total, width, index) => (visibleHiddenColumns.includes(index) ? total : total + width), 0);
+    const tableWidth = window.HandsontableEntryLayout.tableWidth(colWidths, visibleHiddenColumns);
     const rowHeight = 35;
     const fullTableHeight = 44 + (tableRows.length * rowHeight);
     const tableHeight = fitToRows
@@ -1518,24 +1538,88 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
         overflow: "visible",
     });
 
-    const handsontable = createHandsontable(
-        container,
-        columns,
-        tableRows,
-        "__seedlingUpdateNoAutoSave",
-        seedlingPage.route("updateData"),
-        "seedlingUpdate",
-        colWidths,
-        hiddenColumns,
-        colHeaders,
-        1,
-    );
+    container.addClass("handsontable-expanded-grid");
+    const entrySession = container.data("entry-session");
+    const canonicalIndex = (index) => (container.data("canonical-rows") || tableRows).indexOf(tableRows[index]);
+    const handsontable = new Handsontable(container[0], {
+        data: tableRows, columns, colHeaders, colWidths, hiddenColumns,
+        dataSchema: tableShape === "records" ? Object.assign(Object.fromEntries(columns.map((column) => [column.data, null])), { _new_record: true }) : undefined,
+        contextMenu: tableShape === "records" ? ["row_above", "row_below"] : false,
+        beforeChange() {
+            if (container.closest(".workspace-content-body").data("seedling-saving")) return false;
+        },
+        beforeCreateRow() {
+            if (container.closest(".workspace-content-body").data("seedling-saving")) return false;
+        },
+        afterCreateRow(index, amount, source) {
+            if (tableShape !== "records" || source === "loadData") return;
+            const added = Array.from({ length: amount }, (_, offset) => this.getSourceDataAtRow(index + offset));
+            added.forEach((row) => { row._new_record = true; });
+            container.trigger("seedling-records-added", [added]);
+        },
+        width: tableWidth,
+        ...window.HandsontableEntryLayout.expandedSettings(tableRows.length),
+        autoColumnSize: false, stretchH: "none", minSpareRows: 0,
+        rowHeaders: true,
+        rowHeaderWidth: window.HandsontableEntryLayout.rowHeaderWidth,
+        manualColumnResize: true,
+        currentRowClassName: "currentRow",
+        licenseKey: "non-commercial-and-evaluation",
+        cells(row, col) {
+            const field = columns[col]?.data;
+            return {
+                readOnly: seedlingUpdateRowDeleted(tableRows[row] || {}, tableShape) || (
+                    tableShape === "records" && ["census", "tag"].includes(field)
+                        ? !tableRows[row]?._new_record : Boolean(columns[col]?.readOnly)
+                ),
+                ...(tableShape === "records" && tableRows[row]?._new_record && ["census", "tag"].includes(field)
+                    ? { type: "dropdown", source: field === "census"
+                        ? (container.data("census-periods") || []).map((period) => String(period.census))
+                        : (container.data("allowed-tags") || []), strict: true, allowInvalid: false } : {}),
+                className: [
+                    seedlingUpdateRowDeleted(tableRows[row] || {}, tableShape) ? "seedling-update-deleted-cell" : "",
+                    window.HandsontableEntryLayout.noteCellClass(field),
+                    tableShape === "identity" && field === "sprout" && ["FALSE", "0"].includes(String(tableRows[row]?.sprout).toUpperCase()) ? "seedling-update-sprout-false" : "",
+                    field === "alternote_completed" ? "htCenter htMiddle seedling-update-completed-cell" : "",
+                    entrySession?.editedCellClass(canonicalIndex(row), field) || "",
+                    entrySession?.hasError(canonicalIndex(row), field) ? "htInvalid" : "",
+                ].filter(Boolean).join(" "),
+            };
+        },
+        afterChange(changes, source) {
+            if (!changes || source === "loadData") return;
+            if (tableShape === "records" && source !== "censusSync") {
+                changes.filter(([row, field]) => field === "census" && tableRows[row]?._new_record).forEach(([row, , , value]) => {
+                    const period = (container.data("census-periods") || []).find((period) => String(period.census) === String(value));
+                    this.setDataAtRowProp([[row, "year", period?.year ?? null], [row, "month", period?.month ?? null]], "censusSync");
+                });
+            }
+            if (tableShape === "work" && source !== "completionSync") {
+                changes.filter(([, field]) => field === "alternote_completed").forEach(([row, , , value]) => {
+                    const tag = tableRows[row].original_tag;
+                    const updates = tableRows.flatMap((other, index) => index !== row && !seedlingUpdateRowDeleted(other, "work") && other.original_tag === tag && other.alternote_completed !== value
+                        ? [[index, "alternote_completed", value]] : []);
+                    if (updates.length) this.setDataAtRowProp(updates, "completionSync");
+                });
+            }
+            entrySession?.markChanges(changes, source, { resolveRow: canonicalIndex });
+            container.trigger("seedling-draft-changed");
+            this.render();
+        },
+    });
+    entrySession?.bind(handsontable);
+    window.HandsontableEntryLayout.bindDropdowns(handsontable);
+    container.data("handsontable", handsontable);
 
     const refreshTable = () => {
         if (!handsontable) return;
         if (typeof handsontable.updateSettings === "function") {
             const settings = {
                 width: tableWidth,
+                colWidths,
+                rowHeaderWidth: window.HandsontableEntryLayout.rowHeaderWidth,
+                autoColumnSize: false,
+                stretchH: "none",
                 minSpareRows: 0,
                 renderAllRows: fitToRows,
                 viewportRowRenderingOffset: fitToRows ? tableRows.length : undefined,
@@ -1563,7 +1647,7 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
     return handsontable;
 }
 
-function deleteSeedlingUpdateRows(tableType, payload, tag, from) {
+function deleteSeedlingUpdateRows(tableType, payload, tag, from, saveState) {
     const hasRows = tableType === 'all'
         ? ['workRows', 'identityRows', 'masterRows'].some((key) => Array.isArray(payload?.[key]) && payload[key].length > 0)
         : Array.isArray(payload) && payload.length > 0;
@@ -1573,7 +1657,12 @@ function deleteSeedlingUpdateRows(tableType, payload, tag, from) {
         return;
     }
 
-    if (!window.confirm('確定要刪除此筆資料？')) {
+    const message = tableType === 'all'
+        ? '確定要刪除此苗全部資料？將同步軟刪除個體、全部枝幹、歷次調查及 record1 工作資料，不處理 record2。'
+        : tableType === 'identity'
+            ? `確定刪除分支 ${payload[0]?.tag || ''}？將同步軟刪除此分支所有期次調查紀錄及 record1 工作資料。`
+            : '確定要軟刪除此筆資料？';
+    if (!window.confirm(message)) {
         return;
     }
 
@@ -1591,106 +1680,312 @@ function deleteSeedlingUpdateRows(tableType, payload, tag, from) {
     }
 
     seedlingPage.clearNotes();
+    window.DataEntrySaveState.begin(saveState);
     makeAjaxRequest(
         seedlingPage.route('updateDataDelete'),
         requestPayload,
         'POST',
         function (res) {
+            window.DataEntrySaveState.finish(saveState);
             seedlingPage.setNote('.seedlingupdatesavenote', res.datasavenote || '已刪除此筆資料', res.datasavenote_type || 'success');
-            if (window.Livewire) {
+            if (res.result === 'ok' && window.Livewire) {
                 Livewire.dispatch('seedlingUpdateSaved', {
                     data: { tag: res.tag || tag, from, note: res.datasavenote || "已刪除此筆資料", noteType: res.datasavenote_type || "success" },
                 });
             }
         },
         function (err) {
-            const detail = err?.response?.datasavenote || err?.error || '刪除失敗';
-            seedlingPage.setNote('.seedlingupdatesavenote', detail, 'error');
+            window.DataEntrySaveState.finish(saveState);
+            window.DataEntrySaveState.fail(saveState, err, '刪除失敗');
         },
     );
 }
 
 
-function seedlingUpdateSortValue(value) {
-    const numberValue = Number(value);
-    return Number.isNaN(numberValue) ? 0 : numberValue;
-}
-
-function sortSeedlingUpdateRecords(masterContainer, csplist, sortKey) {
-    const masterHot = masterContainer.data("handsontable");
-    const rows = masterHot ? masterHot.getSourceData() : [];
-    const sortedRows = [...rows].sort((a, b) => {
-        if (sortKey === "tag") {
-            const tagCompare = `${a.tag ?? ""}`.localeCompare(`${b.tag ?? ""}`, undefined, {
-                numeric: true,
-                sensitivity: "base",
-            });
-            if (tagCompare !== 0) return tagCompare;
+function renderSeedlingWorkTable(container, rows, allRows) {
+    if (!container.length) return;
+    container.empty();
+    if (!rows.length) {
+        container.append($("<p>").text("沒有資料"));
+        return;
+    }
+    const fields = [
+        ["census", "census"], ["date", "date"], ["trap", "trap"], ["plot", "plot"],
+        ["tag", "tag"], ["mtag", "mtag"], ["csp", "種類"], ["ht", "長度"],
+        ["cotno", "子葉"], ["leafno", "真葉"], ["recruit", "新舊"], ["status", "狀態"],
+        ["sprout", "萌櫱"], ["x", "X"], ["y", "Y"], ["note", "Note"], ["alternote", "特殊修改"],
+    ];
+    const table = $("<table>").addClass("seedling-update-work-table");
+    const header = $("<tr>");
+    fields.forEach(([, label]) => header.append($("<th>").attr("scope", "col").text(label)));
+    header.append($("<th>").attr("scope", "col").text("完成"), $("<th>").attr("scope", "col").text("刪除"));
+    table.append($("<thead>").append(header));
+    const body = $("<tbody>");
+    rows.forEach((row) => {
+        const deleted = seedlingUpdateRowDeleted(row, "work");
+        const tr = $("<tr>").toggleClass("seedling-update-work-deleted", deleted);
+        fields.forEach(([field]) => {
+            let text = row[field] ?? "";
+            if (field === "alternote" && typeof text === "string") {
+                try {
+                    const content = JSON.parse(text);
+                    if (content && typeof content === "object") {
+                        text = Object.entries(content).map(([key, value]) => `${key}：${typeof value === "object" ? JSON.stringify(value) : value}`).join("\n");
+                    }
+                } catch (_) { /* 非 JSON 的既有備註以原文呈現。 */ }
+            }
+            tr.append($("<td>").toggleClass("seedling-update-work-note", ["note", "alternote"].includes(field)).text(String(text)));
+        });
+        const completionCell = $("<td>");
+        if (String(row.alternote ?? "").trim() !== "") {
+            const checkbox = $("<input>").attr({ type: "checkbox", "aria-label": `${row.tag} 特殊修改完成` })
+                .prop("checked", Boolean(row.alternote_completed)).prop("disabled", deleted || Boolean(container.closest(".workspace-content-body").data("seedling-saving")))
+                .on("change", function () {
+                    allRows.filter((other) => !seedlingUpdateRowDeleted(other, "work") && other.original_tag === row.original_tag)
+                        .forEach((other) => { other.alternote_completed = this.checked; });
+                    container.trigger("seedling-draft-changed");
+                    renderSeedlingWorkTable(container, rows, allRows);
+                });
+            completionCell.append(checkbox);
         }
-
-        const censusCompare = seedlingUpdateSortValue(a.census) - seedlingUpdateSortValue(b.census);
-        if (censusCompare !== 0) return censusCompare;
-
-        return `${a.date ?? ""}`.localeCompare(`${b.date ?? ""}`);
+        tr.append(completionCell);
+        const action = $("<td>");
+        if (!deleted && row.recruit === "N") {
+            action.append($("<button>").attr({ type: "button", "aria-label": `刪除 ${row.tag} 工作資料` })
+                .addClass("seedling-update-work-delete data-entry-delete-button").text("×").data("work-row", row));
+        }
+        tr.append(action);
+        body.append(tr);
     });
-
-    seedlingUpdateTable(masterContainer, sortedRows, csplist, true, "records");
+    table.append(body);
+    container.append(table);
 }
 
-function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csplist, from) {
+function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csplist, from, censusPeriods = []) {
     const workContainer = $("#seedlingUpdateWorkTable");
     const identityContainer = jQuery("#seedlingUpdateIdentityTable");
     const masterContainer = jQuery("#seedlingUpdateMasterTable");
 
-    if (!workContainer.length || !identityContainer.length || !masterContainer.length) {
+    if (!identityContainer.length || !masterContainer.length) {
         return false;
     }
 
-    seedlingUpdateTable(workContainer, workRows, csplist, true);
-    seedlingUpdateTable(identityContainer, identityRows, csplist, true, "identity");
-    seedlingUpdateTable(masterContainer, masterRows, csplist, true, "records");
+    masterContainer.data("census-periods", censusPeriods);
+    masterContainer.data("allowed-tags", identityRows.filter((row) => !seedlingUpdateRowDeleted(row, "identity")).map((row) => String(row.tag)));
 
-    $("button[name=seedlingUpdateSortTag]")
-        .off("click.seedlingUpdateSort")
-        .on("click.seedlingUpdateSort", function () {
-            sortSeedlingUpdateRecords(masterContainer, csplist, "tag");
+    masterContainer.off("seedling-records-added").on("seedling-records-added", function (event, rows) {
+        rows.forEach((row) => { if (!masterRows.includes(row)) masterRows.push(row); });
+    });
+    const individualContainer = $("#seedlingUpdateIndividualTable");
+    const individualRows = [...new Map(identityRows.filter((row) => row.individual_id)
+        .map((row) => [row.individual_id, { ...row }])).values()];
+    const editFields = {
+        individual: ["mtag", "trap", "plot", "csp", "x", "y"],
+        identity: ["tag"],
+        records: ["date", "ht", "cotno", "leafno", "recruit", "status", "note"],
+        work: ["alternote_completed"],
+    };
+    const signature = (row, fields) => JSON.stringify(fields.map((field) => String(row[field] ?? "")));
+    const groups = {
+        individual: { rows: individualRows, container: individualContainer, key: "individual_id" },
+        identity: { rows: identityRows, container: identityContainer, key: "stem_id" },
+        records: { rows: masterRows, container: masterContainer, key: "record_id" },
+        work: { rows: workRows, container: workContainer, key: "work_id" },
+    };
+    let draftConflict = false;
+    Object.entries(groups).forEach(([shape, group]) => {
+        group.baseline = new Map(group.rows.map((row) => [String(row[group.key] ?? row.id ?? ""), signature(row, editFields[shape])]));
+        group.session = window.HandsontableEntrySession.create(group.container.attr("id") || "seedlingUpdateWorkTable", {
+            rows: group.rows, readRows: () => group.rows,
+            storageKey: `seedling-update:${seedlingPage.context.user}:${from}:${tag}:${shape}`,
+            onStorageError: () => seedlingPage.setNote(".seedlingupdatesavenote", "瀏覽器無法保存草稿，請保留本頁並完成儲存。", "warning"),
         });
-
-    $("button[name=seedlingUpdateSortCensus]")
-        .off("click.seedlingUpdateSort")
-        .on("click.seedlingUpdateSort", function () {
-            sortSeedlingUpdateRecords(masterContainer, csplist, "census");
+        const restored = group.session.restoredRows();
+        if (restored) group.rows.splice(0, group.rows.length, ...restored);
+        draftConflict ||= group.session.hasDraftConflict();
+        group.container.data("entry-session", group.session).data("canonical-rows", group.rows);
+    });
+    const changed = (rows, shape) => rows.filter((row) => !seedlingUpdateRowDeleted(row, shape)
+        && (row._new_record || groups[shape].baseline.get(String(row[groups[shape].key] ?? row.id ?? "")) !== signature(row, editFields[shape])));
+    const buildSavePayload = () => ({
+        tag, from, user: seedlingPage.context.user,
+        individualRows: changed(individualRows, "individual"),
+        workRows: from === "alternote" ? changed(workRows, "work")
+            .filter((row) => `${row.alternote ?? ""}`.trim() !== "")
+            .map((row) => ({ work_id: row.work_id, alternote_completed: Boolean(row.alternote_completed) })) : [],
+        identityRows: changed(identityRows, "identity"),
+        masterRows: changed(masterRows, "records").filter((row) => !row._new_record ||
+            ["census", "year", "month", "tag", ...editFields.records].some((field) => String(row[field] ?? "").trim() !== "")),
+    });
+    const hasChanges = (payload) => [payload.individualRows, payload.workRows, payload.identityRows, payload.masterRows]
+        .some((rows) => rows.length > 0);
+    const refreshDirty = () => {
+        const payload = buildSavePayload();
+        const names = { individual: "individualRows", identity: "identityRows", records: "masterRows", work: "workRows" };
+        Object.entries(groups).forEach(([shape, group]) => group.session.setDirty(payload[names[shape]].length > 0));
+    };
+    Object.values(groups).forEach((group) => group.container.off("seedling-draft-changed").on("seedling-draft-changed", refreshDirty));
+    masterContainer.on("seedling-records-added", refreshDirty);
+    let saving = false;
+    const allowNavigation = () => {
+        if (draftConflict || saving) {
+            window.HandsontableUnsavedGuard.show("seedlingUpdateMasterTable", draftConflict
+                ? "請先確認並處理舊草稿。" : "資料正在儲存，請稍候。");
+            return false;
+        }
+        refreshDirty();
+        const allowed = Object.values(groups).every((group) => window.HandsontableUnsavedGuard.allow(group.session.id));
+        return allowed || window.HandsontableUnsavedGuard.show("seedlingUpdateMasterTable");
+    };
+    const page = individualContainer.closest(".workspace-content-body")[0];
+    $(page).data("seedling-saving", draftConflict);
+    if (window.__seedlingUpdateNavigationGuard) {
+        ["click", "change", "submit"].forEach((event) => document.removeEventListener(event, window.__seedlingUpdateNavigationGuard, true));
+    }
+    const navigationGuard = (event) => {
+        if (!page?.isConnected) return;
+        const control = event.target.closest("button, select, form, a");
+        if (!control) return;
+        let navigation = false;
+        if (event.type === "click") {
+            const action = control.getAttribute("wire:click") || "";
+            const formAction = control.form?.getAttribute("wire:submit.prevent") || "";
+            navigation = /^(searchTag|nextUnfinished)/.test(action)
+                || (control.type === "submit" && ["alternote", "indTag"].includes(formAction))
+                || (control.tagName === "A" && control.href && control.target !== "_blank" && !control.getAttribute("href").startsWith("#"));
+        } else if (event.type === "submit") {
+            navigation = ["alternote", "indTag"].includes(control.getAttribute("wire:submit.prevent"));
+        } else if (event.type === "change") {
+            navigation = control.name === "goto" && page.contains(control);
+        }
+        if (navigation && !allowNavigation()) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (control.name === "goto") {
+                const options = Array.from(control.options);
+                control.value = options.find((option) => option.textContent === tag)?.value ?? control.value;
+            }
+        }
+    };
+    if (window.__seedlingUpdateBeforeUnload) window.removeEventListener("beforeunload", window.__seedlingUpdateBeforeUnload);
+    const beforeUnload = (event) => {
+        if (page?.isConnected && (saving || hasChanges(buildSavePayload()))) {
+            event.preventDefault();
+            event.returnValue = "";
+        }
+    };
+    window.__seedlingUpdateBeforeUnload = beforeUnload;
+    window.addEventListener("beforeunload", beforeUnload);
+    window.__seedlingUpdateNavigationGuard = navigationGuard;
+    ["click", "change", "submit"].forEach((event) => document.addEventListener(event, navigationGuard, true));
+    const filter = $("#seedlingUpdateBranchFilter");
+    let showDeleted = false;
+    const visible = (rows, shape) => rows.filter((row) => showDeleted || !seedlingUpdateRowDeleted(row, shape));
+    const redraw = () => {
+        const branch = filter.val() || "";
+        seedlingUpdateTable(individualContainer, visible(individualRows, "individual"), csplist, true, "individual");
+        renderSeedlingWorkTable(workContainer, visible(workRows, "work"), workRows);
+        seedlingUpdateTable(identityContainer, visible(identityRows, "identity").filter((row) => !branch || `${row.tag}` === branch), csplist, true, "identity");
+        seedlingUpdateTable(masterContainer, visible(masterRows, "records").filter((row) => row._new_record || !branch || `${row.tag}` === branch), csplist, true, "records");
+    };
+    filter.empty().append(new Option("所有分支", ""));
+    [...new Set([...identityRows, ...masterRows].map((row) => `${row.tag ?? ""}`).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .forEach((branch) => filter.append(new Option(branch, branch)));
+    filter.off("change.seedlingUpdateBranch").on("change.seedlingUpdateBranch", redraw);
+    const deletedButton = $("button[name=seedlingUpdateShowDeleted]");
+    deletedButton.text("顯示已刪除資料").attr("aria-pressed", "false")
+        .off("click.seedlingUpdateDeleted").on("click.seedlingUpdateDeleted", function () {
+            showDeleted = !showDeleted;
+            $(this).text(showDeleted ? "隱藏已刪除資料" : "顯示已刪除資料").attr("aria-pressed", String(showDeleted));
+            redraw();
         });
+    redraw();
+    refreshDirty();
+    if (draftConflict) {
+        $(page).data("seedling-saving", true);
+        seedlingPage.setNote(".seedlingupdatesavenote", "正式資料已變更，舊草稿未套用。請先下載草稿確認，再捨棄舊草稿。", "warning");
+        const controls = $("<span>").attr("data-seedling-draft-conflict", "");
+        $("[data-seedling-draft-conflict]").remove();
+        controls.append($("<button>").attr("type", "button").text("下載舊草稿").on("click", () => {
+            const data = Object.fromEntries(Object.keys(groups).map((shape) => [shape, sessionStorage.getItem(`seedling-update:${seedlingPage.context.user}:${from}:${tag}:${shape}`)]));
+            const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+            const link = document.createElement("a"); link.href = url; link.download = `seedling-${tag}-draft.json`; link.click(); URL.revokeObjectURL(url);
+        }));
+        controls.append($("<button>").attr("type", "button").text("捨棄舊草稿並重新載入").on("click", () => {
+            if (!window.confirm("確定捨棄未儲存的舊草稿？")) return;
+            Object.keys(groups).forEach((shape) => sessionStorage.removeItem(`seedling-update:${seedlingPage.context.user}:${from}:${tag}:${shape}`));
+            Object.values(groups).forEach((group) => group.session.discard());
+            window.location.reload();
+        }));
+        individualContainer.before(controls);
+    }
 
     const saveButton = $("button[name=seedlingUpdateSave]");
+    const setSaving = (value) => {
+        saving = value;
+        Object.values(groups).forEach((group) => group.session.setSaving(value));
+        $(page).data("seedling-saving", value || draftConflict);
+        saveButton.prop("disabled", value || draftConflict);
+        if (value) workContainer.find('input[type="checkbox"]').prop("disabled", true);
+        else renderSeedlingWorkTable(workContainer, visible(workRows, "work"), workRows);
+    };
+    const saveState = { buttons: saveButton.toArray(), setSaving,
+        feedback: (message, status) => seedlingPage.setNote(".seedlingupdatesavenote", message, status) };
+    const locateErrors = (response, payload) => {
+        Object.values(groups).forEach((group) => group.session.setErrors([]));
+        const names = { individualRows: "individual", identityRows: "identity", masterRows: "records", workRows: "work" };
+        Object.entries(response.errors || {}).forEach(([path, messages]) => {
+            const match = path.match(/^(individualRows|identityRows|masterRows|workRows|recordKeys)\.(\d+)(?:\.(\w+))?/);
+            if (!match) return;
+            const group = groups[match[1] === "recordKeys" ? "records" : names[match[1]]];
+            const submitted = match[1] === "recordKeys" ? { record_id: match[2] } : payload[match[1]][Number(match[2])];
+            const row = group.rows.findIndex((item) => item === submitted || (submitted?.[group.key] != null && String(item[group.key]) === String(submitted[group.key])));
+            if (row >= 0) group.session.setErrors([...group.session.errors(), ...[].concat(messages).map((message) => ({ row, field: match[3] || "", message }))]);
+        });
+        if (!Object.values(groups).some((group) => group.session.errors().length)) return;
+        filter.val(""); redraw();
+        for (const group of Object.values(groups)) {
+            if (!group.session.firstError()) continue;
+            const hot = group.container.data("handsontable");
+            group.session.focusFirstError(hot?.getSettings().columns, { resolveRow: (row) => hot?.getSourceData().indexOf(group.rows[row]) ?? -1 });
+            group.container[0]?.scrollIntoView({ block: "nearest" });
+            break;
+        }
+    };
+    saveButton.prop("disabled", draftConflict);
     saveButton.off("click.seedlingUpdateSave").on("click.seedlingUpdateSave", function () {
+        if (saving || draftConflict) return;
         seedlingPage.clearNotes();
-        const workHot = workContainer.data("handsontable");
-        const identityHot = identityContainer.data("handsontable");
-        const masterHot = masterContainer.data("handsontable");
-
+        const payload = buildSavePayload();
+        if (!hasChanges(payload)) {
+            seedlingPage.setNote(".seedlingupdatesavenote", "沒有修改資料。", "success");
+            return;
+        }
+        window.DataEntrySaveState.begin(saveState);
         makeAjaxRequest(
             seedlingPage.route("updateData"),
-            JSON.stringify({
-                tag,
-                from,
-                user: seedlingPage.context.user,
-                workRows: workHot ? workHot.getSourceData() : [],
-                identityRows: identityHot ? identityHot.getSourceData() : [],
-                masterRows: masterHot ? masterHot.getSourceData() : [],
-            }),
+            JSON.stringify(payload),
             "POST",
             function (res) {
+                window.DataEntrySaveState.finish(saveState);
+                if (res.result === "ok") Object.entries(groups).forEach(([shape, group]) => {
+                    group.session.markClean(group.rows);
+                    group.baseline = new Map(group.rows.map((row) => [String(row[group.key] ?? row.id ?? ""), signature(row, editFields[shape])]));
+                });
+                else locateErrors(res, payload);
                 seedlingPage.setNote(".seedlingupdatesavenote", res.datasavenote || "資料已儲存", res.datasavenote_type || "success");
-                if (window.Livewire) {
+                if (res.result === "ok" && window.Livewire) {
+                    setSaving(true);
                     Livewire.dispatch("seedlingUpdateSaved", {
                         data: { tag: res.tag || tag, from: res.from || from, note: res.datasavenote || "資料已儲存", noteType: res.datasavenote_type || "success" },
                     });
                 }
             },
             function (err) {
-                const detail = seedlingAjaxErrorDetail(err, "儲存失敗");
-                seedlingPage.setNote(".seedlingupdatesavenote", detail, "error");
+                window.DataEntrySaveState.finish(saveState);
+                locateErrors(err?.xhr?.responseJSON || err?.response || {}, payload);
+                window.DataEntrySaveState.fail(saveState, err, seedlingAjaxErrorDetail(err, "儲存失敗"));
                 console.error("seedling update save failed", err);
             },
             { contentType: "application/json", processData: false, dataType: "json" },
@@ -1700,41 +1995,48 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
     $("button[name=seedlingUpdateDeleteAll]")
         .off("click.seedlingUpdateDelete")
         .on("click.seedlingUpdateDelete", function () {
-            const workHot = workContainer.data("handsontable");
-            const identityHot = identityContainer.data("handsontable");
-            const masterHot = masterContainer.data("handsontable");
+            if (!allowNavigation()) return;
             deleteSeedlingUpdateRows("all", {
-                workRows: workHot ? workHot.getSourceData() : [],
-                identityRows: identityHot ? identityHot.getSourceData() : [],
-                masterRows: masterHot ? masterHot.getSourceData() : [],
-            }, tag, from);
+                workRows,
+                identityRows,
+                masterRows,
+            }, tag, from, saveState);
         });
 
 
-    workContainer.add(masterContainer)
+    workContainer.off("click.seedlingWorkDelete").on("click.seedlingWorkDelete", ".seedling-update-work-delete", function () {
+        if (!allowNavigation()) return;
+        deleteSeedlingUpdateRows("work", [$(this).data("work-row")], tag, from, saveState);
+    });
+
+    masterContainer.add(identityContainer)
         .off("click.seedlingUpdateRowDelete")
         .on("click.seedlingUpdateRowDelete", ".seedling-update-row-delete", function (event) {
             event.preventDefault();
+            if (saving || draftConflict) return;
             const button = $(this);
             const tableType = button.data("delete-table");
-            const tableContainer = tableType === "work" ? workContainer : masterContainer;
+            const tableContainer = tableType === "work" ? workContainer : tableType === "identity" ? identityContainer : masterContainer;
             const hot = tableContainer.data("handsontable");
             if (!hot) return;
 
             const selectedCell = hot.getCoords(button.closest("td")[0]);
             const rowIndex = selectedCell ? selectedCell.row : -1;
-            if (tableType === "records" && rowIndex === 0) {
-                seedlingPage.setNote(".seedlingupdatesavenote", "seedling_records 第一筆資料不可單筆刪除，若需刪除請使用刪除全部資料。", "error");
-                return;
-            }
-
             const row = rowIndex >= 0 ? hot.getSourceDataAtRow(rowIndex) : null;
             if (!row) {
                 seedlingPage.setNote(".seedlingupdatesavenote", "沒有可刪除資料。", "error");
                 return;
             }
 
-            deleteSeedlingUpdateRows(tableType, [row], tag, from);
+            if (tableType === "records" && row._new_record) {
+                const index = masterRows.indexOf(row);
+                if (index >= 0) masterRows.splice(index, 1);
+                refreshDirty();
+                redraw();
+                return;
+            }
+            if (!allowNavigation()) return;
+            deleteSeedlingUpdateRows(tableType, [row], tag, from, saveState);
         });
 
     return true;
@@ -1765,6 +2067,7 @@ function renderSeedlingUpdateTablesFromDom() {
         payload.masterRows || [],
         payload.csplist || [],
         payload.from || "",
+        payload.censusPeriods || [],
     );
 }
 
@@ -1783,6 +2086,7 @@ function scheduleSeedlingUpdateRender(payload = null) {
                 payload.masterRows || [],
                 payload.csplist || [],
                 payload.from || "",
+                payload.censusPeriods || [],
             );
             if (rendered) return true;
         }
@@ -1804,8 +2108,8 @@ document.addEventListener("livewire:init", () => {
     if (window.__boundSeedlingUpdateEvents) return;
     window.__boundSeedlingUpdateEvents = true;
 
-    Livewire.on("seedling-update-data", ({ tag, workRows, identityRows, masterRows, csplist, from }) => {
-        scheduleSeedlingUpdateRender({ tag, workRows, identityRows, masterRows, csplist, from });
+    Livewire.on("seedling-update-data", ({ tag, workRows, identityRows, masterRows, csplist, from, censusPeriods }) => {
+        scheduleSeedlingUpdateRender({ tag, workRows, identityRows, masterRows, csplist, from, censusPeriods });
     });
 
     scheduleSeedlingUpdateRender();

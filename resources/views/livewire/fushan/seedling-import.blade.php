@@ -1,124 +1,50 @@
-<div>
-    <h2>資料匯入大表（限管理員）</h2>
-    @if ($slmaxcensus != $nowcensus)
-        <p style='margin: 10px 0; font-weight: 800'>seedling_records 大表中的最新資料為 第 {{ $slmaxcensus }} 次調查資料。<br>接下來要匯入 第
-            {{ $nowcensus }} 次調查資料。</p>
-    @else
-        <p style='margin: 10px 0; font-weight: 800'>seedling_records 大表中的最新資料為 第 {{ $slmaxcensus }}
-            次調查資料。<br>已將最新資料匯入，請至 <a href='{{ asset('/fushan/seedling/doc') }}'>相關文件</a> 產生新一次調查用之紀錄紙。</p>
-    @endif
-    <div class='text_box'>
-        <h2>資料處理流程</h2>
-        <hr>
+<div class="workspace-content-body workspace-content-body--standard">
+    <x-workspace-page-header title="資料整理並匯入大表" />
+    <section class="text_box">
+        <h2>處理流程</h2><hr>
         <ol>
-            <li>完成<a href='{{ asset('/fushan/seedling/compare') }}'>資料比對</a></li>
-            <li>進行特殊修改：修改 slrecord1。</li>
-
-            <li>將小苗資料匯入大表 seedling_individuals, seedling_stems, seedling_records，將覆蓋度資料匯入 seedling_cov (slroll 沒有大表) 。
-                @if (!empty($importCheckStatus))
-                    <div style="margin: 10px 0 16px 0; padding: 10px; border: 1px solid #ddd; max-width: 520px;">
-                        <div style="font-weight: 800; margin-bottom: 6px;">匯入前資料檢查</div>
-                        <table style="border-collapse: collapse; width: 100%;">
-                            <tbody>
-                                <tr>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px;">seedling_records 最新 census
-                                    </td>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px; text-align: right;">
-                                        {{ $importCheckStatus['official_census'] ?? '無' }}</td>
-                                </tr>
-                                <tr>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px;">下一次應匯入 census</td>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px; text-align: right;">
-                                        {{ $importCheckStatus['expected_census'] ?? '-' }}</td>
-                                </tr>
-                                <tr>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px;">slrecord1 census 範圍</td>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px; text-align: right;">
-                                        {{ ($importCheckStatus['work_min_census'] ?? '-') . ' - ' . ($importCheckStatus['work_max_census'] ?? '-') }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px;">slrecord1 筆數</td>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px; text-align: right;">
-                                        {{ number_format($importCheckStatus['work_rows'] ?? 0) }}</td>
-                                </tr>
-                                <tr>
-                                    <td style="border-top: 1px solid #eee; padding: 4px 6px;">slrecord1 未填日期筆數</td>
-                                    <td
-                                        style="border-top: 1px solid #eee; padding: 4px 6px; text-align: right; font-weight: 800; color: {{ ($importCheckStatus['missing_date_rows'] ?? 0) > 0 ? '#b00020' : '#167a30' }};">
-                                        {{ number_format($importCheckStatus['missing_date_rows'] ?? 0) }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                @endif
-                @if ($importCensusWarning !== '')
-                    <p style="margin: 10px 0 16px 0; font-weight: 800; color: #b00020;">{{ $importCensusWarning }}</p>
-                @endif
-                @if ($slmaxcensus != $nowcensus)
-                    <p style='margin: 10px 0 30px 0'><button class="recruitbutton" wire:click="import"
-                            wire:loading.attr="disabled" @if ($importCensusWarning !== '') disabled @endif>匯入大表</button>
-                    </p>
-                @else
-                    <p style='margin: 10px 0 30px 0'><button class='recruitbutton' type="button"
-                            disabled>已匯入大表</button></p>
-                @endif
-                <div class="loading-container" wire:loading.class="visible">
-                    <div class="loading-spinner"></div>
-                </div>
-            </li>
-
-            <li>後續資料表整理
-                <ul style="list-style-type: disc; margin: 8px 0 12px 22px; padding-left: 18px;">
-                    <li style='color: #b00020;'>尚未確認完整功能運作，202608資料要小心檢查。</li>
-                    <li>備份 slrecord2(才有完整調查資料)、slcov1、slroll1 為 slrecord_yyyymm、slcov_yyyymm、slroll_yyyymm。</li>
-                    <li>清空 slrecord、slrecord1、slrecord2、slcov1、slcov2、slroll1、slroll2 工作表，不刪除資料表。</li>
-                    <li>清空並重建完整的 seedling 分析資料表。</li>
-                    <li>將重建完成的 seedling 備份為 seedling_yyyymm。</li>
-                </ul>
-                @if ($cleanupBackupSuffix !== '')
-                    <div style="margin: 10px 0 16px 0; padding: 10px; border: 1px solid #ddd; max-width: 520px;">
-                        <div style="font-weight: 800; margin-bottom: 6px;">本次預計備份年月：{{ $cleanupBackupSuffix }}</div>
-                        <table style="border-collapse: collapse; width: 100%;">
-                            <tbody>
-                                @foreach ($cleanupBackupStatus as $backup)
-                                    <tr>
-                                        <td style="border-top: 1px solid #eee; padding: 4px 6px;">
-                                            {{ $backup['table'] }}</td>
-                                        <td
-                                            style="border-top: 1px solid #eee; padding: 4px 6px; font-weight: 800; color: {{ $backup['exists'] ? '#9a5b00' : '#167a30' }};">
-                                            {{ $backup['exists'] ? '已存在' : '尚未產生' }}
-                                        </td>
-                                        <td style="border-top: 1px solid #eee; padding: 4px 6px; text-align: right;">
-                                            {{ $backup['exists'] ? number_format($backup['count']) . ' 筆' : '-' }}
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                @else
-                    <p style="margin: 10px 0 16px 0; font-weight: 800;">目前沒有可整理的工作表資料。</p>
-                @endif
-                @if ($cleanupCensusWarning !== '')
-                    <p style="margin: 10px 0 16px 0; font-weight: 800; color: #b00020;">{{ $cleanupCensusWarning }}</p>
-                @endif
-                <p style='margin: 10px 0 30px 0'>
-                    <button class="recruitbutton" wire:click="cleanupWorkTables" wire:loading.attr="disabled"
-                        @if (!$canCleanupWorkTables) disabled @endif>自動整理資料表</button>
-                </p>
-            </li>
+            <li>先確認有待匯入資料、調查日期全部填齊及特殊修改已完成，才可開始檢查；請先完成兩次輸入比對。</li>
+            <li>系統檢查調查期次、資料內容、新增編號及舊苗的有效個體／枝幹關聯；工作列問題自動記入特殊修改，依下方列表自行前往處理後重新檢查。</li>
+            <li>備份本次 record2、slcov1、slroll1，再匯入正式小苗三表及 seedling_cov；既有個體 X／Y 依 record1 的主幹資料同步。</li>
+            <li>重建 seedling 整併表、核對並備份，全部成功後才清空工作表。</li>
+            <li>record_YYYYMM（含既有 slrecord_YYYYMM）、slcov_YYYYMM、seedling_YYYYMM 保留最近四次調查，以表內 census 識別期次；slroll_YYYYMM 全部保留，不參與舊備份清理。無法判定時保留並提示，不自動刪除。</li>
         </ol>
-        <p style='margin: 10px 0; font-weight: 800'>以上完成後即可進 <a href='{{ asset('/fushan/seedling/doc') }}'>相關文件</a>
-            產生新一期調查用的紀錄紙</p>
-
-
-        @if (isset($importnote))
-            <p>{{ $importnote }}</p>
+        <p>執行期間請勿編輯調查資料。失敗時停止後續步驟，再次執行會核對處理進度，避免重複匯入。</p>
+        <div class="workspace-action-row workspace-action-row--spaced">
+            <a href="{{ route('admin.fushan.seedling.compare') }}">資料比對</a>
+            <a href="{{ route('admin.fushan.seedling.update') }}">前往特殊修改</a>
+        </div>
+    </section>
+    <section class="text_box">
+        <h2>匯入前檢查</h2><hr>
+        @if (isset($checkResult['counts']))
+            <p>正式資料最新 census：{{ $checkResult['official_census'] ?? '—' }}；本次 census：{{ $checkResult['census'] }}；備份年月：{{ $checkResult['suffix'] }}</p>
+            <p>調查資料 {{ $checkResult['counts']['records'] }} 筆，略過軟刪除 {{ $checkResult['counts']['deleted'] }} 筆；預計新增個體 {{ $checkResult['counts']['individuals'] }} 筆、枝幹 {{ $checkResult['counts']['stems'] }} 筆，覆蓋度 {{ $checkResult['counts']['cov'] }} 筆。</p>
+            @if ($checkResult['resuming'] ?? false)
+                <p role="status">有未完成的處理進度，將核對已匯入資料後繼續。</p>
+            @endif
         @endif
-        @if (isset($cleanupnote))
-            <p>{{ $cleanupnote }}</p>
+        @if (!empty($checkResult['issues']))
+            <div class="data-table-wrap">
+                <table class="seedling-update-work-table">
+                    <thead><tr><th>編號</th><th>檢查問題</th></tr></thead>
+                    <tbody>
+                    @foreach (collect($checkResult['issues'])->groupBy(fn ($issue) => $issue['work_id'] ? 'work-'.$issue['work_id'] : 'general-'.hash('sha256', $issue['message'])) as $issueKey => $issues)
+                        @php($issue = $issues->first())
+                        <tr wire:key="import-issue-{{ $issueKey }}">
+                            <td>{{ $issue['tag'] }}</td>
+                            <td>{{ $issue['message'] }}</td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
         @endif
-    </div>
-
+        <p role="status" class="app-feedback-note {{ $importNoteType === 'success' ? 'app-feedback-note--success' : ($importNoteType === 'error' ? 'app-feedback-note--error' : '') }}">{{ $importnote }}</p>
+        <div class="workspace-action-row workspace-action-row--spaced">
+            <button type="button" wire:click="check" wire:loading.attr="disabled" @disabled(!$canCheck || $completed)>{{ $checkResult === [] ? '開始檢查' : '重新檢查' }}</button>
+            <button type="button" class="workspace-button--primary" wire:click="import" wire:loading.attr="disabled" @disabled(!$canCheck || $completed || !empty($checkResult['issues']) || $checkResult === [])>資料整理並匯入大表</button>
+        </div>
+        <p wire:loading role="status">處理中，請稍候，勿重複操作。</p>
+    </section>
 </div>

@@ -5,8 +5,8 @@ namespace App\Http\Livewire\Fushan;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-use App\Models\FsSeedlingSlrecord;
 use App\Models\FsSeedlingSlrecord1;
 use App\Models\FsSeedlingSlrecord2;
 use App\Models\FsSeedlingSlcov1;
@@ -63,10 +63,10 @@ class SeedlingShowentry extends Component
 
         [$table, $tablecov] = $this->resolveEntryTables();
         $entryother = $this->entry == '1' ? '2' : '1';
-        $this->trapOptions = $this->loadTrapOptions();
 
 
-        $census = FsSeedlingSlrecord1::first();
+
+        $census = Schema::connection('mysql3')->hasTable($table->getTable()) ? $table::first() : null;
         if (!$census) {
             $this->entrynote = '目前尚未建立小苗輸入表單資料。';
             $this->record = null;
@@ -76,26 +76,27 @@ class SeedlingShowentry extends Component
             return;
         }
 
-        $maxid = FsSeedlingSlrecord::count();
+        $this->trapOptions = $this->loadTrapOptions();
+        $maxid = 0;
         $this->census = $census['census'];
         $this->year = $census['year'];
         $this->month = $census['month'];
         $this->maxid = $maxid;
 
         $slrecord = $tablecov::where('date', 'like', '0000-00-00')->orderBy('trap', 'asc')->first();
-        $slrecord2 = $table::where('date', 'like', '0000-00-00')->orderBy('trap', 'asc')->first();
+        $record2 = $table::where('date', 'like', '0000-00-00')->orderBy('trap', 'asc')->first();
 
         $firsttrap = '';
-        if ($slrecord && $slrecord2) {
-            $firsttrap = min($slrecord['trap'], $slrecord2['trap']);
+        if ($slrecord && $record2) {
+            $firsttrap = min($slrecord['trap'], $record2['trap']);
         } elseif ($slrecord) {
             $firsttrap = $slrecord['trap'];
-        } elseif ($slrecord2) {
-            $firsttrap = $slrecord2['trap'];
+        } elseif ($record2) {
+            $firsttrap = $record2['trap'];
         }
 
 
-        // print_r($slrecord1);
+        // print_r($record1);
         if ($firsttrap != '') {
 
             $this->entrynote = '請從第 ' . $firsttrap . ' 個樣站開始輸入';
@@ -129,18 +130,18 @@ class SeedlingShowentry extends Component
 
         $slrecord = $table::where('trap', 'like', $selectTrap)->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
         $slcov = $tablecov::where('trap', 'like', $selectTrap)->orderBy('plot', 'asc')->get();
-        $slroll = $tableroll::where('trap', 'like', $selectTrap)->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
+        $slroll = $tableroll::orderBy('trap', 'asc')->orderBy('plot', 'asc')->orderBy('tag', 'asc')->get();
         // $slrecord
 
 
         if ($slrecord->isEmpty()) {
-            $slrecord1[0]['trap'] = $selectTrap;
-            $slrecord1[0]['tag'] = '無';
-            // $slrecord1=='無';
+            $record1[0]['trap'] = $selectTrap;
+            $record1[0]['tag'] = '無';
+            // $record1=='無';
             // $slrecord='無';
         } else {
             $ob_redata = new SeedlingAddButton;
-            $slrecord1 = $ob_redata->addbutton($slrecord, $this->entry);
+            $record1 = $ob_redata->addbutton($slrecord, $this->entry);
         }
 
         $scsplist = session()->get('scsplist', 'no');
@@ -172,7 +173,7 @@ class SeedlingShowentry extends Component
 
         // dd($slroll);
 
-        $this->record = $slrecord1;
+        $this->record = $record1;
         $this->covs = $slcov;
         $this->roll = $slroll;
         $this->selectTrap = $selectTrap;
@@ -199,12 +200,12 @@ class SeedlingShowentry extends Component
         // $this->recordstart='0';
         // $this->thispage='1';
 
-        // $this->dispatchBrowserEvent('data', ['covs' => $slcov, 'record' => $slrecord1, 'maxid' => $this->maxid, 'emptytable' => $emptytable, 'csplist' => $scsplist, 'slroll' => $slroll]);
+        // $this->dispatchBrowserEvent('data', ['covs' => $slcov, 'record' => $record1, 'maxid' => $this->maxid, 'emptytable' => $emptytable, 'csplist' => $scsplist, 'slroll' => $slroll]);
 
         $this->dispatch(
-            'data',
+            'seedling-entry-data',
             covs: $slcov,
-            record: $slrecord1,
+            record: $record1,
             maxid: $this->maxid,
             emptytable: $emptytable,
             csplist: $scsplist,

@@ -13,6 +13,7 @@ class SeedlingUpdatebackdata extends Component
 {
     public $user;
     public $site;
+    public $censusPeriods = [];
     public $trap = '';
     public $tag = '';
     public $go = '';
@@ -26,6 +27,7 @@ class SeedlingUpdatebackdata extends Component
     public $goto = '';
     public array $taglist = [];
     public int $alternoteCount = 0;
+    public int $workCount = 0;
     public array $csplist = [];
     public array $workRows = [];
     public array $identityRows = [];
@@ -51,9 +53,14 @@ class SeedlingUpdatebackdata extends Component
         $this->user = $user;
         $this->site = $site;
 
-        $this->alternoteCount = FsSeedlingSlrecord1::query()
-            ->where('alternote', '!=', '')
-            ->count();
+        if (Schema::connection('mysql3')->hasTable('record1')) {
+            $this->workCount = FsSeedlingSlrecord1::query()->whereNull('deleted_at')->count();
+            $this->alternoteCount = FsSeedlingSlrecord1::query()
+                ->whereNull('deleted_at')
+                ->where('alternote', '!=', '')
+                ->where('alternote_completed', false)
+                ->distinct()->count('tag');
+        }
 
         $this->csplist = DB::connection('mysql3')
             ->table('seedling_individuals')
@@ -117,11 +124,10 @@ class SeedlingUpdatebackdata extends Component
             return;
         }
 
-        $hasWork = FsSeedlingSlrecord1::query()->where('tag', $tag)->exists();
         $hasMaster = DB::connection('mysql3')->table('seedling_records')->where('tag', $tag)->exists();
         $hasStem = DB::connection('mysql3')->table('seedling_stems')->where('tag', $tag)->exists();
 
-        if (!$hasWork && !$hasMaster && !$hasStem) {
+        if (!$hasMaster && !$hasStem) {
             $this->go = 'no';
             $this->dataNote = '查無此 tag。';
             $this->dataNoteType = 'error';
@@ -153,6 +159,36 @@ class SeedlingUpdatebackdata extends Component
         $this->loadTag($this->taglist[$key], 'alternote');
     }
 
+    public function nextUnfinished(): void
+    {
+        abort_unless((int) (auth()->user()?->is_admin ?? 0) === 1, 403);
+        $this->refreshAlternoteTagList();
+        if ($this->taglist === []) {
+            $this->dataNote = '目前沒有特殊修改資料。';
+            $this->dataNoteType = 'success';
+            return;
+        }
+        $pending = FsSeedlingSlrecord1::query()->whereNull('deleted_at')
+            ->where('alternote', '!=', '')->where('alternote_completed', false)
+            ->pluck('tag')->map(fn ($tag) => (string) $tag)->all();
+        if ($pending === []) {
+            $this->dataNote = '特殊修改已全部完成。';
+            $this->dataNoteType = 'success';
+            return;
+        }
+        $current = array_search($this->updateTag, $this->taglist, true);
+        $start = $current === false ? 0 : $current + 1;
+        $ordered = array_merge(array_slice($this->taglist, $start), array_slice($this->taglist, 0, $start));
+        foreach ($ordered as $tag) {
+            if (in_array($tag, $pending, true)) {
+                $this->go = 'yes';
+                $this->type = '1';
+                $this->loadTag($tag, 'alternote');
+                return;
+            }
+        }
+    }
+
     #[On('seedlingUpdateSaved')]
     public function refreshAfterSave($data): void
     {
@@ -180,10 +216,7 @@ class SeedlingUpdatebackdata extends Component
             }
 
             $this->go = 'yes';
-            if ($tag !== '') {
-                if (!in_array($tag, $this->taglist, true)) {
-                    $this->taglist[] = $tag;
-                }
+            if ($tag !== '' && in_array($tag, $this->taglist, true)) {
                 $this->loadTag($tag, 'alternote');
                 if ($savedNote !== '') {
                     $this->dataNote = $savedNote;
@@ -206,11 +239,21 @@ class SeedlingUpdatebackdata extends Component
 
     private function refreshAlternoteTagList(): void
     {
+        if (!Schema::connection('mysql3')->hasTable('record1')) {
+            $this->workCount = 0;
+            $this->alternoteCount = 0;
+            $this->taglist = [];
+            return;
+        }
+        $this->workCount = FsSeedlingSlrecord1::query()->whereNull('deleted_at')->count();
         $this->alternoteCount = FsSeedlingSlrecord1::query()
+            ->whereNull('deleted_at')
             ->where('alternote', '!=', '')
-            ->count();
+            ->where('alternote_completed', false)
+            ->distinct()->count('tag');
 
         $this->taglist = FsSeedlingSlrecord1::query()
+            ->whereNull('deleted_at')
             ->where('alternote', '!=', '')
             ->orderBy('trap')
             ->orderBy('plot')
@@ -247,10 +290,18 @@ class SeedlingUpdatebackdata extends Component
         $this->workRows = $payload['workRows'];
         $this->identityRows = $payload['identityRows'];
         $this->masterRows = $payload['masterRows'];
+        $this->censusPeriods = array_values(array_filter(app(\App\Services\Fushan\SeedlingEntryValidator::class)->censusPeriods(), fn ($period) => $period['valid']));
 
-        if ($payload['workRows'] === []) {
-            $this->dataNote = 'slrecord1 沒有此 tag，僅顯示正式表資料。';
+        if ($from === 'alternote' && $payload['workRows'] === []) {
+            $this->dataNote = 'record1 沒有此 tag，僅顯示正式表資料。';
             $this->dataNoteType = 'error';
+        }
+        if ($from === 'alternote') {
+            $formalRows = collect($payload['identityRows'])->merge($payload['masterRows']);
+            if ($formalRows->isNotEmpty() && $formalRows->every(fn ($row) => !empty($row['deletion_note']))) {
+                $this->dataNote = '無現存其他資料，但有軟刪除資料，可按「顯示已刪除資料」查看。';
+                $this->dataNoteType = '';
+            }
         }
 
         $this->dispatch(
@@ -261,6 +312,7 @@ class SeedlingUpdatebackdata extends Component
             masterRows: $payload['masterRows'],
             csplist: $this->csplist,
             from: $from,
+            censusPeriods: $this->censusPeriods,
         );
     }
 
@@ -272,108 +324,34 @@ class SeedlingUpdatebackdata extends Component
             : DB::raw('0 as branch');
         $branchOrder = $branchColumn
             ? 'COALESCE(st.`' . $branchColumn . '`, 0)'
-            : '0';
+            : 'st.tag';
 
-        if ($from !== "indTag") {
-            $workRows = FsSeedlingSlrecord1::query()
-                ->where("tag", $tag)
-                ->orderBy("census")
-                ->get()
-                ->map(fn ($row) => $this->normalizeWorkRow($row->toArray()))
-                ->toArray();
-
-            $identityRows = DB::connection("mysql3")
-                ->table("seedling_stems as st")
-                ->leftJoin("seedling_individuals as i", "st.mtag", "=", "i.mtag")
-                ->where("st.tag", $tag)
-                ->select([
-                    "i.id as individual_id",
-                    "st.id as stem_id",
-                    "i.trap",
-                    "i.plot",
-                    "st.tag",
-                    "st.mtag",
-                    $branchSelect,
-                    "i.csp",
-                    "st.ind",
-                    "st.sprout",
-                    "i.x",
-                    "i.y",
-                    "st.updated_id",
-                    "st.deleted_at as stem_deleted_at",
-                    "i.deleted_at as individual_deleted_at",
-                ])
-                ->orderByRaw($branchOrder)
-                ->orderBy("st.tag")
-                ->get()
-                ->map(fn ($row) => $this->normalizeIdentityRow((array) $row))
-                ->toArray();
-
-            $masterRows = DB::connection("mysql3")
-                ->table("seedling_records as r")
-                ->where("r.tag", $tag)
-                ->select([
-                    "r.id as record_id",
-                    "r.census",
-                    "r.year",
-                    "r.month",
-                    "r.date",
-                    "r.tag",
-                    "r.ht",
-                    "r.cotno",
-                    "r.leafno",
-                    "r.note",
-                    "r.recruit",
-                    "r.status",
-                    "r.updated_id",
-                    "r.deleted_at as record_deleted_at",
-                ])
-                ->orderBy("r.census")
-                ->get()
-                ->map(fn ($row) => $this->normalizeMasterRow((array) $row))
-                ->toArray();
-
-            $displayMtag = $tag;
-
-            return compact("workRows", "identityRows", "masterRows", "displayMtag");
+        $formalMtags = DB::connection('mysql3')->table('seedling_stems')->where('tag', $tag)
+            ->whereNull('deleted_at')->pluck('mtag');
+        if ($formalMtags->isEmpty()) {
+            $formalMtags = DB::connection('mysql3')->table('seedling_stems')->where('tag', $tag)->pluck('mtag');
         }
-
-        $mtags = collect([explode(".", $tag)[0] ?? $tag])
-            ->merge(FsSeedlingSlrecord1::query()
-                ->where("tag", $tag)
-                ->pluck("mtag"))
-            ->merge(DB::connection("mysql3")
-                ->table("seedling_stems")
-                ->where("tag", $tag)
-                ->pluck("mtag"))
-            ->map(fn ($mtag) => trim((string) $mtag))
-            ->filter(fn ($mtag) => $mtag !== "")
-            ->unique()
-            ->values();
+        $mtags = $formalMtags;
+        if ($from === 'alternote') {
+            $mtags = $mtags->merge(FsSeedlingSlrecord1::query()->where('tag', $tag)->whereNull('deleted_at')->pluck('mtag'));
+        }
+        if ($mtags->isEmpty()) $mtags = collect([explode('.', $tag)[0]]);
+        $mtags = $mtags->map(fn ($mtag) => trim((string) $mtag))
+            ->filter(fn ($mtag) => $mtag !== '')->unique()->values();
 
         $displayMtag = (string) ($mtags->first() ?? $tag);
 
         $relatedTags = collect([$tag])
-            ->merge(FsSeedlingSlrecord1::query()
-                ->whereIn("mtag", $mtags->all())
-                ->pluck("tag"))
-            ->merge(DB::connection("mysql3")
-                ->table("seedling_stems")
-                ->whereIn("mtag", $mtags->all())
-                ->pluck("tag"))
-            ->map(fn ($relatedTag) => strtoupper(trim((string) $relatedTag)))
-            ->filter(fn ($relatedTag) => $relatedTag !== "")
-            ->unique()
-            ->values();
+            ->merge(DB::connection('mysql3')->table('seedling_stems')->whereIn('mtag', $mtags->all())->pluck('tag'));
+        if ($from === 'alternote') {
+            $relatedTags = $relatedTags->merge(FsSeedlingSlrecord1::query()->whereIn('mtag', $mtags->all())->pluck('tag'));
+        }
+        $relatedTags = $relatedTags->map(fn ($relatedTag) => strtoupper(trim((string) $relatedTag)))
+            ->filter(fn ($relatedTag) => $relatedTag !== '')->unique()->values();
 
-        $workRows = FsSeedlingSlrecord1::query()
-            ->whereIn("tag", $relatedTags->all())
-            ->orderBy("mtag")
-            ->orderBy("tag")
-            ->orderBy("census")
-            ->get()
-            ->map(fn ($row) => $this->normalizeWorkRow($row->toArray()))
-            ->toArray();
+        $workRows = $from === 'alternote' ? FsSeedlingSlrecord1::query()
+            ->whereIn('tag', $relatedTags->all())->orderBy('mtag')->orderBy('tag')->orderBy('census')
+            ->get()->map(fn ($row) => $this->normalizeWorkRow($row->toArray()))->toArray() : [];
 
         $identityRows = DB::connection("mysql3")
             ->table("seedling_stems as st")
@@ -433,6 +411,7 @@ class SeedlingUpdatebackdata extends Component
 
     private function normalizeWorkRow(array $row): array
     {
+        $row["alternote_completed"] = (bool) ($row["alternote_completed"] ?? false);
         $row["source"] = "work";
         $row["work_id"] = $row["id"] ?? "";
         $row["record_id"] = "";

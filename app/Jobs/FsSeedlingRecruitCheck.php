@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
 
 use App\Models\FsSeedlingStem;
-use App\Models\FsSeedlingSlrecord;
 use App\Models\FsSeedlingSlrecord1;
 use App\Models\FsSeedlingSlrecord2;
 
@@ -16,7 +15,7 @@ use App\Models\FsSeedlingSlrecord2;
 
 class FsSeedlingRecruitCheck
 {
-	public function check($data2, $entry, $q){
+	public function check($data2, $entry, $q, ?int $existingId = null, ?array $mainStem = null){
 		$recruit[0]=$data2;
 		$pass='1';
 		$recruitsavenote='';
@@ -38,7 +37,9 @@ class FsSeedlingRecruitCheck
                     break;
                 } else {
                     
-                    $seedling2=$table::where('tag', 'like', $recruit[$i]['tag'])->get();
+                    $seedling2=$table::where('tag', 'like', $recruit[$i]['tag'])
+                        ->when($existingId !== null, fn ($query) => $query->where('id', '!=', $existingId))
+                        ->get();
 
                     if (!$seedling2->isEmpty()){
                         $recruitsavenote = $recruitsavenote."<br>第".($q+1).'筆資料 重號或已輸入';
@@ -89,7 +90,7 @@ class FsSeedlingRecruitCheck
 
                     //找出是否有主幹資料
 
-                    $sprout=$table::where('mtag', 'like', $recruit[$i]['mtag'])->where('sprout', 'like', 'FALSE')->get();
+                    $sprout = $mainStem !== null ? collect([$mainStem]) : $table::where('mtag', 'like', $recruit[$i]['mtag'])->where('sprout', 'like', 'FALSE')->get();
 
                     if (!$sprout->isEmpty()){
                         if ($sprout[0]['status']!='A'){

@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
 
 
-use App\Models\FsSeedlingSlrecord;
 use App\Models\FsSeedlingSlrecord1;
 use App\Models\FsSeedlingSlrecord2;
 
@@ -36,7 +35,7 @@ class SeedlingAddButton
             // HTML 輸出編碼
             $escapedTag = htmlspecialchars($tag);
             $escapedEntry = htmlspecialchars($entry);
-            $maxid=FsSeedlingSlrecord::count();
+            $maxid=0;
             $records[$q]['alternotetable']=$records[$q]['alternote'];
 
             // 生成 HTML 按鈕元素
@@ -45,7 +44,7 @@ class SeedlingAddButton
 
 
            
-            if ($records[$q]['id']>$maxid && $records[$q]['alternotetable']==''){   //id>maxid，不會有alternote
+            if (empty($records[$q]['source_id']) && $records[$q]['alternotetable']==''){   //id>maxid，不會有alternote
                 $records[$q]['alternotetable'] = $button1;
             } else {
 

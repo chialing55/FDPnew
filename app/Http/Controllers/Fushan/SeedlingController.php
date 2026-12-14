@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 // use Illuminate\Support\Facades\Input;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Concerns\ManagesResearchOutputAssets;
@@ -14,7 +15,6 @@ use App\Models\FsSeedlingCov;
 use App\Models\FsSeedlingRecord;
 use App\Models\FsSeedlingSlcov1;
 use App\Models\FsSeedlingSlcov2;
-use App\Models\FsSeedlingSlrecord;
 use App\Models\FsSeedlingSlrecord1;
 use App\Models\FsSeedlingSlrecord2;
 use App\Models\FsSeedlingSlroll1;
@@ -30,257 +30,86 @@ class SeedlingController extends Controller
 {
     use ManagesResearchOutputAssets;
 
-    private function quoteIdentifier(string $identifier): string
+    private function prepareSeedlingWorkTables(array $survey, $roster): void
     {
-        return '`' . str_replace('`', '``', $identifier) . '`';
-    }
-
-    private function truncateTable(string $table): void
-    {
-        DB::connection('mysql3')->statement('TRUNCATE TABLE ' . $this->quoteIdentifier($table));
-    }
-
-    private function nextSurveyYearMonth(int $maxCensus): array
-    {
-        $latest = FsSeedlingRecord::query()
-            ->where('census', $maxCensus)
-            ->select('year', 'month')
-            ->first();
-
-        $latestYear = (int) ($latest->year ?? 0);
-        $latestMonth = (int) ($latest->month ?? 0);
-
-        if ($latestYear > 0 && $latestMonth === 2) {
-            return [$latestYear, 8];
-        }
-
-        if ($latestYear > 0 && $latestMonth === 8) {
-            return [$latestYear + 1, 2];
-        }
-
-        $nextMonth = (($maxCensus + 1) % 2 === 0) ? 2 : 8;
-
-        return [(int) date('Y'), $nextMonth];
-    }
-
-    private function insertTableFromTable(string $targetTable, string $sourceTable): void
-    {
-        $targetColumns = Schema::connection('mysql3')->getColumnListing($targetTable);
-        $sourceColumns = Schema::connection('mysql3')->getColumnListing($sourceTable);
-        $sourceColumnMap = array_flip($sourceColumns);
-
-        $insertColumns = [];
-        $selectColumns = [];
-
-        foreach ($targetColumns as $column) {
-            $insertColumns[] = $this->quoteIdentifier($column);
-
-            if (isset($sourceColumnMap[$column])) {
-                $selectColumns[] = $this->quoteIdentifier($sourceTable) . '.' . $this->quoteIdentifier($column);
-            } else {
-                $selectColumns[] = "''";
+        $db = DB::connection('mysql3');
+        $rows = $roster->map(function ($source) use ($survey) {
+            $row = (array) $source;
+            $row['census'] = $survey['census'];
+            $row['year'] = $survey['year'];
+            $row['month'] = $survey['month'];
+            $row['date'] = '0000-00-00';
+            if ($row['recruit'] === 'R') $row['recruit'] = 'O';
+            if ($row['status'] === 'N') $row['recruit'] = 'N';
+            if ($row['ht'] >= -1) foreach (['ht', 'cotno', 'leafno'] as $field) $row[$field] = null;
+            return $row + ['updated_at' => '', 'updated_id' => '', 'alternote' => ''];
+        })->all();
+        foreach (['record1', 'record2'] as $table) foreach (array_chunk($rows, 500) as $chunk) $db->table($table)->insert($chunk);
+        $cov = [];
+        for ($trap = 1; $trap <= 107; $trap++) {
+            if ($trap === 42) continue;
+            for ($plot = 1; $plot <= 3; $plot++) {
+                if ($trap === 33 && $plot === 3) continue;
+                $cov[] = ['trap' => $trap, 'plot' => $plot, 'year' => $survey['year'], 'month' => $survey['month'],
+                    'date' => '0000-00-00', 'updated_at' => ''];
             }
         }
-
-        DB::connection('mysql3')->statement(
-            'INSERT INTO ' . $this->quoteIdentifier($targetTable) .
-            ' (' . implode(', ', $insertColumns) . ') SELECT ' . implode(', ', $selectColumns) .
-            ' FROM ' . $this->quoteIdentifier($sourceTable)
-        );
+        foreach (['slcov1', 'slcov2'] as $table) $db->table($table)->insert($cov);
+        // 撿到環工作表保持空白，不複製前次調查資料。
     }
 
-    private function seedlingWorkSelectSql(?array $columns = null): string
+    public function prepareRecordPaper()
     {
-        $columns ??= [
-            'id',
-            'census',
-            'year',
-            'month',
-            'date',
-            'trap',
-            'plot',
-            'tag',
-            'mtag',
-            'csp',
-            'ht',
-            'cotno',
-            'leafno',
-            'ind',
-            'note',
-            'recruit',
-            'status',
-            'sprout',
-            'x',
-            'y',
-        ];
-
-        $columnMap = [
-            'id' => 'r.id',
-            'census' => 'r.census',
-            'year' => 'r.year',
-            'month' => 'r.month',
-            'date' => "COALESCE(DATE_FORMAT(r.date, '%Y-%m-%d'), '0000-00-00')",
-            'trap' => 'i.trap',
-            'plot' => 'i.plot',
-            'tag' => 'st.tag',
-            'mtag' => 'st.mtag',
-            'csp' => 'i.csp',
-            'ht' => 'r.ht',
-            'cotno' => 'r.cotno',
-            'leafno' => 'r.leafno',
-            'ind' => 'st.ind',
-            'note' => "COALESCE(r.note, '')",
-            'recruit' => "COALESCE(r.recruit, '')",
-            'status' => "COALESCE(r.status, '')",
-            'sprout' => "COALESCE(st.sprout, '')",
-            'x' => 'i.x',
-            'y' => 'i.y',
-            'updated_at' => "''",
-            'updated_id' => "COALESCE(r.updated_id, '')",
-            'alternote' => "''",
-        ];
-
-        $selectColumns = array_map(function ($column) use ($columnMap) {
-            $expression = $columnMap[$column] ?? "''";
-
-            return $expression . ' AS ' . $this->quoteIdentifier($column);
-        }, $columns);
-
-        return 'SELECT ' . implode(', ', $selectColumns) .
-            ' FROM seedling_records r' .
-            ' JOIN seedling_stems st ON r.tag = st.tag' .
-            ' JOIN seedling_individuals i ON st.mtag = i.mtag' .
-            ' WHERE r.deleted_at IS NULL' .
-            ' AND st.deleted_at IS NULL' .
-            ' AND i.deleted_at IS NULL' .
-            " AND r.census LIKE ? AND (r.status LIKE 'A' OR r.status LIKE 'N')" .
-            ' ORDER BY i.trap, i.plot, st.tag';
+        // 舊相關文件入口只導向初始化頁，不再建立工作資料。
+        return redirect()->route('admin.fushan.seedling.entry.1');
     }
 
-    private function prepareSeedlingWorkTables(int $maxCensus): void
+    public function prepareEntry()
     {
-        if (!Schema::connection('mysql3')->hasTable('slrecord')) {
-            DB::connection('mysql3')->statement(
-                'CREATE TABLE slrecord ENGINE = MyISAM AS ' . $this->seedlingWorkSelectSql(),
-                [$maxCensus]
-            );
-            Schema::connection('mysql3')->table('slrecord', function ($table) {
-                $table->string('updated_at');
-            });
-        } else {
-            $this->truncateTable('slrecord');
-
-            if (!Schema::connection('mysql3')->hasColumn('slrecord', 'updated_at')) {
-                Schema::connection('mysql3')->table('slrecord', function ($table) {
-                    $table->string('updated_at');
-                });
+        abort_unless((int) (auth()->user()?->is_admin ?? 0) === 1, 403);
+        $lock = null;
+        try {
+            // 與匯入共用鎖，避免清理工作表期間建立下一期名單。
+            $disk = Storage::disk('local');
+            $disk->makeDirectory('seedling-import');
+            $lock = fopen($disk->path('seedling-import/run.lock'), 'c');
+            if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+                throw new \DomainException('資料正在處理中，請稍後再試。');
             }
-
-            $insertColumns = Schema::connection('mysql3')->getColumnListing('slrecord');
-
-            DB::connection('mysql3')->statement(
-                'INSERT INTO slrecord (' . implode(', ', array_map([$this, 'quoteIdentifier'], $insertColumns)) . ') ' .
-                $this->seedlingWorkSelectSql($insertColumns),
-                [$maxCensus]
-            );
-        }
-
-        if (!Schema::connection('mysql3')->hasColumn('slrecord', 'updated_at')) {
-            Schema::connection('mysql3')->table('slrecord', function ($table) {
-                $table->string('updated_at');
-            });
-        }
-
-        DB::connection('mysql3')->statement("DELETE FROM slrecord WHERE ht = '-7' AND sprout = 'True'");
-        DB::connection('mysql3')->statement("DELETE FROM slrecord WHERE ht = '-2' AND sprout = 'True'");
-
-        FsSeedlingSlrecord::query()->update(['id' => '0', 'census' => $maxCensus + 1, 'year' => '0', 'month' => '0', 'date' => '0000-00-00']);
-        FsSeedlingSlrecord::where('recruit', 'R')->update(['recruit' => 'O']);
-        FsSeedlingSlrecord::where('status', 'N')->update(['recruit' => 'N']);
-
-        if (!Schema::connection('mysql3')->hasTable('slrecord1')) {
-            DB::connection('mysql3')->statement("CREATE  TABLE  `fs_seedling`.`slrecord1` (  `id` int( 11  )  NOT  NULL AUTO_INCREMENT,  `census` int( 3  )  NOT  NULL ,  `year` int( 4  )  NOT  NULL ,  `month` int( 2  )  NOT  NULL ,  `date` char( 10  )  NOT  NULL ,  `trap` int( 3  )  NOT  NULL ,  `plot` int( 1  )  NOT  NULL ,  `tag` char( 12  )  NOT  NULL ,  `mtag` char( 12  )  NOT  NULL ,  `csp` char( 20  )  NOT  NULL ,    `ht` float ,  `cotno` int( 2  )  , `leafno` int( 2  )   ,  `ind` int( 3  )  NOT  NULL default  '1',  `note` varchar( 255  )  NOT  NULL ,`recruit` char( 2  )  NOT  NULL ,`status` char( 2  )  NOT  NULL ,`sprout` char( 5  )  NOT  NULL , `x` int( 3  )  NOT  NULL , `y` int( 3  )  NOT  NULL , `updated_at` varchar(255) , `alternote` VARCHAR( 255 ) NOT NULL, `updated_id` char(20) not null, PRIMARY KEY (  `id` ) , index(  trap  )  ) ENGINE  =  MyISAM  DEFAULT CHARSET  = utf8");
-        } else {
-            $this->truncateTable('slrecord1');
-        }
-
-        if (!Schema::connection('mysql3')->hasColumn('slrecord1', 'alternote')) {
-            DB::connection('mysql3')->statement("ALTER TABLE `slrecord1` ADD `alternote` VARCHAR(255) NOT NULL");
-        }
-
-        if (!Schema::connection('mysql3')->hasColumn('slrecord1', 'updated_id')) {
-            DB::connection('mysql3')->statement("ALTER TABLE `slrecord1` ADD `updated_id` char(20) NOT NULL");
-        }
-
-        $this->insertTableFromTable('slrecord1', 'slrecord');
-
-        [$year, $month] = $this->nextSurveyYearMonth($maxCensus);
-
-        FsSeedlingSlrecord1::query()->update(['year' => $year, 'month' => $month]);
-        FsSeedlingSlrecord1::where('ht', '>=', '-1')->update(['ht' => NULL, 'cotno' => NULL, 'leafno' => NULL]);
-        FsSeedlingSlrecord1::query()->update(['updated_at' => '', 'alternote' => '', 'updated_id' => '']);
-
-        if (!Schema::connection('mysql3')->hasTable('slrecord2')) {
-            DB::connection('mysql3')->statement("CREATE TABLE slrecord2 LIKE slrecord1");
-        } else {
-            $this->truncateTable('slrecord2');
-        }
-
-        $this->insertTableFromTable('slrecord2', 'slrecord1');
-
-        if (!Schema::connection('mysql3')->hasTable('slcov1')) {
-            DB::connection('mysql3')->statement("CREATE TABLE `fs_seedling`.`slcov1` ( `id` int (11) NOT  NULL AUTO_INCREMENT, `year` int( 4  ) ,  `month` int( 2  ) ,  `date` char( 10  ) ,  `trap` int( 3  ),  `plot` int( 1  ) , `cov` float,`canopy` char (2) ,  `note` varchar( 255  ), `updated_at` varchar(255), `updated_id` char(20), PRIMARY KEY (  `id` ) , index(  trap  ) )ENGINE  =  MyISAM  DEFAULT CHARSET  = utf8");
-        } else {
-            $this->truncateTable('slcov1');
-        }
-
-        for ($x = 1; $x < 108; $x++) {
-            if ($x != 42) {
-                for ($y = 1; $y < 4; $y++) {
-                    DB::connection('mysql3')->statement("INSERT INTO fs_seedling.slcov1 (trap, plot) values (?, ?)", [$x, $y]);
+            if ($disk->exists('seedling-import/current.json')) {
+                $receipt = json_decode($disk->get('seedling-import/current.json'), true, 512, JSON_THROW_ON_ERROR);
+                if (($receipt['stage'] ?? null) !== 'completed') {
+                    throw new \DomainException('尚有未完成的資料匯入，請先完成原有處理進度。');
                 }
             }
-        }
-
-        DB::connection('mysql3')->statement("DELETE FROM fs_seedling.slcov1 WHERE trap = 33 AND plot = 3");
-        FsSeedlingSlcov1::query()->update(['year' => $year, 'month' => $month, 'date' => '0000-00-00', 'updated_at' => '']);
-
-        if (!Schema::connection('mysql3')->hasTable('slcov2')) {
-            DB::connection('mysql3')->statement("CREATE TABLE slcov2 LIKE slcov1");
-        } else {
-            $this->truncateTable('slcov2');
-        }
-
-        $this->insertTableFromTable('slcov2', 'slcov1');
-
-        if (!Schema::connection('mysql3')->hasTable('slroll1')) {
-            DB::connection('mysql3')->statement("CREATE TABLE `fs_seedling`.`slroll1` ( `id` int (11) NOT  NULL AUTO_INCREMENT,  `year` int( 4  )  NOT  NULL ,  `month` int( 2  )  NOT  NULL , `date` char( 10  )  NOT  NULL ,  `trap` int( 3  )  NOT  NULL ,  `plot` int( 1  )  NOT  NULL , `tag` char(12) not null,  `note` varchar( 255  ), `updated_at` varchar(255) not null, `updated_id` char(20) not null,PRIMARY KEY (  `id` ) , index(  trap  ) )ENGINE  =  MyISAM  DEFAULT CHARSET  = utf8");
-        } else {
-            $this->truncateTable('slroll1');
-        }
-
-        if (!Schema::connection('mysql3')->hasTable('slroll2')) {
-            DB::connection('mysql3')->statement("CREATE TABLE slroll2 LIKE slroll1");
-        } else {
-            $this->truncateTable('slroll2');
-        }
-    }
-
-    private function shouldPrepareSeedlingWorkTables(int $maxCensus): bool
-    {
-        foreach (['slrecord', 'slrecord1', 'slrecord2', 'slcov1', 'slcov2', 'slroll1', 'slroll2'] as $table) {
-            if (!Schema::connection('mysql3')->hasTable($table)) {
-                return true;
+            foreach (['record1', 'record2', 'slcov1', 'slcov2', 'slroll1', 'slroll2'] as $table) {
+                if (!Schema::connection('mysql3')->hasTable($table)) throw new \DomainException('輸入工作表尚未備妥，請先執行 migration 並確認研究資料表。');
+                if (DB::connection('mysql3')->table($table)->exists()) {
+                    throw new \DomainException('已有名單或輸入工作資料，不重複建立，請先確認既有資料。');
+                }
+            }
+            if (!Schema::connection('mysql3')->hasColumn('record1', 'source_id')
+                || !Schema::connection('mysql3')->hasColumn('record2', 'source_id')) {
+                throw new \DomainException('請先執行工作表改名及 source_id migration。');
+            }
+            $source = app(\App\Services\Fushan\SeedlingRosterService::class);
+            $survey = $source->survey();
+            $roster = $source->rows();
+            if (!$survey || $roster->isEmpty()) throw new \DomainException('查無可建立輸入表單的正式調查資料。');
+            DB::connection('mysql3')->transaction(fn () => $this->prepareSeedlingWorkTables($survey, $roster));
+        } catch (\Throwable $exception) {
+            if (!$exception instanceof \DomainException) report($exception);
+            return redirect()->route('admin.fushan.seedling.entry.1')->withErrors([
+                'entry_prepare' => $exception instanceof \DomainException
+                    ? $exception->getMessage() : '輸入表單建立失敗，請聯絡管理員查看錯誤紀錄。',
+            ]);
+        } finally {
+            if (is_resource($lock)) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
             }
         }
-
-        $slrecordMaxCensus = FsSeedlingSlrecord::max('census');
-
-        if ($slrecordMaxCensus === null) {
-            return true;
-        }
-
-        return (int) $slrecordMaxCensus < $maxCensus;
+        return redirect()->route('admin.fushan.seedling.entry.1')->with('status', '已建立本次兩份輸入表單，可開始第一次及第二次輸入。');
     }
 
 
@@ -289,26 +118,15 @@ class SeedlingController extends Controller
 
         $user = $request->user();
         $site = $request->route('site');
-        //最近一次調查
-        $maxCensus = FsSeedlingRecord::max('census');
-
-
-        if ($this->shouldPrepareSeedlingWorkTables((int) $maxCensus)) {
-            $this->prepareSeedlingWorkTables((int) $maxCensus);
+        $recordNote = '';
+        try {
+            $source = app(\App\Services\Fushan\SeedlingRosterService::class);
+            $survey = $source->survey();
+            $census = $survey && $source->rows()->isNotEmpty() ? $survey['census'] : null;
+        } catch (\DomainException $exception) {
+            $census = null;
+            $recordNote = $exception->getMessage();
         }
-
-        // $slrecord=FsSeedlingSlrecord::all();
-        // for($i=0; $i<count($slrecord);$i++){
-        //     $plot=$slrecord[$i]['trap'];
-        //     $slrecorddata[$plot][]=$slrecord[$i];
-        // }
-        // echo count($slrecord)/500;
-        // print_r($slrecord[0])
-
-        $slrecord = FsSeedlingSlrecord::first();
-        $census = $slrecord["census"];
-        // print_r($census);
-
 
         return view('pages/fushan/seedling_doc', [
             'site' => $site,
@@ -316,11 +134,12 @@ class SeedlingController extends Controller
             'user' => $user->account ?? $user->name,
             // 'maxcensus' => $maxCensus,
             'census' => $census,
+            'recordNote' => $recordNote,
             // 'entry1note' => $entry1note,
             // 'entry2note' => $entry2note
             // 'slrecord' => $slrecord,
-            // 'slrecord1' => $slrecord1,
-            // 'slrecord2' => $slrecord2
+            // 'record1' => $record1,
+            // 'record2' => $record2
             // 'slcov1' => $slcov1,
             // 'slcov2' => $slcov2,
             // 'slroll1' => $slroll1,
@@ -551,7 +370,7 @@ class SeedlingController extends Controller
 
     private function seedlingResearchOutputCacheKey(string $item, int $minCensus, int $maxCensus): string
     {
-        return "seedling_research_output.v16.{$this->researchChartRuntimeVersion($item)}.{$minCensus}.{$maxCensus}.{$item}";
+        return "seedling_research_output.v18.{$this->researchChartRuntimeVersion($item)}.{$minCensus}.{$maxCensus}.{$item}";
     }
 
     private function researchChartStyleVersion(): int
@@ -607,8 +426,8 @@ class SeedlingController extends Controller
             $previousCensusRow = $comparison['previous'];
             $censusRow = $comparison['current'];
             $census = (int) $censusRow->census;
-            $aliveRows = $this->seedlingSpeciesCounts($census, "r.recruit IN ('O', 'R') AND r.status IN ('A', 'T', 'S')");
-            $newRows = $this->seedlingSpeciesCounts($census, "r.recruit = 'R' AND r.status IN ('A', 'T', 'S')");
+            $aliveRows = $this->seedlingSpeciesCounts($census, "r.recruit IN ('O', 'R') AND r.status = 'A'");
+            $newRows = $this->seedlingSpeciesCounts($census, "r.recruit = 'R' AND r.status = 'A'");
             $deadRows = $this->seedlingSpeciesCounts($census, "r.recruit IN ('O', 'R') AND r.status IN ('G', 'D', 'N')");
             $aliveTotal = collect($aliveRows)->sum('count');
             $newTotal = collect($newRows)->sum('count');
@@ -619,7 +438,7 @@ class SeedlingController extends Controller
             $topNewFive = collect($newRows)->take(5)->values()->all();
             $topDeadFive = collect($deadRows)->take(5)->values()->all();
             $topAliveTotal = collect($aliveRows)->take(10)->sum('count');
-            $previousAliveRows = $this->seedlingSpeciesCounts((int) $previousCensusRow->census, "r.recruit IN ('O', 'R') AND r.status IN ('A', 'T', 'S')");
+            $previousAliveRows = $this->seedlingSpeciesCounts((int) $previousCensusRow->census, "r.recruit IN ('O', 'R') AND r.status = 'A'");
             $speciesChange = $this->seedlingSpeciesChange($previousAliveRows, $aliveRows);
 
             $surveys[] = [
@@ -686,10 +505,8 @@ class SeedlingController extends Controller
             ->whereNull('st.deleted_at')
             ->whereNull('i.deleted_at')
             ->whereRaw("UPPER(COALESCE(st.sprout, '')) = 'FALSE'")
-            ->whereNotNull('i.csp')
-            ->where('i.csp', '!=', '')
-            ->where('i.csp', '!=', 'UNK')
-            ->where('i.csp', '!=', 'unk')
+            ->whereRaw("UPPER(TRIM(COALESCE(i.csp, ''))) NOT IN ('', 'UNK', 'UNKNOWN')")
+            ->whereRaw("UPPER(TRIM(COALESCE(i.spcode, ''))) != 'UNKUNK'")
             ->select('i.csp')
             ->selectRaw('COUNT(*) as total')
             ->groupBy('i.csp')
@@ -859,15 +676,13 @@ class SeedlingController extends Controller
             })
             ->where('prev.census', $previousCensus)
             ->whereIn('prev.recruit', ['O', 'R'])
-            ->whereIn('prev.status', ['A', 'T', 'S'])
+            ->where('prev.status', 'A')
             ->whereNull('prev.deleted_at')
             ->whereNull('st.deleted_at')
             ->whereNull('i.deleted_at')
             ->whereRaw("UPPER(COALESCE(st.sprout, '')) = 'FALSE'")
-            ->whereNotNull('i.csp')
-            ->where('i.csp', '!=', '')
-            ->where('i.csp', '!=', 'UNK')
-            ->where('i.csp', '!=', 'unk')
+            ->whereRaw("UPPER(TRIM(COALESCE(i.csp, ''))) NOT IN ('', 'UNK', 'UNKNOWN')")
+            ->whereRaw("UPPER(TRIM(COALESCE(i.spcode, ''))) != 'UNKUNK'")
             ->select('i.csp', 'prev.tag', 'prev.recruit', 'prev.ht as previous_height', 'curr.ht as current_height', 'curr.recruit as current_recruit', 'curr.status as current_status')
             ->get();
 
@@ -880,7 +695,7 @@ class SeedlingController extends Controller
                     return null;
                 }
 
-                $survivedRows = $rows->filter(fn ($row) => in_array($row->current_recruit, ['O', 'R'], true) && in_array($row->current_status, ['A', 'T', 'S'], true));
+                $survivedRows = $rows->filter(fn ($row) => in_array($row->current_recruit, ['O', 'R'], true) && $row->current_status === 'A');
                 $survived = $survivedRows->count();
                 $survivalRate = $previousAlive > 0 ? pow($survived / $previousAlive, 1 / $years) : 0;
                 $growthValues = $survivedRows
@@ -1567,9 +1382,10 @@ class SeedlingController extends Controller
         $site = $request->route('site');
         $entry = $request->route('entry');
 
-        $slrecord = FsSeedlingSlrecord::first();
-        // $year=$slrecord[0]['year'];
-        $census = $slrecord['census'];
+        $table = $entry === '2' ? 'record2' : 'record1';
+        $census = Schema::connection('mysql3')->hasTable($table)
+            ? DB::connection('mysql3')->table($table)->value('census')
+            : null;
 
         return view('pages/fushan/seedling_entry', [
             'site' => $site,
@@ -1586,9 +1402,7 @@ class SeedlingController extends Controller
         $user = $request->user();
         $site = $request->route('site');
 
-        $slrecord = FsSeedlingSlrecord::first();
-        // $year=$slrecord[0]['year'];
-        $census = $slrecord['census'];
+        $census = FsSeedlingSlrecord1::value('census');
 
         return view('pages/fushan/seedling_compare', [
             'site' => $site,
@@ -1604,8 +1418,7 @@ class SeedlingController extends Controller
         $user = $request->user();
         $site = $request->route("site");
 
-        $slrecord = FsSeedlingSlrecord::first();
-        $census = $slrecord["census"];
+        $census = FsSeedlingSlrecord1::value('census');
 
         return view("pages/fushan/seedling_update", [
             "site" => $site,
@@ -1621,7 +1434,7 @@ class SeedlingController extends Controller
         $user = $request->user();
         $site = $request->route('site');
 
-        $slrecord = FsSeedlingSlrecord::first() ?: FsSeedlingSlrecord1::first() ?: FsSeedlingSlrecord2::first();
+        $slrecord = FsSeedlingSlrecord1::first() ?: FsSeedlingSlrecord2::first();
         $census = $slrecord->census ?? FsSeedlingRecord::max("census");
 
         return view('pages/fushan/seedling_import', [
@@ -1725,34 +1538,12 @@ class SeedlingController extends Controller
             ['name' => 'leafno', 'meaning' => '真葉數。', 'source' => 'seedling_records.leafno', 'note' => '99 表示超過 50；亦可能包含負值代碼。'],
             ['name' => 'ind', 'meaning' => '主幹或萌蘗枝號。', 'source' => 'seedling_stems.ind', 'note' => '枝幹層級資料，須搭配 tag、mtag 與 sprout。'],
             ['name' => 'note', 'meaning' => '本次調查備註。', 'source' => 'seedling_records.note', 'note' => '空值輸出為空字串；內容可能包含歷史用語。'],
-            ['name' => 'recruit', 'meaning' => '招募或新舊苗類型。', 'source' => 'seedling_records.recruit', 'note' => '常用 R、O、T；須依 census 與 note 判讀。'],
-            ['name' => 'status', 'meaning' => '本次調查狀態。', 'source' => 'seedling_records.status', 'note' => 'A、G、D、N；空白與各代碼意義不同。'],
+            ['name' => 'recruit', 'meaning' => '招募或新舊苗類型。', 'source' => 'seedling_records.recruit', 'note' => 'R、O、T、S、N；S 表示原小苗長大至 DBH > 1 cm，須依 census 與 note 判讀。'],
+            ['name' => 'status', 'meaning' => '本次調查狀態。', 'source' => 'seedling_records.status', 'note' => 'A 存活、G 見環不見苗、D 死亡、N 消失；空白與各代碼意義不同。'],
             ['name' => 'sprout', 'meaning' => '是否為萌蘗枝幹。', 'source' => 'seedling_stems.sprout', 'note' => '通常為 TRUE 或 FALSE。'],
             ['name' => 'x', 'meaning' => '個體在 Plot 內的 X 位置。', 'source' => 'seedling_individuals.x', 'note' => '個體層級相對位置；-1 可能表示沒有位置。'],
             ['name' => 'y', 'meaning' => '個體在 Plot 內的 Y 位置。', 'source' => 'seedling_individuals.y', 'note' => '個體層級相對位置；-1 可能表示沒有位置。'],
         ];
-    }
-
-    public function downloadSeedling(): StreamedResponse
-    {
-        $columns = Schema::connection('mysql3')->getColumnListing('seedling');
-        $filename = 'seedling_latest_' . now()->format('Ymd') . '.txt';
-
-        return $this->streamTxt($filename, $columns, function ($handle) use ($columns) {
-            $query = DB::connection('mysql3')->table('seedling')->select($columns);
-
-            foreach (['census', 'trap', 'plot', 'tag'] as $column) {
-                if (in_array($column, $columns, true)) {
-                    $query->orderBy($column);
-                }
-            }
-
-            $query->chunk(1000, function ($rows) use ($handle, $columns) {
-                foreach ($rows as $row) {
-                    fputcsv($handle, array_map(fn ($column) => $row->{$column}, $columns), "	");
-                }
-            });
-        });
     }
 
     public function downloadAllSeedling(Request $request): StreamedResponse

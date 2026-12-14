@@ -1,24 +1,7 @@
-
-<div>
-     <div class='text_box'>    
-        <h2>資料比對</h2>
-        <p style="margin: 10px 0">{{ $statusNote }}</p>
-    
-        <button wire:click="compare">開始比對</button>
-<div class="loading-container" wire:loading.class="visible">
-    <div class="loading-spinner"></div>
-</div>
-    </div>
-        @if (isset($comnote))
-    <div class='text_box' style='background-color:lightyellow;'> 
-        <h2>比對結果</h2>
-        <p style="margin: 10px 0">
-
-        {!!$comnote!!}</p>
-       
-        <a href='{{ route('admin.fushan.seedling.pdf.compare') }}' target='_blank'><button>將比對結果輸出成 pdf 檔</button></a>
-        
-           
-    </div>
-    @endif
-</div>
+<x-data-entry.comparison title="福山小苗資料比對" :status-note="$statusNote" :comparison-error="$comparisonError" :has-compared="$hasCompared"
+    :eligible="$eligible" :difference-count="$differenceCount" :rows="$rows" :page="$page" :last-page="$lastPage"
+    :display-columns="config('data-comparison.seedlingDisplayColumns')">
+    <x-slot:summary>
+        <p>可比對資料：環境 {{ $counts['environment'] ?? 0 }} 筆、小苗（含新增苗）{{ $counts['record'] ?? 0 }} 筆、撿到環 {{ $counts['ring'] ?? 0 }} 筆。</p>
+    </x-slot:summary>
+</x-data-entry.comparison>

@@ -17,7 +17,6 @@ class DataDownloadAccessTest extends TestCase
             'admin.peitungyen.tree.download' => ['scope:peitungyen,tree', 'project-feature:peitungyen,tree,download'],
             'admin.fushan.geo-tree-survey.download' => ['scope:fushan,geo-tree-survey', 'project-feature:fushan,geo-tree-survey,download'],
             'admin.fushan.seedling.download' => ['scope:fushan,seedling', 'project-feature:fushan,seedling,download'],
-            'admin.fushan.seedling.download.seedling' => ['scope:fushan,seedling', 'project-feature:fushan,seedling,download'],
             'admin.fushan.seedling.download.all-data' => ['scope:fushan,seedling', 'project-feature:fushan,seedling,download'],
             'admin.fushan.seedling-experiment.download' => ['scope:fushan,seedling-experiment', 'project-feature:fushan,seedling-experiment,download'],
             'admin.fushan.seedling-experiment.download.txt' => ['scope:fushan,seedling-experiment', 'project-feature:fushan,seedling-experiment,download'],
@@ -41,6 +40,14 @@ class DataDownloadAccessTest extends TestCase
             $this->assertContains($featureMiddleware, $route->gatherMiddleware(), "Missing centralized feature access: {$name}");
             $this->assertNotContains('admin', $route->gatherMiddleware(), "Download remains admin-only: {$name}");
         }
+    }
+
+    public function test_unused_seedling_full_table_download_route_is_removed(): void
+    {
+        $this->assertNull(Route::getRoutes()->getByName('admin.fushan.seedling.download.seedling'));
+        $this->assertFalse(collect(Route::getRoutes()->getRoutes())
+            ->contains(fn ($route) => $route->uri() === 'admin/fushan/seedling/download/seedling'));
+        $this->assertNotNull(Route::getRoutes()->getByName('admin.fushan.seedling.download.all-data'));
     }
 
     public function test_download_access_mode_is_configurable_per_project(): void

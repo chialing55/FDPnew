@@ -24,8 +24,12 @@
 <script src="{{asset('/js/grid.locale-en.js')}}"></script> --}}
 {{-- <script src="{{asset('/js/jquery.caret-1.5.2.min.js')}}"></script> --}}
  @yield('pagejs')
+@if (in_array(request()->route()?->getName(), ['admin.fushan.seedling.entry.1', 'admin.fushan.seedling.entry.2'], true))
+<script src="{{ asset('/js/seedling/entry.js') }}?v={{ filemtime(public_path('js/seedling/entry.js')) }}"></script>
+@else
 <script src="{{ asset('/js/create-handsontable.js') }}?v={{ filemtime(public_path('js/create-handsontable.js')) }}"></script>
 <script src="{{ asset('/js/seedling.js') }}?v={{ filemtime(public_path('js/seedling.js')) }}"></script>
+@endif
 
 @endsection
 

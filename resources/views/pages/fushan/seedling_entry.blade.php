@@ -21,16 +21,8 @@ window.seedlingRoutes = {
 };
 </script>
 
-<script>
-  // var element = document.getElementById("#list1");
-  // element.classList.add("now");
-
-$(function() {
-})
-
-</script> 
 @endsection
-@section('rightbox')
+@section('workspace')
 
 @livewire($site.'.seedling-showentry', ['entry' =>$entry, 'user' => $user, 'site' => $site])
 

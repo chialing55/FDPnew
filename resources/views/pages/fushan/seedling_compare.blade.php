@@ -1,13 +1,5 @@
-@extends('layouts/seedling') 
-@section('pagejs')
+@extends('layouts/seedling')
 
-<script type="text/javascript">
-</script>
-
-@endsection
-@section('rightbox')
-
-@livewire($site.'.seedling-compare')
-
-
+@section('workspace')
+    @livewire($site.'.seedling-compare')
 @endsection
