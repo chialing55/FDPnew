@@ -18,8 +18,15 @@ class AdminTaskReminder extends Component
 
     public array $seedTasks = [];
 
-    public function __construct()
+    public string $variant;
+
+    public bool $showSeedTasks;
+
+    public function __construct(string $variant = 'full', bool $showSeedTasks = true)
     {
+        $this->variant = $variant;
+        $this->showSeedTasks = $showSeedTasks;
+
         if ((int) (auth()->user()?->is_admin ?? 0) !== 1) {
             return;
         }
@@ -28,6 +35,10 @@ class AdminTaskReminder extends Component
             $this->pendingUsers = User::query()->where('status', 'pending')->count();
         } catch (Throwable) {
             $this->pendingUsers = 0;
+        }
+
+        if (! $this->showSeedTasks) {
+            return;
         }
 
         try {
@@ -95,7 +106,7 @@ class AdminTaskReminder extends Component
 
     public function total(): int
     {
-        return $this->pendingUsers + $this->seedBatchCount;
+        return $this->pendingUsers + ($this->showSeedTasks ? $this->seedBatchCount : 0);
     }
 
     public function render(): View

@@ -26,6 +26,25 @@
             margin: 0;
         }
 
+        .choice-card--has-tasks .boxtext {
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .choice-card-task-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 9px;
+            border-radius: 5px;
+            background: #b91c1c;
+            color: #fff;
+            font-size: .9rem;
+            font-weight: 700;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
         .choice-card--box2 {
             background-color: #e6e6e6;
         }
@@ -269,7 +288,7 @@
             @endphp
 
             @foreach ($cards as $card)
-                <div class='choice choice-card choice-card--{{ $card['style'] }}' data-url="{{ $card['url'] }}" data-new-tab="{{ !empty($card['new_tab']) ? '1' : '0' }}">
+                <div class='choice choice-card choice-card--{{ $card['style'] }} {{ $card['key'] === 'fushan.seeds' ? 'choice-card--has-tasks' : '' }}' data-url="{{ $card['url'] }}" data-new-tab="{{ !empty($card['new_tab']) ? '1' : '0' }}">
                     @if ($card['img'])
                         <div class="choice-card-image">
                             <img src="{{ $card['img'] }}" alt="{{ $card['label'] }}"
@@ -278,7 +297,12 @@
                     @elseif (!empty($card['blank_image']))
                         <div class="choice-card-image choice-card-image--blank" aria-hidden="true"></div>
                     @endif
-                    <div class='boxtext'>{{ $card['label'] }}</div>
+                    <div class='boxtext'>
+                        <span>{{ $card['label'] }}</span>
+                        @if ($card['key'] === 'fushan.seeds' && (int) (auth()->user()?->is_admin ?? 0) === 1)
+                            <x-admin-task-reminder variant="indicator" />
+                        @endif
+                    </div>
                 </div>
             @endforeach
 

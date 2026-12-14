@@ -29,7 +29,7 @@
 
         <div class='user iflex' style='padding:5px 30px; font-size: 14px; vertical-align: bottom; align-items: center;'>
             @if (auth()->user()?->is_admin)
-                <x-admin-task-reminder />
+                <x-admin-task-reminder :show-seed-tasks="request()->routeIs('admin.fushan.seeds.*')" />
             @endif
             <span>Hi! {{ $user }}</span>
             <span style='margin-left:20px' class='back'>管理介面首頁</span>
