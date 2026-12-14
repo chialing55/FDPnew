@@ -1,6 +1,6 @@
 # 福山種子雨研究成果
 
-> 文件維護日期：2026-12-08
+> 文件維護日期：2026-12-14
 
 研究成果頁依選定的起訖 census，從 `fulldata` 與 `dateinfo` 產生文字摘要與 R 圖表。選擇範圍並按「套用」後，展開個別項目才會整理資料與產圖；重新套用範圍後，成果依新範圍更新。
 
@@ -60,3 +60,7 @@
 - 入口：`admin.fushan.seeds.research-output.method` → `SeedsController::researchOutputMethod()` → `pages/fushan/seeds_research_output_method.blade.php`。
 - 研究成果頁使用說明提供連結，說明頁不執行統計查詢或產圖。
 - 頁首沿用 `<x-workspace-page-header>`；標題與返回連結間距由 `public/css/data-management/workspace.css` 的直向 flex 與子元素 12px 間距統一處理。
+
+## 未知種類排除
+
+所有摘要、圖表及成果表格統一排除空白種類、nothing、UNK／UNKNOWN 與 `fulldata.identified=N`；僅排除 N，保留 identified 為空白或 NULL 的其他有效種類。比對忽略大小寫及前後空白。調查次數及面積／收集網數等分母維持既有規則；僅影響研究成果，不修改正式資料或一般資料下載。成果快取版本已更新，避免沿用調整前的統計。

@@ -12,7 +12,7 @@
             <hr>
             <ul>
                 <li>所有成果只讀取正式資料 fulldata；所選起訖 census 取較小值至較大值，包含兩個端點，不使用輸入中或待審核的 record1。</li>
-                <li>各項查詢排除空白 csp 與 nothing；目前不排除 UNK／UNKNOWN，也未依 identified 篩選。</li>
+                <li>所有成果統一排除空白 csp、nothing、UNK／UNKNOWN，以及正式資料 identified=N；判斷忽略大小寫及前後空白。僅排除 identified=N，不把空白或 NULL 當作 N。</li>
                 <li>科、屬由植物分類資料的 apgfamily、genus 去重計數，空白不計；總物種數、各日期物種數及各網物種數優先以 sp 識別，sp 空白時改用 csp。物種組成長條圖與各物種分布網數則依 csp 分組。</li>
                 <li>調查次數取所選範圍的 dateinfo 筆數，排除 status 為 not_surveyed 的期次；略過次數另列於研究成果的資料範圍。</li>
             </ul>

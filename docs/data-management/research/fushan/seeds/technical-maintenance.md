@@ -1,10 +1,12 @@
 # 福山種子雨程式維護對照
 
-> 文件維護日期：2026-12-08
+> 文件維護日期：2026-12-11
 
 本文件供程式維護使用；使用者操作與資料判讀請回到各功能文件。
 
 種子雨所有功能頁統一由 `layouts/seeds.blade.php` 輸出 `.content > main.workspace-content-page.workspace-content-page--centered`，頁面內容使用 `@section('workspace')`。舊版 `.right`、`rightbox` section 與行內 grid 已不再使用；各頁內部卡片與功能仍依排程逐頁公版化。
+
+共用 `AdminTaskReminder` 的種子雨審核待辦只在 `admin.fushan.seeds.*` 工作區路由載入及顯示；待審使用者提醒則在所有管理工作區顯示。工作項目選擇頁的福山種子雨卡片只顯示「有資料待審」提示。
 
 ## 導覽與頁面
 
