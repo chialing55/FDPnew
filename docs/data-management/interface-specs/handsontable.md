@@ -114,7 +114,9 @@ Grid id 是公開的元件關聯鍵，格式統一為 `{research}-{purpose}-{wor
 
 研究頁面可在共用元件外增加日期、調查批次、Plot 導覽或說明文字，但不可複製整份共用表格程式再個別修改。
 
-`<x-data-entry.special-modification>` 只提供特殊修改對話框的共用外框；開啟與關閉由 `HandsontableSpecialModification` 接管。特殊欄位、觸發條件、是否先儲存主表、驗證及寫入仍由研究 adapter 處理。沒有特殊修改的頁面不渲染該元件。
+`<x-data-entry.special-modification>` 只提供特殊修改對話框的共用外框；開啟與關閉由 `HandsontableSpecialModification` 接管。特殊欄位、觸發條件、是否先儲存主表、驗證及寫入仍由研究 adapter 處理。沒有特殊修改的頁面不渲染該元件。 `variant="fields"` 提供欄位／值修改表單版型，使用米白圓角視窗、行內提示與右上「關閉視窗」，不加黃色 note 或分隔線。表單內容使用 `.data-entry-special-fields` 及其 `__row`、`__remove`、`__add`、`__actions` 類別；研究 adapter 只提供欄位、值及操作。預設 variant 保持原有外框，既有工作項目可另排遷移。
+
+特殊修改操作按鈕使用 `HandsontableSpecialModification.createButton(onClick, options)`：便條圖示 `fa-regular fa-note-sticky`、可存取標籤「特殊修改」，樣式由 `.data-entry-special-button` 定義。主表操作欄使用 `.data-entry-special-cell`，保持唯讀灰底 `#eee`、灰字 `#999`；格內修改內容使用 80% 字級及一般字重，不套用一般資料儲存後的藍色粗體標記，按鈕維持原尺寸；自訂 renderer 須先呼叫 Handsontable 的標準 renderer，再放入按鈕，保留唯讀、選取與錯誤狀態。`options.title` 可說明儲存前置動作，`options.disabled` 用於處理中鎖定。研究端提供開啟、儲存與驗證邏輯，不另做同用途按鈕樣式。
 
 Handsontable 上方的操作說明統一使用 `resources/views/components/data-entry/note.blade.php`（`<x-data-entry.note>`）。外觀只由 `public/css/data-management/data-entry.css` 的 `.data-entry-note` 定義；各研究只提供條列內容，不使用 `simplenote`、行內樣式或研究 CSS 重做相同說明框。
 
@@ -143,6 +145,15 @@ Handsontable 顯示規格：
 - 若單一工作範圍資料量過大，確實需要分頁或固定高度，必須在研究文件說明原因、每頁筆數與 draft 保存方式，不得任意限制表格高度。
 - 唯讀欄沿用系統灰底、灰字及斜體樣式；可編輯欄維持白底。
 
+#### 下拉選單顯示與生命週期
+
+建立 Handsontable 後呼叫 `HandsontableEntryLayout.bindDropdowns(hot)`，autocomplete 與 dropdown 的顯示問題統一由公版處理，不得在研究 adapter 重寫 overflow、選單高度或開關事件。此方法可重複呼叫而不重複綁定；不改變 source、strict、allowInvalid 或 readOnly 等研究規則。
+
+- 共用方法加入 `.handsontable-dropdown-overflow`，由公版 CSS 解除 Handsontable 根容器對選單的裁切，並設定選單欄位 preventOverflow:horizontal，避免短表格將選單高度壓為 0。
+- 編輯時檢查外層裁切容器；表格放得下時暫時開放 overflow，窄螢幕保留水平捲動並依目前列位置與選單列數預留高度，確保末列也可展開。
+- 箭頭的事件順序是 afterBeginEditing → afterSelectionEnd；選單仍開啟時不可收回預留空間。提交、取消、換格、取消選取及 destroy 後還原原有行內樣式，不保留空白區域，也不變更草稿。
+- 驗收須包含箭頭完整點擊、鍵盤輸入部分名稱、點選候選值、Esc、再次展開、最後一列及窄螢幕。除了確認選項資料與選單高度，也須確認清單實際可見、候選位置能命中選項；不能只用 beginEditing() 代替箭頭操作。
+
 ### 3.2 表格操作規則
 
 下列規則是所有 Handsontable 資料輸入頁的共同操作方式；研究文件只補充欄位意義、必填條件、選項與特殊流程，不重複定義一般表格操作。
@@ -154,6 +165,15 @@ Handsontable 顯示規格：
 - 編輯時按 `Enter` 確認目前內容，按 `Esc` 取消這一次尚未確認的編輯。
 - 唯讀欄只供辨識資料，不得直接修改；即使前端顯示為唯讀，儲存時後端仍須重新核對。
 - 調查名單為系統建立的固定資料列，不在表格內新增、刪除或拖曳資料列。新增個體或更正背景資料須使用該工作項目提供的專屬功能。
+
+#### 資料列刪除按鈕
+
+- 研究流程允許刪除的資料列，操作欄統一使用 `fa-solid fa-xmark` 叉號圖示，不使用字母 X 或「刪除」文字按鈕。沿用原介面的按鈕樣式，padding 為 5px 10px、字級 14px、行高 15px，與便條圖示按鈕一致。
+- 使用 `HandsontableEntryLayout.createDeleteButton(onClick, { label, disabled })`，樣式由共用 `.data-entry-delete-button` 管理，不另建研究專屬樣式。
+- `label` 提供包含資料對象的完整刪除說明，同時用於滑鼠提示與 `aria-label`；處理中以 `disabled` 鎖定。
+- 共用按鈕只處理呈現與點擊；可否刪除、未儲存保護、二次確認、權限、API 及刪除後重新載入仍由研究 adapter 與後端處理。
+- 刪除前檢查主表與相關新增表的未儲存／儲存中狀態，確認文字包含操作對象；送出期間鎖定按鈕，失敗顯示原因並保留草稿。
+- 前端 X 不代表刪除授權。後端須核對研究權限、工作單位與可刪除條件；具有版本或關聯限制的研究，仍須核對版本並處理關聯，不得由公版按鈕繞過。成功後套用後端資料並校正分頁。
 
 #### 日期、選項與數值
 
@@ -346,3 +366,15 @@ Handsontable 儲存完整 draft 或批次資料時必須以 `application/json` �
 本文件不維護各研究的套用進度或待辦。既有介面的盤點與遷移方法統一見[既有資料輸入介面公版化 SOP](../operations/migrating-existing-data-entry.md)；每個研究實際使用的元件、adapter、分頁設定、相容層與未完成項目，統一寫在該研究的 `technical-maintenance.md`。
 
 若研究現況改變，只更新研究文件與必要的變更紀錄；只有跨研究契約本身改變時，才修改本規範。
+
+表格定寬卡片可使用 `.workspace-grid-panel--table-sized`，並呼叫 `HandsontableEntryLayout.sizePanel(container, tableWidth)`。共用 helper 依表格寬度加上卡片實際 padding 與 border 設定卡片寬度，說明文字只在卡片內換行。多卡片靠左時於頁面使用 `.workspace-entry-page--left-panels`，不改變其他頁面原有的排列。
+
+少量固定列的輔助表格可將 `<x-data-entry.handsontable>` 設為 `:show-top-save="false"`，僅保留下方儲存與回饋；預設仍為上下都有。此為版型選項，不改變儲存、草稿及錯誤處理契約，研究技術文件須記錄採用原因。
+
+多張相依表格需要一起儲存時，可在 `data-entry/handsontable` 設定 `showSave=false` 隱藏各表儲存列，由頁面提供統一儲存按鈕；表格仍使用公版容器與樣式。
+
+### 完整草稿與分頁生命週期的選用介面
+
+需在篩選後重建 Handsontable 的 adapter，可於 `HandsontableEntrySession.create()` 傳入 `readRows`，讓 session 同步完整資料而非僅目前可見列；`markChanges` 與 `focusFirstError` 的 `resolveRow` 分別轉換可見列與完整列索引。`setDirty` 供多表整批儲存 adapter 依可儲存欄位差異更新狀態。
+
+瀏覽器分頁內的重新載入保留可選用 `storageKey`，依使用者、研究、模式及資料範圍隔離；未提供時維持原本記憶體行為。adapter 須先讀 `restoredRows()` 套回完整草稿，再綁定 `readRows` 所指資料與表格。`hasDraftConflict()` 為真代表載入基準已改變，不套用舊資料、不覆寫已存草稿；adapter 應鎖定編輯並提供下載確認及明確捨棄操作。儲存成功 `markClean` 清除持久化草稿。此機制限同一瀏覽器分頁，不作跨裝置備份。

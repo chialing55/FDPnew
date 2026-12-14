@@ -147,6 +147,7 @@
           });
         },
       });
+      window.HandsontableEntryLayout.bindDropdowns(hot);
       session.bind(hot);
       pagination.bind(hot);
       const renderRows = (rows) => {

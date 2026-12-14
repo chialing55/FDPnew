@@ -89,6 +89,32 @@
 	text-align: left;
 }
 
+/* 表格頁使用卡片網格時，仍由資料卡片決定整個內容單位的寬度。 */
+.workspace-content-body--table-width > .workspace-card-grid {
+    width: max-content;
+    max-width: 100%;
+}
+.workspace-content-body--table-width > .workspace-card-grid > .workspace-grid-panel--table-width {
+    width: max-content;
+    max-width: 100%;
+    justify-self: start;
+}
+
+/* 說明跟隨表格換行，不參與表格頁或卡片的固有寬度計算。 */
+.workspace-content-body--table-width > .data-entry-note,
+.workspace-content-body--table-width > .workspace-card-grid > .data-entry-note,
+.workspace-grid-panel--table-width > .data-entry-note {
+    contain: inline-size;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+.workspace-grid-panel--table-width > .data-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
 @media (max-width: 800px) {
 	.workspace-content-page {
 		padding: 16px;

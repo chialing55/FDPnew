@@ -42,6 +42,27 @@
       hot: null,
     };
 
+    let stored = null;
+    if (options.storageKey) {
+      try { stored = JSON.parse(window.sessionStorage.getItem(options.storageKey)); } catch (_) { /* Storage may be unavailable. */ }
+    }
+    const conflict = Boolean(stored && JSON.stringify(stored.baseline) !== JSON.stringify(state.baseline));
+    if (stored && !conflict && Array.isArray(stored.draft)) {
+      state.draft = copyRows(stored.draft);
+      state.dirty = true;
+      state.errors = normalizeErrors(stored.errors);
+      state.editedCells = new Set(stored.editedCells || []);
+    }
+    const persist = () => {
+      if (!options.storageKey || conflict) return;
+      try {
+        if (!state.dirty) window.sessionStorage.removeItem(options.storageKey);
+        else window.sessionStorage.setItem(options.storageKey, JSON.stringify({
+          baseline: state.baseline, draft: state.draft, errors: state.errors,
+          editedCells: [...state.editedCells],
+        }));
+      } catch (_) { options.onStorageError?.(); }
+    };
     const session = {
       id,
       bind(hot) {
@@ -49,8 +70,9 @@
         return this;
       },
       sync() {
-        if (!state.hot) return state.draft;
-        state.draft = copyRows(state.hot.getSourceData());
+        if (typeof options.readRows === 'function') state.draft = copyRows(options.readRows());
+        else if (state.hot) state.draft = copyRows(state.hot.getSourceData());
+        else return state.draft;
         return state.draft;
       },
       replaceDraft(rows, replaceOptions = {}) {
@@ -90,6 +112,8 @@
         });
         if (changed) {
           state.dirty = true;
+          if (options.storageKey) this.sync();
+          persist();
           // The edit render can finish before afterChange updates the tracking set.
           // Re-render here so every adapter gets the common edited-cell style now.
           state.hot?.render();
@@ -134,7 +158,10 @@
             .map((field) => ({ recordKey, field }));
         });
       },
-      markDirty() { state.dirty = true; },
+      hasDraftConflict() { return conflict; },
+      restoredRows() { return stored && !conflict ? copyRows(state.draft) : null; },
+      setDirty(value) { state.dirty = Boolean(value); if (options.storageKey) this.sync(); persist(); },
+      markDirty() { this.setDirty(true); },
       markClean(rows) {
         if (Array.isArray(rows)) {
           state.draft = copyRows(rows);
@@ -146,6 +173,7 @@
         state.errors = [];
         state.editedCells.clear();
         state.savedCells.clear();
+        persist();
       },
       isDirty() { return state.dirty; },
       setSaving(value) { state.saving = Boolean(value); },
@@ -159,7 +187,7 @@
           && state.hot.rootElement === container
         );
       },
-      setErrors(errors) { state.errors = normalizeErrors(errors); return state.errors; },
+      setErrors(errors) { state.errors = normalizeErrors(errors); if (options.storageKey) this.sync(); persist(); return state.errors; },
       errors() { return state.errors; },
       hasError(row, field) {
         return state.errors.some((error) => Number(error.row) === Number(row) && (!error.field || error.field === field));
@@ -168,7 +196,7 @@
       focusFirstError(definitions, options = {}) {
         const first = state.errors[0];
         if (!first || !state.hot) return false;
-        const row = Number(first.row);
+        const row = options.resolveRow ? options.resolveRow(Number(first.row)) : Number(first.row);
         const column = (definitions || []).findIndex((definition) => definition.data === first.field);
         if (row < 0 || row >= state.hot.countRows()) return false;
         state.hot.selectCell(row, column >= 0 ? column : 0);

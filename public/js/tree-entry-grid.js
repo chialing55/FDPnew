@@ -146,6 +146,7 @@
             manualColumnResize: true,
             licenseKey: 'non-commercial-and-evaluation',
         });
+        window.HandsontableEntryLayout.bindDropdowns(hot);
         const state = { hot, definitions, dialog, saveButton, feedback };
         specialInstances.set(dialogId, state);
 
@@ -376,6 +377,7 @@
         };
         if (saveButton && !saveButton.disabled) saveButton.onclick = () => submitSave();
 
+        window.HandsontableEntryLayout.bindDropdowns(hot);
         instances.set(payload.containerId, { hot, handleSaveResult });
         renderPage();
     }

@@ -38,5 +38,25 @@
     if (closer) close(closer.dataset.dataEntrySpecialClose);
   });
 
-  window.HandsontableSpecialModification = { open, close };
+  // 研究 adapter 提供操作，公版統一圖示、標籤及唯讀儲存格呈現。
+  function createButton(onClick, options = {}) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'data-entry-special-button';
+    button.setAttribute('aria-label', '特殊修改');
+    button.title = options.title || '特殊修改';
+    const icon = document.createElement('i');
+    icon.className = 'fa-regular fa-note-sticky';
+    icon.setAttribute('aria-hidden', 'true');
+    button.append(icon);
+    button.disabled = Boolean(options.disabled);
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!button.disabled) onClick(event);
+    });
+    return button;
+  }
+
+  window.HandsontableSpecialModification = { open, close, createButton };
 })();

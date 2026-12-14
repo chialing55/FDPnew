@@ -1,6 +1,8 @@
 @props([
     'id',
     'saveLabel' => '儲存此 Plot',
+    'showTopSave' => true,
+    'showSave' => true,
     'recordCount' => null,
     'tableClass' => 'data-entry-hot',
     'feedbackClass' => '',
@@ -16,17 +18,21 @@
             {{ $toolbar ?? '' }}
         </div>
     @endif
-    <span id="{{ $id }}-feedback-top" data-entry-feedback="save" @class(['app-feedback-note', $feedbackClass])></span>
-    <p class="data-entry-save-row workspace-grid-actions workspace-grid-actions--top">
-        <button id="{{ $id }}-save-top" type="button" class="datasavebutton"
-            data-data-entry-save="{{ $id }}">{{ $saveLabel }}</button>
-    </p>
+    @if ($showSave && $showTopSave)
+        <span id="{{ $id }}-feedback-top" data-entry-feedback="save" @class(['app-feedback-note', $feedbackClass])></span>
+        <p class="data-entry-save-row workspace-grid-actions workspace-grid-actions--top">
+            <button id="{{ $id }}-save-top" type="button" class="datasavebutton"
+                data-data-entry-save="{{ $id }}">{{ $saveLabel }}</button>
+        </p>
+    @endif
     <div class="workspace-grid-viewport handsontable-content-shell">
         <div id="{{ $id }}" wire:ignore class="{{ $tableClass }}"></div>
     </div>
+    @if ($showSave)
     <span id="{{ $id }}-feedback" data-entry-feedback="save" @class(['app-feedback-note', $feedbackClass])></span>
     <p class="data-entry-save-row workspace-grid-actions workspace-grid-actions--bottom">
         <button id="{{ $id }}-save-bottom" type="button" class="datasavebutton"
             data-data-entry-save="{{ $id }}">{{ $saveLabel }}</button>
     </p>
+    @endif
 </div>

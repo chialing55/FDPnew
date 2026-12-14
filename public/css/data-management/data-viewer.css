@@ -64,6 +64,19 @@
 	overflow-x: auto;
 }
 
+/* 跨研究比對保留可讀欄寬，窄螢幕由 data-table-wrap 捲動。 */
+.data-comparison-panel {
+	min-width: 0;
+}
+
+.data-comparison-table {
+	min-width: 900px;
+}
+
+.data-comparison-actions {
+	margin-top: 18px;
+}
+
 .tablesorter tbody tr.data-table-row--modified td {
 	background: #dbeafe;
 	color: #1f2937;

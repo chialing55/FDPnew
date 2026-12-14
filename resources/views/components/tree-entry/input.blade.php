@@ -10,7 +10,7 @@
 ])
 
 <div class="workspace-content-body workspace-content-body--table-width workspace-entry-page">
-    <x-workspace-page-header :title="$title.' 第 '.$entry.' 次資料輸入'">
+    <x-workspace-page-header :title="$title.'｜第 '.$entry.' 次資料輸入'">
         <p>請先詳閱 <a href="{{ $noteUrl }}"><b>資料輸入注意事項</b></a></p>
         <p class="workspace-page-meta">輸入者 {{ $user }}，輸入日期 {{ now()->format('Y-m-d') }}</p>
     </x-workspace-page-header>
@@ -69,7 +69,7 @@
     </div>
     @if ($selected)
         <section class="text_box workspace-content-panel workspace-grid-panel--table-width workspace-entry-table-panel">
-            <h2>每木調查資料</h2>
+            <h2>每木調查資料｜樣方 {{ $qx }}, {{ $qy }}</h2>
             <hr>
             @isset($reminders)
                 <x-data-entry.note>{{ $reminders }}</x-data-entry.note>

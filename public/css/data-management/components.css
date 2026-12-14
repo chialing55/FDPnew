@@ -27,6 +27,30 @@ button.workspace-button--primary:disabled {
 	cursor: not-allowed;
 }
 
+button.workspace-button--danger {
+	border-color: #b91c1c;
+	background: #b91c1c;
+	color: #fff;
+	font-weight: 700;
+}
+
+button.workspace-button--danger:hover:not(:disabled),
+button.workspace-button--danger:focus-visible {
+	border-color: #991b1b;
+	background: #991b1b;
+	color: #fff;
+}
+
+button.workspace-button--danger:focus-visible {
+	outline: 2px solid #991b1b;
+	outline-offset: 3px;
+}
+
+button.workspace-button--danger:disabled {
+	opacity: .55;
+	cursor: not-allowed;
+}
+
 [hidden] {
 	display: none !important;
 }
@@ -66,6 +90,7 @@ a.workspace-button-link:active {
 }
 
 .workspace-card-grid > .text_box {
+	min-width: 0;
 	box-sizing: border-box;
 	width: 100%;
 	margin: 0;
@@ -133,6 +158,19 @@ a.workspace-button-link:active {
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 8px;
+}
+
+.workspace-card-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 12px;
+	width: 100%;
+}
+
+.workspace-card-header > h2 {
+	margin: 0;
 }
 
 .workspace-form-feedback {
@@ -220,4 +258,14 @@ a.workspace-button-link:active {
 	.workspace-card-grid {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* 表格卡片各依自身內容決定寬度，不隨同頁最寬卡片拉伸。 */
+.workspace-entry-page > .text_box.workspace-grid-panel--table-width {
+	width: fit-content;
+	margin-inline: auto;
+}
+
+.workspace-action-row--spaced {
+	margin-bottom: 20px;
 }

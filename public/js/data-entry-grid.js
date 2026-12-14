@@ -134,6 +134,7 @@
                 });
             },
         });
+        window.HandsontableEntryLayout.bindDropdowns(hot);
         session.bind(hot);
         if (pagination) pagination.bind(hot);
 

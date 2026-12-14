@@ -20,10 +20,10 @@
 - 主內容外層使用 `.content`，確保內容區撐滿剩餘視窗高度，footer 位於頁面底部。
 - 頁面內容區使用 `.workspace-content-page`；內容卡片一律使用 `.text_box`。
 - 一般頁面內容外層使用 `.workspace-content-body`；較少量的說明或功能卡片可加 `.workspace-content-body--narrow`，寬度上限為 900px。
-- 頁面設有獨立主標題時，一律在卡片外使用 `<x-workspace-page-header>`；元件輸出黑色 `h2`，可透過 slot 放說明、操作者資訊或回饋。標題與第一個 slot 內容固定間隔 12px，整個標題元件與下一區塊固定間隔 18px。不得在各頁直接放裸 `h2`，或替標題、說明與下一區塊加行內 margin。資料檢視由卡片內摘要標題表達目前資料集，相關文件由頁籤表明功能，依各自介面規範不重複增加頁面主標題。
+- 頁面設有獨立主標題時，一律在卡片外使用 `<x-workspace-page-header>`；元件輸出黑色 `h2`，可透過 slot 放說明、操作者資訊或回饋。標題與第一個 slot 內容固定間隔 12px，整個標題元件與下一區塊固定間隔 18px。不得在各頁直接放裸 `h2`，或替標題、說明與下一區塊加行內 margin。資料檢視由卡片內摘要標題表達目前資料集，相關文件與未另設頁首資訊的資料修改頁由頁籤表明功能，依各自介面規範不重複增加頁面主標題。
 - 一般工作頁使用 `.workspace-content-body--standard`，寬度上限為 1100px；頁面不再重複寫 `width:min(...)` 或視窗寬度算式。
 - 資料檢視主卡片需要依資料表寬度收合時，內容外層使用 `.workspace-content-body--table-width`，主卡片使用 `.workspace-grid-panel--table-width`；整個內容單位置中，卡片寬度由表格、頁籤或摘要中最寬的內容決定。
-- 一般功能卡片需並排時使用 `.workspace-card-grid`；桌面版兩欄、窄螢幕單欄。單張卡片需要獨佔一列時加 `.workspace-card-grid__item--full`，不用行內寬度或另建 grid。
+- 一般功能卡片需並排時使用 `.workspace-card-grid`；桌面版兩欄、窄螢幕單欄；grid 內卡片設 min-width:0，避免寬表格反過來撐開卡片，由表格自己的捲動容器處理。單張卡片需要獨佔一列時加 `.workspace-card-grid__item--full`，不用行內寬度或另建 grid。
 - 內容頁只有一張主要表格卡片時不必包 `.workspace-card-grid`；直接使用上述 `table-width` 外框。需要兩張以上卡片並排或跨欄時才使用 card grid。
 - `standard` 頁面只有一張一般資訊卡片，且卡片不需要撐滿 1100px 時，可在內容外層加 `.workspace-content-body--single-card`；卡片維持最大 760px 並在 standard 內容區內水平置中，不要為單一頁面另寫 margin 或固定 left。
 - 一般流程、提示或背景說明可使用 `.workspace-note`；該 class 統一淺色背景、邊框與內距，內部標題使用 `h6`，不套用 `.text_box` 也不加 `hr`。
@@ -34,6 +34,8 @@
 - 有工具列及資料表的工作頁，必須使用 `.workspace-content-panel`、`.workspace-grid-section`、`.workspace-grid-toolbar`、`.workspace-grid-viewport` 與 `.workspace-grid-actions` 組成固定結構；資料輸入／修改的操作說明一律由 `<x-data-entry.note>` 輸出 `.workspace-content-notice`。這些 class 統一外框與各區塊責任，仍保留 `.text_box` 的既有外觀。
 - `.workspace-grid-toolbar` 與下方表格 viewport 保留 12px 間距；資料筆數、分頁及導覽操作均放在 toolbar，不緊貼表頭。
 - 資料輸入主卡片加上 `.workspace-grid-panel--table-width` 依實際表格寬度收合；頁面整體置中由外層 `.workspace-content-body--table-width` 負責，卡片內的標題、`p`、note、toolbar 與資料內容仍靠左。
+- `--table-width` 內容外層若直接包含 `.workspace-card-grid`，網格由表格卡片的內容寬度收合，資料卡片沿用 `.workspace-grid-panel--table-width`。不要在研究個別 CSS 重複設定相同的頁寬規則。
+- 表格外層、卡片網格或表格卡片的直屬 `.data-entry-note` 使用 inline-size containment，不參與固有寬度計算，只在表格決定的寬度內換行；窄螢幕以表格容器橫向捲動，不讓整頁溢出。
 - 說明區、工具列與資料表 viewport 分層放置，不可讓說明框寬度決定 Handsontable 寬度，也不可把儲存按鈕放進 Handsontable 掛載節點。
 - 新工作項目不得省略這組外框或另建同用途 class；研究確實不需要 toolbar 時可不顯示 toolbar，但其餘層次仍維持相同。
 

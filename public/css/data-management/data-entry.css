@@ -1,3 +1,8 @@
+/* 下拉清單需能超出短表格根容器；外層水平捲動由共用 layout 在編輯期間處理。 */
+.handsontable-dropdown-overflow.handsontable {
+    overflow: visible !important;
+}
+
 /* 共用 Handsontable 輸入外框與工作單位導覽。 */
 .handsontable-expanded-grid.handsontable th,
 .handsontable-expanded-grid.handsontable td {
@@ -167,6 +172,10 @@
 	flex: 0 0 auto;
 }
 
+.workspace-grid-viewport + [data-entry-feedback]:not(:empty) {
+	margin-top: 12px;
+}
+
 .workspace-grid-actions {
 	align-self: stretch;
 	text-align: center;
@@ -248,4 +257,126 @@
 	.workspace-content-panel {
 		max-width: calc(100vw - 32px);
 	}
+}
+
+/* 特殊修改保留便條圖示；操作欄沿用唯讀灰底，不代表一般可編輯值。 */
+.handsontable .data-entry-special-cell {
+	font-size: 80%;
+	font-weight: normal;
+	background-color: #eee;
+	color: #999;
+	font-style: italic;
+}
+
+.handsontable .data-entry-special-button {
+	margin: 0 4px 0 0;
+	padding: 5px 10px;
+	font-size: 14px;
+	line-height: 15px;
+	font-style: normal;
+}
+
+/* 表格定寬、卡片靠左的選用版型；說明文字只在卡片內換行。 */
+.workspace-entry-page > .text_box.workspace-grid-panel--table-sized {
+	width: var(--data-entry-panel-width, fit-content);
+}
+.workspace-entry-page--left-panels > .text_box.workspace-grid-panel--table-width {
+	margin-left: 0;
+	margin-right: 0;
+}
+.workspace-grid-panel--table-sized .data-entry-note {
+	width: 100%;
+	overflow-wrap: anywhere;
+}
+
+/* 欄位／值特殊修改版型：沿用原小苗介面的米白視窗。 */
+.data-entry-special-modification--fields {
+	width: min(660px, calc(100vw - 32px));
+	border-radius: 10px;
+}
+.data-entry-special-modification--fields::backdrop {
+	background: rgb(15 23 42 / 35%);
+}
+.data-entry-special-modification--fields .data-entry-special-modification__panel {
+	display: block;
+	max-width: 100%;
+	padding: 20px;
+	border: 0;
+	border-radius: 10px;
+	background: floralwhite;
+}
+.data-entry-special-modification--fields .data-entry-special-modification__header {
+	width: 100%;
+	align-items: center;
+	margin-bottom: 4px;
+}
+.data-entry-special-modification--fields .data-entry-special-modification__heading {
+	display: flex;
+	align-items: baseline;
+	gap: 14px;
+	flex-wrap: wrap;
+}
+.data-entry-special-modification--fields .data-entry-special-modification__heading h2 {
+	font-size: 16px;
+}
+.data-entry-special-modification--fields .data-entry-special-modification__heading span {
+	font-size: 12px;
+}
+.data-entry-special-modification--fields .data-entry-special-modification__close {
+	flex: none;
+	padding: 8px 12px;
+	background: #fff;
+	font-size: 14px;
+	line-height: 1.4;
+}
+.data-entry-special-fields > p {
+	margin: 0 0 12px;
+}
+.data-entry-special-fields__row {
+	display: grid;
+	grid-template-columns: 150px minmax(0, 1fr) 40px;
+	gap: 10px;
+	align-items: center;
+	margin-bottom: 10px;
+}
+.data-entry-special-fields__row select,
+.data-entry-special-fields__row input {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	height: 40px;
+	padding: 8px 10px;
+	border: 1px solid #b6c2bf;
+	border-radius: 4px;
+	background: #fff;
+}
+.data-entry-special-fields__remove {
+	width: 40px;
+	height: 40px;
+	background: #fff;
+}
+.data-entry-special-fields__remove.is-placeholder {
+	visibility: hidden;
+}
+.data-entry-special-fields__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 14px;
+}
+@media (max-width: 500px) {
+	.data-entry-special-fields__row {
+		grid-template-columns: 110px minmax(0, 1fr) 32px;
+		gap: 6px;
+	}
+	.data-entry-special-fields__remove { width: 32px; }
+}
+
+/* 表格列刪除按鈕：沿用原叉號圖示與便條按鈕尺寸。 */
+.handsontable .data-entry-delete-button {
+	margin: 0 4px 0 0;
+	padding: 5px 10px;
+	font-size: 14px;
+	line-height: 15px;
+	font-style: normal;
 }
