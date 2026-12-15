@@ -141,130 +141,6 @@ class SeedlingSaveController extends Controller
             ->all();
     }
 
-    private function syncSeedlingAnalysisRows(array $tags): void
-    {
-        $tags = collect($tags)
-            ->map(fn ($tag) => strtoupper(trim((string) $tag)))
-            ->filter(fn ($tag) => $tag !== '')
-            ->uniqueStrict()
-            ->values()
-            ->all();
-
-        if ($tags === [] || !Schema::connection('mysql3')->hasTable('seedling')) {
-            return;
-        }
-
-        foreach (['seedling_records', 'seedling_stems', 'seedling_individuals'] as $table) {
-            if (!Schema::connection('mysql3')->hasTable($table)) {
-                return;
-            }
-        }
-
-        $seedlingColumns = Schema::connection('mysql3')->getColumnListing('seedling');
-        $recordColumns = Schema::connection('mysql3')->getColumnListing('seedling_records');
-        $stemColumns = Schema::connection('mysql3')->getColumnListing('seedling_stems');
-        $individualColumns = Schema::connection('mysql3')->getColumnListing('seedling_individuals');
-
-        $columnSources = [];
-        foreach ($recordColumns as $column) {
-            $columnSources[$column] = 'r';
-        }
-        foreach ($stemColumns as $column) {
-            $columnSources[$column] ??= 'st';
-        }
-        foreach ($individualColumns as $column) {
-            $columnSources[$column] ??= 'i';
-        }
-
-        $syncColumns = [];
-        $selectColumns = [];
-        foreach ($seedlingColumns as $column) {
-            if ($column === 'id') {
-                continue;
-            }
-
-            $source = $columnSources[$column] ?? null;
-            if (!$source) {
-                continue;
-            }
-
-            $quotedColumn = $this->quoteIdentifier($column);
-            $syncColumns[] = $column;
-            $expression = $column === 'note'
-                ? "COALESCE(" . $source . "." . $quotedColumn . ", '')"
-                : $source . "." . $quotedColumn;
-            $selectColumns[] = DB::raw($expression . ' AS ' . $quotedColumn);
-        }
-
-        if ($syncColumns === [] || !in_array('tag', $syncColumns, true) || !in_array('census', $syncColumns, true)) {
-            return;
-        }
-
-        $rebuiltRows = DB::connection('mysql3')
-            ->table('seedling_records as r')
-            ->join('seedling_stems as st', 'r.tag', '=', 'st.tag')
-            ->join('seedling_individuals as i', 'st.mtag', '=', 'i.mtag')
-            ->select($selectColumns)
-            ->whereIn('r.tag', $tags)
-            ->when(Schema::connection('mysql3')->hasColumn('seedling_records', 'deleted_at'), fn ($query) => $query->whereNull('r.deleted_at'))
-            ->when(Schema::connection('mysql3')->hasColumn('seedling_stems', 'deleted_at'), fn ($query) => $query->whereNull('st.deleted_at'))
-            ->when(Schema::connection('mysql3')->hasColumn('seedling_individuals', 'deleted_at'), fn ($query) => $query->whereNull('i.deleted_at'))
-            ->orderBy('r.census')
-            ->orderBy('i.trap')
-            ->orderBy('i.plot')
-            ->orderBy('st.tag')
-            ->get()
-            ->map(fn ($row) => (array) $row)
-            ->values();
-
-        $rowKey = fn (array $row): string => (string) ($row['census'] ?? '') . "\x1F" . strtoupper((string) ($row['tag'] ?? ''));
-        $normalize = fn ($value): string => $value === null ? '' : (string) $value;
-
-        $rebuiltByKey = $rebuiltRows->keyBy($rowKey);
-        $existingRows = DB::connection('mysql3')
-            ->table('seedling')
-            ->whereIn('tag', $tags)
-            ->get($syncColumns)
-            ->map(fn ($row) => (array) $row)
-            ->values();
-        $existingByKey = $existingRows->keyBy($rowKey);
-
-        foreach ($existingRows as $existingRow) {
-            if (!$rebuiltByKey->has($rowKey($existingRow))) {
-                DB::connection('mysql3')
-                    ->table('seedling')
-                    ->where('census', $existingRow['census'] ?? null)
-                    ->where('tag', $existingRow['tag'] ?? null)
-                    ->delete();
-            }
-        }
-
-        foreach ($rebuiltRows as $rebuiltRow) {
-            $key = $rowKey($rebuiltRow);
-            $existingRow = $existingByKey->get($key);
-
-            if (!$existingRow) {
-                DB::connection('mysql3')->table('seedling')->insert($rebuiltRow);
-                continue;
-            }
-
-            $changes = [];
-            foreach ($syncColumns as $column) {
-                if ($normalize($existingRow[$column] ?? null) !== $normalize($rebuiltRow[$column] ?? null)) {
-                    $changes[$column] = $rebuiltRow[$column] ?? null;
-                }
-            }
-
-            if ($changes !== []) {
-                DB::connection('mysql3')
-                    ->table('seedling')
-                    ->where('census', $rebuiltRow['census'] ?? null)
-                    ->where('tag', $rebuiltRow['tag'] ?? null)
-                    ->update($changes);
-            }
-        }
-    }
-
     public function getTableInstance($entry)
     {
         if ($entry == '1') {
@@ -430,11 +306,10 @@ class SeedlingSaveController extends Controller
 
         $savedTag = $currentTag;
         $updatedAt = now()->toDateTimeString();
-        $analysisTags = [];
 
         $errorContext = null;
         try {
-            DB::connection('mysql3')->transaction(function () use ($workRows, $identityRows, $masterRows, $individualRows, $user, $updatedAt, $currentTag, $from, &$analysisTags, &$savedTag, &$errorContext) {
+            DB::connection('mysql3')->transaction(function () use ($workRows, $identityRows, $masterRows, $individualRows, $user, $updatedAt, $currentTag, $from, &$savedTag, &$errorContext) {
             $this->assertSeedlingUpdateScope($individualRows, $identityRows, $masterRows, $workRows, $currentTag, $from);
             $renumbering = app(SeedlingRenumberingService::class);
             $plan = $renumbering->plan($individualRows, $identityRows, $currentTag);
@@ -488,8 +363,6 @@ class SeedlingSaveController extends Controller
                         throw new \DomainException($validation['datasavenote']);
                     }
                     $this->updateChangedSeedlingRow('seedling_individuals', $individual->id, $changedValues, $user, $updatedAt);
-                    $analysisTags = array_merge($analysisTags, DB::connection('mysql3')->table('seedling_stems')
-                        ->where('mtag', $individual->mtag)->whereNull('deleted_at')->pluck('tag')->all());
                 }
                 $workValues = $this->onlySeedlingUpdateFields($changedValues, ['trap', 'plot', 'csp', 'x', 'y']);
                 if ($from === 'alternote' && $workValues !== []) {
@@ -519,7 +392,6 @@ class SeedlingSaveController extends Controller
                     if (array_intersect(array_keys($recordChanges), ['date', 'ht', 'cotno', 'leafno', 'recruit', 'status']) !== []) $validateRecordIds[] = $recordId;
                     if (array_intersect(array_keys($recordChanges), ['ht', 'status']) !== []) $validateRelatedIds[] = $recordId;
                     $this->updateChangedSeedlingRow('seedling_records', $recordId, $recordUpdate, $user, $updatedAt);
-                    $analysisTags[] = DB::connection('mysql3')->table('seedling_records')->where('id', $recordId)->value('tag');
                 }
             }
 
@@ -532,7 +404,6 @@ class SeedlingSaveController extends Controller
                 $newId = DB::connection('mysql3')->table('seedling_records')->insertGetId($record);
                 $validateRecordIds[] = $newId;
                 $validateRelatedIds[] = $newId;
-                $analysisTags[] = $record['tag'];
             }
 
             $this->validateSeedlingManagedRecords($validateRecordIds, $validateRelatedIds, $masterRows, $errorContext);
@@ -552,8 +423,6 @@ class SeedlingSaveController extends Controller
             }
             $map = $renumbering->apply($plan, $from, $user, $updatedAt);
             $savedTag = $map[$currentTag] ?? $currentTag;
-            $analysisTags = array_values(array_unique(array_merge($analysisTags, array_keys($map), array_values($map))));
-            $this->syncSeedlingAnalysisRows($analysisTags);
             });
         } catch (\Throwable $e) {
             Log::error('seedling.saveupdate.failed', [
@@ -724,9 +593,8 @@ class SeedlingSaveController extends Controller
         $user = $this->actorAccount($request);
         $stamp = now()->toDateTimeString();
         $changes = ['deleted_at' => $stamp, 'updated_id' => $user, 'updated_at' => $stamp];
-        $analysisTags = [];
         try {
-            $deletedCount = $db->transaction(function () use ($db, $tag, $type, $rows, $changes, $hasWork, $from, &$analysisTags) {
+            $deletedCount = $db->transaction(function () use ($db, $tag, $type, $rows, $changes, $hasWork, $from) {
                 // 關聯範圍從資料庫取得，不以畫面篩選或送出的資料列決定。
                 $mtags = $db->table('seedling_stems')->where('tag', $tag)->whereNull('deleted_at')->pluck('mtag')
                     ->merge($db->table('seedling_individuals')->where('mtag', explode('.', $tag)[0])->whereNull('deleted_at')->pluck('mtag'));
@@ -737,14 +605,12 @@ class SeedlingSaveController extends Controller
                 $tags = $db->table('seedling_stems')->whereIn('mtag', $mtags)->pluck('tag')
                     ->merge($hasWork ? $db->table('record1')->whereIn('mtag', $mtags)->pluck('tag') : [])
                     ->push($tag)->uniqueStrict()->all();
-                $analysisTags = $tags;
                 if ($type === 'all') {
                     $count = $db->table('seedling_individuals')->whereIn('mtag', $mtags)->whereNull('deleted_at')->update($changes);
                     $count += $db->table('seedling_stems')->whereIn('mtag', $mtags)->whereNull('deleted_at')->update($changes);
                     $count += $db->table('seedling_records')->whereIn('tag', $tags)->whereNull('deleted_at')->update($changes);
                     if ($hasWork) $count += $db->table('record1')->whereIn('tag', $tags)->whereNull('deleted_at')
                         ->update($changes + ['alternote_completed' => true]);
-                    $this->syncSeedlingAnalysisRows($analysisTags);
                     return $count;
                 }
                 $table = ['work' => 'record1', 'identity' => 'seedling_stems', 'records' => 'seedling_records'][$type];
@@ -771,7 +637,6 @@ class SeedlingSaveController extends Controller
                     if ($hasWork) $count += $db->table('record1')->whereIn('tag', $branchTags)->whereNull('deleted_at')
                         ->update($changes + ['alternote_completed' => true]);
                 }
-                $this->syncSeedlingAnalysisRows($analysisTags);
                 return $count;
             });
         } catch (\DomainException $e) {

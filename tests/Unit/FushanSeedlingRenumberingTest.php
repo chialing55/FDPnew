@@ -66,6 +66,23 @@ class FushanSeedlingRenumberingTest extends TestCase
         return $id;
     }
 
+    public function test_renumbering_preserves_analysis_until_final_import(): void
+    {
+        $db = DB::connection('mysql3');
+        $db->getSchemaBuilder()->create('seedling', function ($table) {
+            $table->increments('id');
+            $table->string('tag');
+            $table->integer('census');
+        });
+        $db->table('seedling')->insert(['tag' => 'A', 'census' => 60]);
+        $before = $db->table('seedling')->get()->toJson();
+        $result = $this->save(['individualRows' => [['individual_id' => 1, 'mtag' => 'C']]]);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $this->assertTrue($db->table('seedling_stems')->where('tag', 'C')->whereNull('deleted_at')->exists());
+        $this->assertNotNull($db->table('seedling_stems')->find(1)->deleted_at);
+        $this->assertSame($before, $db->table('seedling')->get()->toJson());
+    }
+
     public function test_merge_target_migration_handles_existing_and_missing_columns_and_rolls_back_when_unused(): void
     {
         $schema = DB::connection('mysql3')->getSchemaBuilder();

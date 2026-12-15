@@ -111,7 +111,7 @@
 
 特殊修改模式同步存在的 record1；個別編號修改的儲存與改號只處理正式三表，不會同步修改 record1／record2。刪除則維持資料修改文件定義的分支／整株連動，不與改號同步規則混用。
 
-正式三表共用儲存按鈕；record1 僅送 work_id、實際異動的 note 與完成狀態，未送 note 保留原值，note 只更新該工作列且不觸發分析表重建。前端以可編輯欄位快照篩出異動列，後端仍核對實際差異，避免無修改寫入；只改完成旗標不重建分析表。選擇編號右側的 nextUnfinished 依已儲存狀態循環跳至下一個未完成 tag。records 的既有 census／year／month／tag 在前後端唯讀，右鍵新增列以 Handsontable 綁定陣列中的原始列物件併入完整 masterRows（getSourceDataAtRow 回傳副本，不可作為草稿來源），刪除新增列亦以綁定陣列及實體列索引定位，保留分支篩選／已刪除顯示切換前的新增內容；新增列可編輯 tag 與調查欄位。saveupdate 的 prepareSeedlingNewRecords 在任何寫入前檢查必填、有效實際 date、census 對應唯一年月、有效枝幹範圍及 tag＋census 重複，空白列略過，合法新列新增至正式 seedling_records。頁面沿用共用 table-width 卡片，note 不決定頁寬；目前以編輯欄位快照判斷 dirty，使用 HandsontableUnsavedGuard.show 顯示未儲存／儲存中提示，編號、模式與連結導覽改為確認放棄未儲存內容，確認後清除目前草稿；資料庫刪除仍阻擋未儲存修改；beforeunload 防護重新整理／關閉。儲存期間鎖住工作表 Note、完成核取與 Handsontable 編輯／新增。三張 Handsontable 及工作完成狀態已接 HandsontableEntrySession，readRows 取得完整未篩選資料；篩選後的列索引映射回完整草稿，重建 instance 後沿用 session 修改標記與錯誤。DataEntrySaveState 共用儲存／刪除的處理狀態，HandsontableUnsavedGuard 逐表防護。sessionStorage 以使用者／模式／tag／表別隔離草稿，基準一致才還原；基準不同保留舊草稿供下載，鎖定修改至人工捨棄並重新載入。saveupdate 的 errors 使用送出群組＋列索引＋可判定欄位，前端映射完整資料並取消分支篩選後定位；無特定欄位的驗證以整列標示。成功儲存後清除草稿，由 Livewire 重新載入正式資料。
+正式三表共用儲存按鈕；record1 僅送 work_id、實際異動的 note 與完成狀態，未送 note 保留原值，note 只更新該工作列。前端以可編輯欄位快照篩出異動列，後端仍核對實際差異，避免無修改寫入；資料修改頁的新增、修改、改號及刪除均不更新 seedling，最後匯入大表時才重建。選擇編號右側的 nextUnfinished 依已儲存狀態循環跳至下一個未完成 tag。records 的既有 census／year／month／tag 在前後端唯讀，右鍵新增列以 Handsontable 綁定陣列中的原始列物件併入完整 masterRows（getSourceDataAtRow 回傳副本，不可作為草稿來源），刪除新增列亦以綁定陣列及實體列索引定位，保留分支篩選／已刪除顯示切換前的新增內容；新增列可編輯 tag 與調查欄位。saveupdate 的 prepareSeedlingNewRecords 在任何寫入前檢查必填、有效實際 date、census 對應唯一年月、有效枝幹範圍及 tag＋census 重複，空白列略過，合法新列新增至正式 seedling_records。頁面沿用共用 table-width 卡片，note 不決定頁寬；目前以編輯欄位快照判斷 dirty，使用 HandsontableUnsavedGuard.show 顯示未儲存／儲存中提示，編號、模式與連結導覽改為確認放棄未儲存內容，確認後清除目前草稿；資料庫刪除仍阻擋未儲存修改；beforeunload 防護重新整理／關閉。儲存期間鎖住工作表 Note、完成核取與 Handsontable 編輯／新增。三張 Handsontable 及工作完成狀態已接 HandsontableEntrySession，readRows 取得完整未篩選資料；篩選後的列索引映射回完整草稿，重建 instance 後沿用 session 修改標記與錯誤。DataEntrySaveState 共用儲存／刪除的處理狀態，HandsontableUnsavedGuard 逐表防護。sessionStorage 以使用者／模式／tag／表別隔離草稿，基準一致才還原；基準不同保留舊草稿供下載，鎖定修改至人工捨棄並重新載入。saveupdate 的 errors 使用送出群組＋列索引＋可判定欄位，前端映射完整資料並取消分支篩選後定位；無特定欄位的驗證以整列標示。成功儲存後清除草稿，由 Livewire 重新載入正式資料。
 
 ## 資料處理
 
@@ -181,6 +181,6 @@ SeedlingComparisonService 不保存比對通過紀錄；先完成比對為使用
 
 ## InnoDB 與交易範圍
 
-引擎清單及部署見[資料說明](data-spec.md#操作中資料表的儲存引擎)。saveupdate 與 deleteupdate 在同一 mysql3 transaction 內同步分析表；deleteupdate 包含整株刪除的提早回傳路徑，分析同步失敗回報錯誤且 rollback。prepareEntry 的雙次名單與環境表填入亦使用單一交易。匯入仍採階段進度，但 rebuildAnalysis 的刪除、插入與筆數檢查有獨立交易，避免失敗留下空分析表。
+引擎清單及部署見[資料說明](data-spec.md#操作中資料表的儲存引擎)。saveupdate 與 deleteupdate 各以 mysql3 transaction 保護正式三表及適用的工作資料；整株刪除亦在交易內。不於資料修改頁更新 seedling，分析表保留至最後匯入大表才重建。prepareEntry 的雙次名單與環境表填入亦使用單一交易。匯入仍採階段進度，但 rebuildAnalysis 的刪除、插入與筆數檢查有獨立交易，避免失敗留下空分析表。
 
 管理員修改以 SeedlingEntryValidator::managementIndividual／managementRecord 共用日期、數值及主分枝檢查；FsSeedlingDataCheck 的 comparePrevious=false 僅用於歷史更正，跳過最新子葉數限制。censusPeriods 提供既有期次及唯一年月，Livewire 將有效選項放入頁面 JSON 及 seedling-update-data 事件，新增列 census 改動自動帶入唯讀 year／month。後端重新查期次、鎖定有效枝幹及重號紀錄，拒絕任何已存在的 tag＋census（含軟刪除），不信任前端年月或下拉選項。所有列寫入後於同一交易內驗證同批最終資料，失敗全部還原。

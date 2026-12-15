@@ -167,6 +167,13 @@ class FushanSeedlingModificationTest extends TestCase
     {
         $this->seedDeletionRows();
         $db = DB::connection('mysql3');
+        $db->getSchemaBuilder()->create('seedling', function ($table) {
+            $table->increments('id');
+            $table->string('tag');
+            $table->integer('census');
+        });
+        $db->table('seedling')->insert(['tag' => 'A', 'census' => 60]);
+        $analysisBefore = $db->table('seedling')->get()->toJson();
         $db->table('seedling_records')->where('id', 1)->update(['census' => 60, 'year' => 2026, 'month' => 2]);
         $db->table('seedling_records')->where('id', 4)->update(['census' => 61, 'year' => 2026, 'month' => 8]);
         $result = $this->save(['tag' => 'A', 'from' => 'indTag', 'masterRows' => [
@@ -189,6 +196,7 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertEquals(0, $new->cotno);
         $this->assertSame('test', $new->updated_id);
         $this->assertSame(5, $db->table('seedling_records')->count());
+        $this->assertSame($analysisBefore, $db->table('seedling')->get()->toJson());
     }
 
     public function test_formal_survey_record_accepts_recruit_s(): void
@@ -458,34 +466,35 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertSame('1', DB::connection('mysql3')->table('record1')->where('id', 1)->value('trap'));
         $this->assertSame('舊種類', DB::connection('mysql3')->table('seedling_individuals')->value('csp'));
     }
-    public function test_analysis_failure_rolls_back_formal_work_and_analysis_changes(): void
+    public function test_save_and_deletions_leave_analysis_table_unchanged(): void
     {
         $this->seedDeletionRows();
         $db = DB::connection('mysql3');
-        $db->table('seedling_records')->update(['census' => 1]);
         $db->getSchemaBuilder()->create('seedling', function ($table) {
             $table->increments('id');
             $table->string('tag');
             $table->integer('census');
         });
         $db->table('seedling')->insert(['tag' => 'A', 'census' => 999]);
-        $db->statement("CREATE TRIGGER fail_analysis BEFORE DELETE ON seedling BEGIN SELECT RAISE(ABORT, 'simulated analysis failure'); END");
-        $tables = ['seedling_individuals', 'seedling_stems', 'seedling_records', 'record1', 'record2', 'seedling'];
-        $snapshot = fn () => array_map(fn ($table) => $db->table($table)->orderBy('id')->get()->toJson(), $tables);
-        $before = $snapshot();
-        $result = $this->save(['from' => 'alternote', 'individualRows' => [['individual_id' => 1, 'trap' => '2']],
-            'workRows' => [['work_id' => 1, 'alternote_completed' => true]]]);
-        $this->assertSame('error', $result['result']);
-        $this->assertStringContainsString('simulated analysis failure', $result['datasavenote']);
-        $this->assertSame($before, $snapshot());
-        foreach (['all', 'identity'] as $type) {
-            $result = $this->deleteRows($type, $type === 'identity' ? [['stem_id' => 2]] : []);
-            $this->assertSame('error', $result['result']);
-            $this->assertSame($before, $snapshot());
+        foreach (['INSERT', 'UPDATE', 'DELETE'] as $operation) {
+            $db->statement("CREATE TRIGGER forbid_analysis_{$operation} BEFORE {$operation} ON seedling BEGIN SELECT RAISE(ABORT, 'analysis must remain unchanged'); END");
         }
-        $db->statement('DROP TRIGGER fail_analysis');
-        $this->assertSame('ok', $this->deleteRows('all')['result']);
-        $this->assertSame(0, $db->table('seedling')->count());
+        $before = $db->table('seedling')->get()->toJson();
+        $result = $this->save(['from' => 'alternote', 'individualRows' => [['individual_id' => 1, 'trap' => '2']],
+            'workRows' => [['work_id' => 1, 'alternote_completed' => true]],
+            'masterRows' => [['record_id' => 2, 'note' => '更正備註']]]);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $this->assertSame('2', $db->table('seedling_individuals')->find(1)->trap);
+        $this->assertSame('更正備註', $db->table('seedling_records')->find(2)->note);
+        $this->assertEquals(1, $db->table('record1')->find(1)->alternote_completed);
+        $this->assertSame($before, $db->table('seedling')->get()->toJson());
+        $db->table('record1')->where('id', 1)->update(['recruit' => 'N']);
+        foreach (['work' => ['work_id' => 1], 'records' => ['record_id' => 1], 'identity' => ['stem_id' => 2], 'all' => null] as $type => $row) {
+            $result = $this->deleteRows($type, $row ? [$row] : []);
+            $this->assertSame('ok', $result['result'], $result['datasavenote']);
+            $this->assertSame($before, $db->table('seedling')->get()->toJson());
+        }
+        $this->assertNotNull($db->table('seedling_individuals')->find(1)->deleted_at);
     }
 
     public function test_new_records_reject_deleted_duplicates_and_ambiguous_or_unknown_periods(): void

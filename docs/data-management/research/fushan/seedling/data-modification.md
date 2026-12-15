@@ -18,7 +18,7 @@
 
 個別編號查詢以有效正式 Stem 的實際 mtag 優先定位，沒有有效列才回查歷史 Stem，避免未同步的工作資料帶入其他植株；僅有工作資料、沒有正式 Stem／records 的 tag 不作為個別修改入口。資料修改查詢保留已刪除資料供切換查看，預設在畫面隱藏；改編號留下的舊版本也納入已刪除資料顯示。個體與 Stem 依 mtag 連接，records 依 tag 查詢；此處不是以 stem_id 查詢 records。
 
-編號去重採嚴格比對，`3997.1`、`3997.10` 等分支視為不同編號，載入、儲存範圍驗證、刪除及分析表同步均保留各分支。同一 mtag 的多個分支可同次勾選完成並儲存。
+編號去重採嚴格比對，`3997.1`、`3997.10` 等分支視為不同編號，載入、儲存範圍驗證及刪除均保留各分支。同一 mtag 的多個分支可同次勾選完成並儲存。
 
 兩個入口都載入同一個體的相關 Stem 與調查資料，不限於輸入的單一 tag；使用分支選單切換顯示。此範圍也會影響「刪除全部資料」。
 
@@ -47,8 +47,8 @@ record1 一般表格只送出工作列 id、實際異動的 Note 與完成狀態
 1. 後端核對管理員權限、目前 tag、四組資料格式與來源 id 所屬的小苗範圍；送出其他小苗的 id 時，在任何修改前退回。
 2. 先建立完整改號計畫，核對來源範圍、新編號、有效重號、同次送出的衝突、目標個體與主幹轉移完整性；未通過前不寫入。
 3. 在 mysql3 transaction 中更新基本／調查欄位與完成標記，再依改號計畫複製新資料及停用原資料；完成狀態不自動勾選。
-4. 在同一 transaction 內，依本次涉及的新舊 tag 同步 `seedling` 整併分析表；任一步失敗，正式修改、工作列管理狀態及分析表更新一起還原。
-5. 儲存請求進行中停用上下方儲存按鈕、工作表完成核取及正式表的編輯／新增列，防止重複送出；失敗保留目前輸入。儲存成功後重新載入資料；特殊修改入口重新取得 alternote 清單。正式資料依實際差異更新，完成旗標只更新不同值；工作資料共用欄位僅同步實際改動，分析表僅重建真正變更的 tag（只改完成旗標不重建）。
+4. 資料修改頁的新增、修改、改號及刪除均不更新 `seedling` 整併分析表；最後執行匯入大表流程時才重建。正式修改及工作列管理狀態仍在同一 transaction 內，任一步失敗一起還原。
+5. 儲存請求進行中停用上下方儲存按鈕、工作表完成核取及正式表的編輯／新增列，防止重複送出；失敗保留目前輸入。儲存成功後重新載入資料；特殊修改入口重新取得 alternote 清單。正式資料依實際差異更新，完成旗標只更新不同值；工作資料共用欄位僅同步實際改動；此階段不重建分析表。
 
 上述交易保護須先執行 `2026_12_14_000003_use_innodb_for_fs_seedling_active_tables`，確保操作中的資料表均為 InnoDB。儲存失敗保留前端內容，回復本次交易內的資料庫變更；不自動回復已完成的其他操作。
 
@@ -115,7 +115,7 @@ Note 輸入框保留既有完整內容，可補寫、修正或清空，最多 25
 
 正式匯入的 census、缺日期及筆數檢查與實際匯入皆排除已軟刪除的 record1，避免重新建立已刪除資料。
 
-刪除與分析表同步在同一 transaction 內執行，失敗時一併還原個體、枝幹、調查、record1 刪除／完成標記及分析表變更。分析表重建會排除已刪除的 records、stems、individuals；個體被停用時，即使其他 Stem／records 本身尚未標記刪除，也可能不再出現在整併結果。
+刪除在同一 transaction 內執行，失敗時一併還原個體、枝幹、調查及 record1 刪除／完成標記；不更動 `seedling`。最後匯入大表重建分析表時，才排除已刪除的 records、stems、individuals；個體被停用時，即使其他 Stem／records 本身尚未標記刪除，也可能不再出現在重建後的整併結果。
 
 ## 現行畫面與稽核限制
 
@@ -141,7 +141,7 @@ Note 輸入框保留既有完整內容，可補寫、修正或清空，最多 25
 
 - **欄位與驗證**：基本資料集中於 individuals；新增調查限定既有且年月唯一的 census，年月由系統帶入並唯讀，date 另填實際日期。修改端使用共用驗證模組；歷史更正的例外與驗證時機見[調查資料](#調查資料-seedling_records)。
 - **刪除安全**：第一筆資料與其他筆適用相同規則；單筆 record1 依 recruit=N、單筆 records 依 status=N，分支依 sprout=true，刪除此苗全部資料包含主幹。後端須核對目標屬於目前小苗，不能因畫面篩選或工作表舊關聯擴大刪除範圍，詳見[刪除流程](#刪除流程與軟刪除的兩種用途)。
-- **交易與回復**：操作中的資料表使用 InnoDB，修改／改號／刪除與分析表同步納入同一交易，失敗須一併還原；歷史備份保留原引擎。匯入涉及建表與檔案進度，不保證全流程一次 rollback，人工復原依[資料處理](data-processing.md)的階段紀錄及執行前備份處理。
+- **交易與回復**：操作中的資料表使用 InnoDB，修改／改號／刪除涉及的正式三表及工作資料納入同一交易，失敗須一併還原；`seedling` 僅於最後匯入大表重建；歷史備份保留原引擎。匯入涉及建表與檔案進度，不保證全流程一次 rollback，人工復原依[資料處理](data-processing.md)的階段紀錄及執行前備份處理。
 - **前端狀態**：保留三張 Handsontable 的欄位差異、既有排列及 record1 僅 Note 可編輯的一般表格；回歸管理員權限、錯誤定位、未儲存內容保留及單筆／整株刪除，不能只以容器或樣式已接公版判定完成。
 
 ## 程式對照
@@ -149,7 +149,7 @@ Note 輸入框保留既有完整內容，可補寫、修正或清空，最多 25
 | 位置 | 用途 |
 | --- | --- |
 | `app/Http/Livewire/Fushan/SeedlingUpdatebackdata.php` | alternote／indTag、tagData 查詢及儲存後重載 |
-| `app/Http/Controllers/Fushan/SeedlingSaveController.php` | saveupdate、deleteupdate、assertSeedlingUpdateScope、prepareSeedlingNewRecords、syncSeedlingAnalysisRows |
+| `app/Http/Controllers/Fushan/SeedlingSaveController.php` | saveupdate、deleteupdate、assertSeedlingUpdateScope、prepareSeedlingNewRecords |
 | `app/Services/Fushan/SeedlingRenumberingService.php` | plan／apply：改號驗證、資料複製與 merge_to 追蹤 |
 | `public/js/seedling.js` | seedlingUpdateTable、renderSeedlingWorkTable、renderSeedlingUpdateTables、deleteSeedlingUpdateRows |
 | `resources/views/livewire/fushan/seedling-updatebackdata.blade.php` | 一般工作表／正式三表、模式入口與共用儲存按鈕 |
