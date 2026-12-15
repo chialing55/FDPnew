@@ -59,3 +59,48 @@ test('work corrections send all edited fields while census and identity stay pro
     assert.deepEqual(payload(), [{ work_id: 1, year: 2026, month: 8, tag: '4229.2', ind: 2, sprout: 'TRUE', x: 50, alternote: '修正分支' }]);
     assert.equal(rows[0].note, '保留');
 });
+
+
+test('empty special modification never sends completion changes', () => {
+    const rows = [{ work_id: 1, alternote: '', alternote_completed: false }];
+    const { payload } = environment(rows);
+    rows[0].alternote_completed = true;
+    assert.deepEqual(payload(), []);
+    rows[0].alternote = '補充修改';
+    assert.deepEqual(payload(), [{ work_id: 1, alternote: '補充修改', alternote_completed: true }]);
+    rows[0].alternote = '   ';
+    assert.deepEqual(payload(), [{ work_id: 1, alternote: '   ' }]);
+});
+
+
+test('new work payload ignores a blank prefilled row and sends filled rows without source ids', () => {
+    const rows = [{ work_id: 1, note: '原備註', alternote: '修改', alternote_completed: false }];
+    const { payload } = environment(rows);
+    const added = { _new_work: true, census: 61, year: 2026, month: 8, alternote_completed: false };
+    rows.push(added);
+    assert.deepEqual(payload(), []);
+    Object.assign(added, { tag: '4229.2', mtag: '4229', ht: 25, source_id: 999 });
+    const sent = payload()[0];
+    assert.equal(sent._new_work, true);
+    assert.equal(sent.tag, '4229.2');
+    assert.equal(sent.ht, 25);
+    assert.equal(sent.year, 2026);
+    assert.equal('census' in sent, false);
+    assert.equal('source_id' in sent, false);
+    assert.equal('work_id' in sent, false);
+    rows.pop();
+    assert.deepEqual(payload(), []);
+});
+
+
+test('new work draft is restored after reload with its filled data', () => {
+    const storage = new Map();
+    const original = [{ work_id: 1, tag: '4229', note: '原備註', alternote: '修改', alternote_completed: false }];
+    const first = environment(structuredClone(original), storage);
+    vm.runInContext('workRows.push({ _new_work: true, year: 2026, month: 8, tag: "4229.2", mtag: "4229", ht: 25 }); groups.work.session.setDirty(true)', first.context);
+    const restored = environment(structuredClone(original), storage);
+    assert.equal(restored.payload().length, 1);
+    assert.equal(restored.payload()[0].tag, '4229.2');
+    assert.equal(restored.payload()[0].ht, 25);
+    assert.equal(restored.payload()[0]._new_work, true);
+});

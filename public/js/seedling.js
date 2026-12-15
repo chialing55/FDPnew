@@ -1452,6 +1452,7 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
     ];
     let hiddenColumns = { columns: [1, 2, 12, 21, 22, 23, 24, 25, 26, 27] };
     if (tableShape === "work") {
+        colWidths[15] = 90;
         columns.splice(20, 0, { data: "alternote_completed", type: "checkbox", checkedTemplate: true, uncheckedTemplate: false });
         colHeaders.splice(20, 0, "完成");
         colWidths.splice(20, 0, 50);
@@ -1516,8 +1517,8 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
 
     if (["work", "records", "identity"].includes(tableShape)) {
         tableRows.forEach((row) => {
-            const eligible = !seedlingUpdateRowDeleted(row, tableShape) && (tableShape === "identity"
-                ? ["TRUE", "1"].includes(String(row.sprout).toUpperCase()) : (tableShape === "work" ? row.recruit : row.status) === "N");
+            const eligible = !seedlingUpdateRowDeleted(row, tableShape) && (row._new_work || (tableShape === "identity"
+                ? ["TRUE", "1"].includes(String(row.sprout).toUpperCase()) : (tableShape === "work" ? row.recruit : row.status) === "N"));
             row.delete_action = eligible
                 ? `<button type="button" class="seedling-update-row-delete data-entry-delete-button" data-delete-table="${tableShape}" aria-label="刪除此筆資料"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>` : "";
         });
@@ -1543,8 +1544,9 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
     const canonicalIndex = (index) => (container.data("canonical-rows") || tableRows).indexOf(tableRows[index]);
     const handsontable = new Handsontable(container[0], {
         data: tableRows, columns, colHeaders, colWidths, hiddenColumns,
-        dataSchema: tableShape === "records" ? Object.assign(Object.fromEntries(columns.map((column) => [column.data, null])), { _new_record: true }) : undefined,
-        contextMenu: tableShape === "records" ? ["row_above", "row_below"] : false,
+        dataSchema: ["records", "work"].includes(tableShape) ? Object.assign(Object.fromEntries(columns.map((column) => [column.data, null])),
+            tableShape === "records" ? { _new_record: true } : { ...container.data("work-period"), _new_work: true, alternote_completed: false }) : undefined,
+        contextMenu: ["records", "work"].includes(tableShape) ? ["row_above", "row_below"] : false,
         beforeChange() {
             if (container.closest(".workspace-content-body").data("seedling-saving")) return false;
         },
@@ -1552,11 +1554,14 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
             if (container.closest(".workspace-content-body").data("seedling-saving")) return false;
         },
         afterCreateRow(index, amount, source) {
-            if (tableShape !== "records" || source === "loadData") return;
+            if (!["records", "work"].includes(tableShape) || source === "loadData") return;
             // getSourceDataAtRow() returns a copy; retain the rows edited by Handsontable.
             const added = tableRows.slice(index, index + amount);
-            added.forEach((row) => { row._new_record = true; });
-            container.trigger("seedling-records-added", [added]);
+            added.forEach((row) => {
+                row[tableShape === "records" ? "_new_record" : "_new_work"] = true;
+                if (tableShape === "work") row.delete_action = '<button type="button" class="seedling-update-row-delete data-entry-delete-button" data-delete-table="work" aria-label="移除新增工作資料"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>';
+            });
+            container.trigger(tableShape === "records" ? "seedling-records-added" : "seedling-work-added", [added]);
         },
         width: tableWidth,
         ...window.HandsontableEntryLayout.expandedSettings(tableRows.length),
@@ -1568,18 +1573,24 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
         licenseKey: "non-commercial-and-evaluation",
         cells(row, col) {
             const field = columns[col]?.data;
+            const emptyCompletion = tableShape === "work" && field === "alternote_completed"
+                && String(tableRows[row]?.alternote ?? "").trim() === "";
             return {
-                readOnly: Boolean(container.closest(".workspace-content-body").data("seedling-saving")) || seedlingUpdateRowDeleted(tableRows[row] || {}, tableShape) || (
+                readOnly: emptyCompletion || Boolean(container.closest(".workspace-content-body").data("seedling-saving")) || seedlingUpdateRowDeleted(tableRows[row] || {}, tableShape) || (
                     tableShape === "records" && ["census", "tag"].includes(field)
                         ? !tableRows[row]?._new_record : Boolean(columns[col]?.readOnly)
                 ),
+                ...(tableShape === "work" && field === "alternote_completed" ? {
+                    renderer: emptyCompletion ? (instance, td) => { td.textContent = ""; } : "checkbox",
+                } : {}),
                 ...(tableShape === "records" && tableRows[row]?._new_record && ["census", "tag"].includes(field)
                     ? { type: "dropdown", source: field === "census"
                         ? (container.data("census-periods") || []).map((period) => String(period.census))
                         : (container.data("allowed-tags") || []), strict: true, allowInvalid: false } : {}),
                 className: [
                     seedlingUpdateRowDeleted(tableRows[row] || {}, tableShape) ? "seedling-update-deleted-cell" : "",
-                    window.HandsontableEntryLayout.noteCellClass(field),
+                    window.HandsontableEntryLayout.noteCellClass({ data: field, isNote: field === "alternote" }),
+                    field === "sprout" ? "seedling-update-sprout-cell" : "",
                     tableShape === "identity" && field === "sprout" && ["FALSE", "0"].includes(String(tableRows[row]?.sprout).toUpperCase()) ? "seedling-update-sprout-false" : "",
                     field === "alternote_completed" ? "htCenter htMiddle seedling-update-completed-cell" : "",
                     entrySession?.editedCellClass(canonicalIndex(row), field) || "",
@@ -1597,8 +1608,9 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
             }
             if (tableShape === "work" && source !== "completionSync") {
                 changes.filter(([, field]) => field === "alternote_completed").forEach(([row, , , value]) => {
-                    const tag = tableRows[row].original_tag;
-                    const updates = tableRows.flatMap((other, index) => index !== row && !seedlingUpdateRowDeleted(other, "work") && other.original_tag === tag && other.alternote_completed !== value
+                    const tag = tableRows[row].original_tag || tableRows[row].tag;
+                    if (!tag) return;
+                    const updates = tableRows.flatMap((other, index) => index !== row && String(other.alternote ?? "").trim() !== "" && !seedlingUpdateRowDeleted(other, "work") && (other.original_tag || other.tag) === tag && other.alternote_completed !== value
                         ? [[index, "alternote_completed", value]] : []);
                     if (updates.length) this.setDataAtRowProp(updates, "completionSync");
                 });
@@ -1712,6 +1724,11 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         return false;
     }
 
+    const workPeriod = workRows.find((row) => row.census != null && !seedlingUpdateRowDeleted(row, "work"));
+    workContainer.data("work-period", workPeriod ? { census: workPeriod.census, year: workPeriod.year, month: workPeriod.month } : {});
+    workContainer.off("seedling-work-added").on("seedling-work-added", function (event, rows) {
+        rows.forEach((row) => { if (!workRows.includes(row)) workRows.push(row); });
+    });
     masterContainer.data("census-periods", censusPeriods);
     masterContainer.data("allowed-tags", identityRows.filter((row) => !seedlingUpdateRowDeleted(row, "identity")).map((row) => String(row.tag)));
 
@@ -1748,22 +1765,31 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         group.container.data("entry-session", group.session).data("canonical-rows", group.rows);
     });
     const changed = (rows, shape) => rows.filter((row) => !seedlingUpdateRowDeleted(row, shape)
-        && (row._new_record || groups[shape].baseline.get(String(row[groups[shape].key] ?? row.id ?? "")) !== signature(row, editFields[shape])));
+        && (row._new_record || row._new_work || groups[shape].baseline.get(String(row[groups[shape].key] ?? row.id ?? "")) !== signature(row, editFields[shape])));
     const buildSavePayload = () => ({
         tag, from, user: seedlingPage.context.user,
         individualRows: changed(individualRows, "individual"),
         workRows: from === "alternote" ? changed(workRows, "work")
             .map((row) => {
+                if (row._new_work) {
+                    const fields = editFields.work.filter((field) => field !== "alternote_completed");
+                    const filled = fields.filter((field) => !["year", "month"].includes(field))
+                        .some((field) => String(row[field] ?? "").trim() !== "");
+                    if (!filled) return null;
+                    return { _new_work: true, ...Object.fromEntries(fields.map((field) => [field, row[field] ?? ""])),
+                        alternote_completed: String(row.alternote ?? "").trim() !== "" && Boolean(row.alternote_completed) };
+                }
                 const values = { work_id: row.work_id };
                 const baseline = groups.work.baseline.get(String(row.work_id ?? row.id ?? ""));
                 const original = baseline ? JSON.parse(baseline) : [];
                 editFields.work.forEach((field, index) => {
+                    if (field === "alternote_completed" && String(row.alternote ?? "").trim() === "") return;
                     if (String(row[field] ?? "") !== original[index]) {
                         values[field] = field === "alternote_completed" ? Boolean(row[field]) : row[field] ?? "";
                     }
                 });
                 return values;
-            }).filter((row) => Object.keys(row).length > 1) : [],
+            }).filter((row) => row && Object.keys(row).length > 1) : [],
         identityRows: changed(identityRows, "identity"),
         masterRows: changed(masterRows, "records").filter((row) => !row._new_record ||
             ["census", "year", "month", "tag", ...editFields.records].some((field) => String(row[field] ?? "").trim() !== "")),
@@ -1777,6 +1803,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
     };
     Object.values(groups).forEach((group) => group.container.off("seedling-draft-changed").on("seedling-draft-changed", refreshDirty));
     masterContainer.on("seedling-records-added", refreshDirty);
+    workContainer.on("seedling-work-added", refreshDirty);
     let saving = false;
     const allowNavigation = () => {
         if (draftConflict || saving) {
@@ -1984,9 +2011,10 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
                 return;
             }
 
-            if (tableType === "records" && row._new_record) {
-                const index = masterRows.indexOf(row);
-                if (index >= 0) masterRows.splice(index, 1);
+            if ((tableType === "records" && row._new_record) || (tableType === "work" && row._new_work)) {
+                const rows = tableType === "work" ? workRows : masterRows;
+                const index = rows.indexOf(row);
+                if (index >= 0) rows.splice(index, 1);
                 refreshDirty();
                 redraw();
                 return;

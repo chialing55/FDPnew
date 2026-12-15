@@ -33,6 +33,7 @@
                         @if ($type === '1')
                             <li>依序顯示 record1 工作資料、seedling_individuals 個體資料、seedling_stems 枝幹資料及 seedling_records 調查資料。</li>
                             <li>record1 使用 Handsontable，除 census 與系統識別欄位外皆可編輯；只儲存工作資料，不同步 record2、正式三表或 seedling。</li>
+                            <li>record1 可右鍵選 row_above／row_below 新增列，census 沿用目前工作期次，year／month 預帶後可修改；新增只存入 record1。空白列不儲存，未儲存的新增列可按刪除移除。</li>
                             <li>record1 的 tag／mtag 可直接修正，不會執行正式改號。若修改主幹種類、位置或編號，請一併修正相關分支，並在處理完成後勾選「完成」，按上下方共用儲存按鈕。</li>
                             <li>儲存會檢查日期、必填值、數值與代碼、編號及主幹／萌櫱關係；失敗時整批不儲存並保留輸入。record1 的修改待最後匯入大表流程處理，不會在此直接同步正式資料。</li>
                         @else

@@ -324,25 +324,56 @@ class SeedlingSaveController extends Controller
             $completionSources = $workSources->isEmpty() ? collect() : DB::connection('mysql3')->table('record1')->whereIn('tag', $workSources->pluck('tag')->all())
                 ->whereNull('deleted_at')->get(['id', 'tag'])->groupBy('tag');
             $workValidation = [];
+            $workCensus = null;
             foreach ($workRows as $index => $row) {
                 $errorContext = "workRows.$index";
                 if (!is_array($row)) continue;
                 $workId = $row['work_id'] ?? $row['id'] ?? null;
                 $source = $workSources->get($workId);
-                if (!$source) continue;
-                $originalTag = (string) $source->tag;
+                if (!$source && $workId) continue;
                 $fields = ['year', 'month', 'date', 'trap', 'plot', 'tag', 'mtag', 'csp', 'ht', 'cotno', 'leafno',
                     'ind', 'recruit', 'status', 'sprout', 'x', 'y', 'note', 'alternote'];
                 $values = $this->onlySeedlingUpdateFields($row, $fields);
                 $textRules = ['note' => ['nullable', 'string', 'max:255'], 'alternote' => ['nullable', 'string']];
                 validator($values, $textRules)->validate();
+                if (!$source) {
+                    // 年月為畫面預帶值；完全未填的新增列不寫入。
+                    $filled = collect($values)->except(['year', 'month'])
+                        ->contains(fn ($value) => $value !== null && trim((string) $value) !== '');
+                    if (!$filled) continue;
+                    if ($workCensus === null) {
+                        $periods = DB::connection('mysql3')->table('record1')->whereNull('deleted_at')
+                            ->select('census')->distinct()->get();
+                        if ($periods->count() !== 1 || (int) $periods->first()->census < 1) {
+                            throw new \DomainException('record1 的工作期次不唯一或無效，無法新增資料。');
+                        }
+                        $workCensus = (int) $periods->first()->census;
+                    }
+                    foreach (['cotno', 'ind'] as $field) {
+                        if (($values[$field] ?? '') === '') $values[$field] = null;
+                    }
+                    validator($values, $this->seedlingWorkRules())->validate();
+                    $values['census'] = $workCensus;
+                    $values['note'] = $values['note'] ?? '';
+                    $values['alternote'] = $values['alternote'] ?? '';
+                    $values['alternote_completed'] = trim((string) $values['alternote']) !== '' && (bool) ($row['alternote_completed'] ?? false);
+                    $values['updated_id'] = $user;
+                    $values['updated_at'] = $updatedAt;
+                    if (Schema::connection('mysql3')->hasColumn('record1', 'created_at')) $values['created_at'] = $updatedAt;
+                    $newId = DB::connection('mysql3')->table('record1')->insertGetId($values);
+                    $workValidation[$newId] = ['index' => $index,
+                        'source' => (object) ['mtag' => $values['mtag'] ?? '', 'census' => $workCensus],
+                        'changes' => ['tag' => $values['tag'] ?? '']];
+                    continue;
+                }
+                $originalTag = (string) $source->tag;
                 $changes = $this->changedSeedlingUpdateFields('record1', $workId, $values);
                 $this->updateChangedSeedlingRow('record1', $workId, $values, $user, $updatedAt);
                 if (array_diff(array_keys($changes), ['note', 'alternote']) !== []) {
                     $workValidation[$workId] = ['index' => $index, 'source' => $source, 'changes' => $changes];
                 }
                 if ($originalTag === $currentTag && isset($changes['tag'])) $savedTag = (string) $changes['tag'];
-                if (!array_key_exists('alternote_completed', $row)) continue;
+                if (!array_key_exists('alternote_completed', $row) || trim((string) ($values['alternote'] ?? $source->alternote)) === '') continue;
                 $value = (bool) $row['alternote_completed'];
                 if (isset($completions[$originalTag]) && $completions[$originalTag]['value'] !== $value) {
                     throw new \DomainException('同一分支的特殊修改完成狀態必須一致。');
@@ -464,6 +495,20 @@ class SeedlingSaveController extends Controller
         ];
     }
 
+    private function seedlingWorkRules(): array
+    {
+        return [
+            'year' => ['required', 'integer', 'between:1,9999'], 'month' => ['required', 'integer', 'between:1,12'],
+            'date' => ['required', 'date_format:Y-m-d'], 'trap' => ['required', 'integer', 'between:1,107'],
+            'plot' => ['required', 'integer', 'between:1,3'], 'tag' => ['required', 'string', 'max:12'],
+            'mtag' => ['required', 'string', 'max:12'], 'csp' => ['required', 'string', 'max:20'],
+            'ht' => ['required', 'numeric'], 'cotno' => ['nullable', 'integer'], 'leafno' => ['required', 'integer'],
+            'ind' => ['nullable', 'integer'], 'recruit' => ['required', 'in:R,O,T,S,N'],
+            'status' => ['required', 'in:A,G,D,N'], 'sprout' => ['required', 'in:TRUE,FALSE'],
+            'x' => ['required', 'numeric', 'between:-1,100'], 'y' => ['required', 'numeric', 'between:-1,100'],
+        ];
+    }
+
     private function validateSeedlingWorkUpdates(array $updates, ?string &$errorContext): void
     {
         $db = DB::connection('mysql3');
@@ -471,16 +516,7 @@ class SeedlingSaveController extends Controller
         foreach ($updates as $id => $update) {
             $errorContext = 'workRows.'.$update['index'];
             $row = (array) $db->table('record1')->where('id', $id)->first();
-            validator($row, [
-                'year' => ['required', 'integer', 'between:1,9999'], 'month' => ['required', 'integer', 'between:1,12'],
-                'date' => ['required', 'date_format:Y-m-d'], 'trap' => ['required', 'integer', 'between:1,107'],
-                'plot' => ['required', 'integer', 'between:1,3'], 'tag' => ['required', 'string', 'max:12'],
-                'mtag' => ['required', 'string', 'max:12'], 'csp' => ['required', 'string', 'max:20'],
-                'ht' => ['required', 'numeric'], 'cotno' => ['nullable', 'integer'], 'leafno' => ['required', 'integer'],
-                'ind' => ['nullable', 'integer'], 'recruit' => ['required', 'in:R,O,T,S,N'],
-                'status' => ['required', 'in:A,G,D,N'], 'sprout' => ['required', 'in:TRUE,FALSE'],
-                'x' => ['required', 'numeric', 'between:-1,100'], 'y' => ['required', 'numeric', 'between:-1,100'],
-            ])->validate();
+            validator($row, $this->seedlingWorkRules())->validate();
             $parts = explode('.', $row['tag']);
             if ($parts[0] !== $row['mtag'] || count($parts) > 2 || ($row['sprout'] === 'TRUE') !== (count($parts) === 2)
                 || (isset($parts[1]) && $parts[1] === '')) {

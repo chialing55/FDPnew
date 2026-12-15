@@ -299,6 +299,10 @@
     text-decoration: line-through;
 }
 
+.handsontable td.seedling-update-sprout-cell {
+    white-space: nowrap;
+}
+
 .handsontable td.seedling-update-sprout-false {
     font-weight: bold;
 }

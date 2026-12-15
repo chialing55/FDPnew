@@ -363,9 +363,27 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertEquals(0, $db->table('record1')->find(12)->alternote_completed);
     }
 
+    public function test_empty_special_modification_ignores_submitted_completion(): void
+    {
+        $db = DB::connection('mysql3');
+        $db->table('record1')->where('id', 1)->update(['alternote' => '  ']);
+        $result = $this->save(['from' => 'alternote', 'workRows' => [
+            ['work_id' => 1, 'alternote_completed' => true],
+            ['work_id' => 2, 'alternote_completed' => true],
+        ]]);
+        $this->assertSame('ok', $result['result']);
+        foreach ([1, 2] as $id) $this->assertEquals(0, $db->table('record1')->find($id)->alternote_completed);
+        $result = $this->save(['from' => 'alternote', 'workRows' => [[
+            'work_id' => 1, 'alternote' => '補上修改', 'alternote_completed' => true,
+        ]]]);
+        $this->assertSame('ok', $result['result']);
+        $this->assertEquals(1, $db->table('record1')->find(1)->alternote_completed);
+    }
+
     public function test_completion_updates_only_current_branch_and_can_be_unchecked(): void
     {
         $db = DB::connection('mysql3');
+        $db->table('record1')->where('id', 2)->update(['alternote' => '修改']);
         $db->table('record1')->insert(['id' => 4, 'tag' => 'A.1', 'alternote' => '修改']);
         $db->table('record1')->insert(['id' => 5, 'tag' => 'A.1', 'deleted_at' => '2026-12-10']);
         $result = $this->save(['tag' => 'A.1', 'from' => 'alternote', 'workRows' => [['work_id' => 2, 'alternote_completed' => true]]]);
@@ -421,6 +439,69 @@ class FushanSeedlingModificationTest extends TestCase
         ]);
         $db->table('record1')->where('id', 1)->update(['sprout' => 'FALSE']);
         $db->table('record1')->where('id', 2)->update(['sprout' => 'TRUE', 'ind' => 1]);
+    }
+
+    public function test_new_work_rows_write_only_record1_and_use_authoritative_census(): void
+    {
+        $this->seedDeletionRows();
+        $this->seedEditableWorkRows();
+        $db = DB::connection('mysql3');
+        $db->table('record1')->where('id', 3)->update(['census' => 61]);
+        $tables = ['seedling_individuals', 'seedling_stems', 'seedling_records', 'record2'];
+        $snapshot = fn () => array_map(fn ($table) => $db->table($table)->orderBy('id')->get()->toJson(), $tables);
+        $before = $snapshot();
+        $new = (array) $db->table('record1')->find(2);
+        unset($new['id']);
+        $new['tag'] = 'A.2';
+        $new['ind'] = 2;
+        $new['census'] = 999;
+        $new['source_id'] = 999;
+        $new['note'] = '新增工作資料';
+        $new['alternote'] = '';
+        $new['alternote_completed'] = true;
+        $result = $this->save(['from' => 'alternote', 'workRows' => [$new, ['year' => 2026, 'month' => 8]]]);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $created = $db->table('record1')->where('tag', 'A.2')->first();
+        $this->assertNotNull($created);
+        $this->assertEquals(61, $created->census);
+        $this->assertNull($created->source_id);
+        $this->assertEquals(0, $created->alternote_completed);
+        $this->assertSame('新增工作資料', $created->note);
+        $this->assertSame('test', $created->updated_id);
+        $this->assertEquals(4, $db->table('record1')->count());
+        $this->assertSame($before, $snapshot());
+    }
+
+    public function test_new_work_rows_validate_and_roll_back_updates_and_duplicates(): void
+    {
+        $this->seedEditableWorkRows();
+        $db = DB::connection('mysql3');
+        $db->table('record1')->where('id', 3)->update(['census' => 61]);
+        $before = $db->table('record1')->orderBy('id')->get()->toJson();
+        $new = (array) $db->table('record1')->find(2);
+        unset($new['id']);
+        $new['tag'] = 'A.2';
+        $new['date'] = '2026-02-30';
+        $result = $this->save(['from' => 'alternote', 'workRows' => [
+            ['work_id' => 1, 'note' => '不應保存'], $new,
+        ]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertArrayHasKey('workRows.1.date', $result['errors']);
+        $this->assertSame($before, $db->table('record1')->orderBy('id')->get()->toJson());
+        $new['date'] = '2026-08-01';
+        $result = $this->save(['from' => 'alternote', 'workRows' => [$new, $new]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertArrayHasKey('workRows.0.tag', $result['errors']);
+        $this->assertSame($before, $db->table('record1')->orderBy('id')->get()->toJson());
+        $new['tag'] = 'A.1';
+        $result = $this->save(['from' => 'alternote', 'workRows' => [$new]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertSame($before, $db->table('record1')->orderBy('id')->get()->toJson());
+        $db->table('record1')->where('id', 3)->update(['census' => 62]);
+        $new['tag'] = 'A.2';
+        $result = $this->save(['from' => 'alternote', 'workRows' => [$new]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertStringContainsString('工作期次不唯一', $result['datasavenote']);
     }
 
     public function test_work_full_corrections_only_change_record1_and_keep_census_and_system_ids(): void
@@ -487,6 +568,7 @@ class FushanSeedlingModificationTest extends TestCase
         $this->seedDeletionRows();
         $db = DB::connection('mysql3');
         $db->table('record1')->update(['note' => '原有備註']);
+        $db->table('record1')->where('id', 2)->update(['alternote' => '修改']);
         $db->table('record1')->insert(['id' => 4, 'tag' => 'A.1', 'mtag' => 'A', 'note' => '同枝其他列']);
         $db->table('seedling_records')->update(['note' => '正式備註']);
         $result = $this->save(['from' => 'alternote', 'workRows' => [[
@@ -541,6 +623,7 @@ class FushanSeedlingModificationTest extends TestCase
     {
         $this->seedDeletionRows();
         $db = DB::connection('mysql3');
+        $db->table('record1')->where('id', 1)->update(['alternote' => '修改']);
         $db->getSchemaBuilder()->create('seedling', function ($table) {
             $table->increments('id');
             $table->string('tag');
