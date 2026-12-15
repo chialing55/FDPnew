@@ -16,7 +16,7 @@ class SeedsReviewService
 {
     private const VIABILITY_RATE_TOLERANCE = 0.10;
 
-    public function validateCensus(int $census): array
+    public function validateCensus(int $census, ?array $spinfo = null): array
     {
         $rows = FsSeedsRecord1::query()
             ->where('census', $census)
@@ -28,7 +28,7 @@ class SeedsReviewService
             return ['valid' => false, 'errors' => ['本期尚無輸入資料。'], 'count' => 0];
         }
 
-        $spinfo = (new FushanSeedSpeciesService)->keyedByCsp();
+        $spinfo ??= (new FushanSeedSpeciesService)->keyedByCsp();
         $signs = array_count_values($rows->map(
             fn ($row): string => $this->sign($row->toArray())
         )->all());
@@ -40,9 +40,9 @@ class SeedsReviewService
             $result = $checker->check($data, $spinfo, $signs, $this->sign($data));
             $note = (string) $result['checknote'];
 
-            DB::connection('mysql2')->table('record1')->where('id', $row->id)->update([
-                'checknote' => $note,
-            ]);
+            if ((string) $row->checknote !== $note) {
+                DB::connection('mysql2')->table('record1')->where('id', $row->id)->update(['checknote' => $note]);
+            }
 
             if ($note !== '') {
                 $errors[] = "Trap {$row->trap}／{$row->csp}／Code {$row->code}：{$note}";

@@ -253,8 +253,18 @@ class SeedsSaveController extends Controller
         return (new SeedsAddButton)->addbutton($data, 'fulldata');
     }
 
+    private function saveRecordBatch(string $type, callable $save): array
+    {
+        return $type === 'record' ? DB::connection('mysql2')->transaction($save) : $save();
+    }
+
     //已輸入資料的修改與儲存
     public function savedata(Request $request, $type)
+    {
+        return $this->saveRecordBatch($type, fn () => $this->saveExistingRows($request, $type));
+    }
+
+    private function saveExistingRows(Request $request, $type): array
     {
         $this->authorizeFormalDataChange($type);
         $table = $this->getTableInstance($type);
@@ -398,6 +408,7 @@ class SeedsSaveController extends Controller
 
         // 回傳更新後頁面與資料
         if ($type === 'record') {
+            app(\App\Services\Fushan\SeedsReviewService::class)->validateCensus((int) $requestCensus, $spinfo);
             $redata = $this->getRedata($requestCensus);
             $thispage = $this->resolveSeedsPageById($redata, $lastUpdatedId);
         } else {
@@ -420,6 +431,11 @@ class SeedsSaveController extends Controller
 
     //空白表單的輸入與儲存
     public function savedata1(Request $request, $type)
+    {
+        return $this->saveRecordBatch($type, fn () => $this->saveNewRows($request, $type));
+    }
+
+    private function saveNewRows(Request $request, $type): array
     {
         $this->authorizeFormalDataChange($type);
         $table = $this->getTableInstance($type);
@@ -486,6 +502,10 @@ class SeedsSaveController extends Controller
 
         if ($type === 'fulldata' && !empty($fixlogList)) {
             \App\Models\FsSeedsFixlog::insert($fixlogList);
+        }
+
+        if ($type === 'record') {
+            app(\App\Services\Fushan\SeedsReviewService::class)->validateCensus((int) $requestCensus, $spinfo);
         }
 
         // 回傳空表格
@@ -599,6 +619,7 @@ class SeedsSaveController extends Controller
 
         // 重新取得資料與頁碼
         if ($type === 'record') {
+            app(\App\Services\Fushan\SeedsReviewService::class)->validateCensus((int) $census, $this->spinfo());
             $redata = $this->getRedata($census);
         } else {
             $redata = $this->getRedata2($census);

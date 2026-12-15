@@ -8,7 +8,7 @@
 
 實際資料輸入頁使用 `workspace-content-body--table-width` 置中整張頁面外框，頁首使用 `<x-workspace-page-header>`；建立期次、續輸、最近五次調查、修改調查資料及主輸入區均使用共用 `text_box` 卡片與 `h2 + hr`。主表使用 `<x-data-entry.note>`、`<x-data-entry.handsontable>` 及 `<x-data-entry.pagination-navigation>`，上下儲存按鈕、回饋區、viewport 與分頁按鈕外觀不得在研究頁重複製作。種子雨只保留欄位寬度、排序選單、每頁 29 筆及空白新增表等研究差異。
 
-一般輸入既有資料、一般輸入新增資料、正式資料修改與 UNKNOWN 正式資料修改共用相同儲存回傳格式：`ok`、`status`、`message`、`errors`，並按操作需要附加 `data`、`thispage`、`emptytable`、`inserted_ids`。`status` 使用 `success`、`noop` 或 `error`；前端不得再讀取舊有 `seedssavenote`、`seedssavenote_type` 或 `result: ok/error`。
+一般輸入既有資料、一般輸入新增資料、正式資料修改與 UNKNOWN 正式資料修改共用相同儲存回傳格式：`ok`、`status`、`message`、`errors`，並按操作需要附加 `data`、`thispage`、`emptytable`、`inserted_ids`。`status` 使用 `success`、`noop`、`partial` 或 `error`；前端不得再讀取舊有 `seedssavenote`、`seedssavenote_type` 或 `result: ok/error`。
 
 正式資料修改與 UNKNOWN 正式資料修改另使用 `saved_cells` 標示本次實際寫入的既有欄位，儲存後顯示藍色粗體；一般資料輸入不顯示此狀態。判定來源是儲存服務比較資料庫原值後的結果，不使用 `updated_at`。
 
@@ -69,7 +69,8 @@
 ### 共通檢查
 
 - census、csp 不得空白；count 不得為 0。
-- census、trap、csp、code 的組合不可重複。
+- census、trap、csp、code 的組合不可重複，但輸入時仍先存入工作表，不因重複而拒絕儲存。儲存後依整期有效資料重新檢查，所有重複列的「檢查」欄顯示「重複。」，並以 partial 提示已儲存但有待修正資料；不自動覆寫或加總。新增、修改或刪除後均重新檢查，修正重複後會清除過時提示，其他驗證錯誤仍保留。審核已標記刪除列不參與有效資料重複判斷。重複未處理前不能通過輸入檢查、送審或結案。
+- 工作表新增／修改使用單一交易；真正寫入失敗時整批還原。過去若曾出現 Server Error，可能已有部分資料寫入，重試前應先核對已存紀錄。
 - `栲屬`、`薹屬`只允許 Code 6。
 - `nothing` 為系統補齊無資料 Trap 使用，通過一般類別檢查。
 

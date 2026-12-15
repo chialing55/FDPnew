@@ -36,9 +36,9 @@ return new class extends Migration
             }
         });
 
-        if (! $this->indexExists('record1', 'seed_record_census_trap_csp_code_unique')) {
+        if (! $this->indexExists('record1', 'seed_record_census_trap_csp_code_index')) {
             $schema->table('record1', function (Blueprint $table): void {
-                $table->unique(['census', 'trap', 'csp', 'code'], 'seed_record_census_trap_csp_code_unique');
+                $table->index(['census', 'trap', 'csp', 'code'], 'seed_record_census_trap_csp_code_index');
             });
         }
 
@@ -133,7 +133,12 @@ return new class extends Migration
 
         $schema->table('record1', function (Blueprint $table): void {
             $table->dropForeign('seed_record_census_foreign');
-            $table->dropUnique('seed_record_census_trap_csp_code_unique');
+            if ($this->indexExists('record1', 'seed_record_census_trap_csp_code_unique')) {
+                $table->dropUnique('seed_record_census_trap_csp_code_unique');
+            }
+            if ($this->indexExists('record1', 'seed_record_census_trap_csp_code_index')) {
+                $table->dropIndex('seed_record_census_trap_csp_code_index');
+            }
             $columns = array_values(array_filter(
                 ['admin_modified', 'admin_deleted'],
                 fn (string $column): bool => Schema::connection('mysql2')->hasColumn('record1', $column)
