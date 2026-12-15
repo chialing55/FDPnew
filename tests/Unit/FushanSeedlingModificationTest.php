@@ -403,6 +403,51 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertSame('9', $db->table('record1')->where('id', 3)->value('trap'));
     }
 
+    public function test_work_note_update_preserves_other_rows_fields_and_formal_records(): void
+    {
+        $this->seedDeletionRows();
+        $db = DB::connection('mysql3');
+        $db->table('record1')->update(['note' => '原有備註']);
+        $db->table('record1')->insert(['id' => 4, 'tag' => 'A.1', 'mtag' => 'A', 'note' => '同枝其他列']);
+        $db->table('seedling_records')->update(['note' => '正式備註']);
+        $result = $this->save(['from' => 'alternote', 'workRows' => [[
+            'work_id' => 2, 'note' => "原有備註\n補充調查", 'trap' => '99', 'alternote_completed' => true,
+        ]]]);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $this->assertSame("原有備註\n補充調查", $db->table('record1')->find(2)->note);
+        $this->assertSame('1', $db->table('record1')->find(2)->trap);
+        $this->assertSame('原有備註', $db->table('record1')->find(1)->note);
+        $this->assertSame('同枝其他列', $db->table('record1')->find(4)->note);
+        $this->assertEquals(1, $db->table('record1')->find(4)->alternote_completed);
+        $this->assertSame('正式備註', $db->table('seedling_records')->find(2)->note);
+        $this->assertSame('ok', $this->save(['from' => 'alternote', 'workRows' => [['work_id' => 2, 'alternote_completed' => false]]])['result']);
+        $this->assertSame("原有備註\n補充調查", $db->table('record1')->find(2)->note);
+    }
+
+    public function test_work_note_validation_rolls_back_and_points_to_note(): void
+    {
+        $db = DB::connection('mysql3');
+        $db->table('record1')->update(['note' => '保留']);
+        $result = $this->save(['from' => 'alternote', 'workRows' => [
+            ['work_id' => 1, 'note' => '新值'],
+            ['work_id' => 2, 'note' => str_repeat('苗', 256)],
+        ]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertArrayHasKey('workRows.1.note', $result['errors']);
+        $this->assertSame('保留', $db->table('record1')->find(1)->note);
+        $this->assertSame('保留', $db->table('record1')->find(2)->note);
+    }
+
+    public function test_work_note_cannot_update_deleted_or_other_seedlings(): void
+    {
+        $db = DB::connection('mysql3');
+        $db->table('record1')->where('id', 2)->update(['note' => '保留', 'deleted_at' => '2026-12-15']);
+        $this->assertSame('ok', $this->save(['from' => 'alternote', 'workRows' => [['work_id' => 2, 'note' => '新值']]])['result']);
+        $this->assertSame('保留', $db->table('record1')->find(2)->note);
+        $this->assertSame('error', $this->save(['from' => 'alternote', 'workRows' => [['work_id' => 3, 'note' => '其他苗']]])['result']);
+        $this->assertNull($db->table('record1')->find(3)->note);
+    }
+
     public function test_work_and_stem_payloads_cannot_override_individual_fields(): void
     {
         $result = $this->save([

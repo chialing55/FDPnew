@@ -281,6 +281,19 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+.seedling-update-work-table textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 160px;
+    resize: vertical;
+}
+.seedling-update-work-table td.handsontable-edited-cell textarea {
+    color: #176b2c;
+    font-weight: 700;
+}
+.seedling-update-work-table textarea[aria-invalid="true"] {
+    border-color: #b91c1c;
+}
 .seedling-update-work-table .seedling-update-work-deleted td {
     color: #b91c1c;
     text-decoration: line-through;

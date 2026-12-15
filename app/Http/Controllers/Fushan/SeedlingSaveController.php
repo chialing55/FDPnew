@@ -442,12 +442,18 @@ class SeedlingSaveController extends Controller
             $validateRecordIds = [];
             $validateRelatedIds = [];
             $completions = [];
-            foreach ($workRows as $row) {
-                if (!is_array($row) || !array_key_exists('alternote_completed', $row)) continue;
+            foreach ($workRows as $index => $row) {
+                $errorContext = "workRows.$index";
+                if (!is_array($row)) continue;
                 $originalTag = DB::connection('mysql3')->table('record1')
                     ->where('id', $row['work_id'] ?? $row['id'] ?? null)
                     ->whereNull('deleted_at')->value('tag');
                 if ($originalTag === null) continue;
+                if (array_key_exists('note', $row)) {
+                    $values = validator(['note' => $row['note']], ['note' => ['nullable', 'string', 'max:255']])->validate();
+                    $this->updateChangedSeedlingRow('record1', $row['work_id'] ?? $row['id'], $values, $user, $updatedAt);
+                }
+                if (!array_key_exists('alternote_completed', $row)) continue;
                 $value = (bool) $row['alternote_completed'];
                 if (isset($completions[$originalTag]) && $completions[$originalTag]['value'] !== $value) {
                     throw new \DomainException('同一分支的特殊修改完成狀態必須一致。');
@@ -458,6 +464,7 @@ class SeedlingSaveController extends Controller
                         ->whereNull('deleted_at')->pluck('id')->all(),
                 ];
             }
+            $errorContext = null;
             foreach ($individualRows as $index => $row) {
                 $errorContext = "individualRows.$index";
                 if (!is_array($row) || empty($row['individual_id'])) {

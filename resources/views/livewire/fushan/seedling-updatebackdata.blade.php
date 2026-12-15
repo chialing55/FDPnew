@@ -32,7 +32,7 @@
                     <ul>
                         @if ($type === '1')
                             <li>依序顯示 record1 工作資料、seedling_individuals 個體資料、seedling_stems 枝幹資料及 seedling_records 調查資料。</li>
-                            <li>record1 資料欄位唯讀；「特殊修改完成」核取欄及符合條件的刪除按鈕仍可操作。</li>
+                            <li>record1 僅 Note 可編輯，其餘調查欄位唯讀；「特殊修改完成」核取欄及符合條件的刪除按鈕仍可操作。</li>
                         @else
                             <li>個別編號修改僅顯示正式個體、枝幹與調查資料；儲存與改號不會同步修改 record1／record2。</li>
                         @endif
@@ -87,7 +87,7 @@
                             <button type="button" name="seedlingUpdateSave" class="datasavebutton">儲存</button>
                         </div>
                         @if ($type === '1')
-                            <p class="workspace-page-meta"><strong>record1</strong><small class="seedling-update-table-note">* 內容唯讀，完成勾選儲存後生效</small></p>
+                            <p class="workspace-page-meta"><strong>record1</strong><small class="seedling-update-table-note">* Note 可編輯，其餘內容唯讀；備註與完成勾選儲存後生效</small></p>
                             <div class="data-table-wrap seedling-update-work-wrap"><div id="seedlingUpdateWorkTable" wire:ignore></div></div>
                         @endif
                         <p class="workspace-page-meta"><strong>seedling_individuals</strong>
