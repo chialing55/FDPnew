@@ -1553,7 +1553,8 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
         },
         afterCreateRow(index, amount, source) {
             if (tableShape !== "records" || source === "loadData") return;
-            const added = Array.from({ length: amount }, (_, offset) => this.getSourceDataAtRow(index + offset));
+            // getSourceDataAtRow() returns a copy; retain the rows edited by Handsontable.
+            const added = tableRows.slice(index, index + amount);
             added.forEach((row) => { row._new_record = true; });
             container.trigger("seedling-records-added", [added]);
         },
@@ -2067,7 +2068,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
 
             const selectedCell = hot.getCoords(button.closest("td")[0]);
             const rowIndex = selectedCell ? selectedCell.row : -1;
-            const row = rowIndex >= 0 ? hot.getSourceDataAtRow(rowIndex) : null;
+            const row = rowIndex >= 0 ? hot.getSettings().data[hot.toPhysicalRow(rowIndex)] : null;
             if (!row) {
                 seedlingPage.setNote(".seedlingupdatesavenote", "沒有可刪除資料。", "error");
                 return;
