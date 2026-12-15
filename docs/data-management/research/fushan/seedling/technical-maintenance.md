@@ -106,12 +106,12 @@
 | 頁面與載入 | `SeedlingUpdatebackdata.php`、`seedling-updatebackdata.blade.php`、`seedling_update.blade.php` | 特殊修改、個別編號修改、完成標記與分支篩選 |
 | 儲存與刪除 | `SeedlingSaveController::saveupdate()`／`deleteupdate()` | 管理員限定，正式資料修改、完成狀態及刪除連動 |
 | 改號計畫 | `SeedlingRenumberingService::plan()`／`apply()` | 完整性／衝突檢查、複製新列、軟刪除與 merge_to id 鏈 |
-| 一般工作表 | `seedling.js::renderSeedlingWorkTable()` | record1 Note 編輯、其他調查內容唯讀、完成核取、新舊 recruit=N 單筆刪除 |
+| 工作資料表 | `seedling.js::seedlingUpdateTable(..., "work")` | record1 除 census／系統識別外可編輯、完成核取、新舊 recruit=N 單筆刪除 |
 | 正式三表 | `seedling.js::seedlingUpdateTable()` | 共用 Handsontable、欄寬與下拉選單 |
 
 特殊修改模式同步存在的 record1；個別編號修改的儲存與改號只處理正式三表，不會同步修改 record1／record2。刪除則維持資料修改文件定義的分支／整株連動，不與改號同步規則混用。
 
-正式三表共用儲存按鈕；record1 僅送 work_id、實際異動的 note 與完成狀態，未送 note 保留原值，note 只更新該工作列。前端以可編輯欄位快照篩出異動列，後端仍核對實際差異，避免無修改寫入；資料修改頁的新增、修改、改號及刪除均不更新 seedling，最後匯入大表時才重建。選擇編號右側的 nextUnfinished 依已儲存狀態循環跳至下一個未完成 tag。records 的既有 census／year／month／tag 在前後端唯讀，右鍵新增列以 Handsontable 綁定陣列中的原始列物件併入完整 masterRows（getSourceDataAtRow 回傳副本，不可作為草稿來源），刪除新增列亦以綁定陣列及實體列索引定位，保留分支篩選／已刪除顯示切換前的新增內容；新增列可編輯 tag 與調查欄位。saveupdate 的 prepareSeedlingNewRecords 在任何寫入前檢查必填、有效實際 date、census 對應唯一年月、有效枝幹範圍及 tag＋census 重複，空白列略過，合法新列新增至正式 seedling_records。頁面沿用共用 table-width 卡片，note 不決定頁寬；目前以編輯欄位快照判斷 dirty，使用 HandsontableUnsavedGuard.show 顯示未儲存／儲存中提示，編號、模式與連結導覽改為確認放棄未儲存內容，確認後清除目前草稿；資料庫刪除仍阻擋未儲存修改；beforeunload 防護重新整理／關閉。儲存期間鎖住工作表 Note、完成核取與 Handsontable 編輯／新增。三張 Handsontable 及工作完成狀態已接 HandsontableEntrySession，readRows 取得完整未篩選資料；篩選後的列索引映射回完整草稿，重建 instance 後沿用 session 修改標記與錯誤。DataEntrySaveState 共用儲存／刪除的處理狀態，HandsontableUnsavedGuard 逐表防護。sessionStorage 以使用者／模式／tag／表別隔離草稿，基準一致才還原；基準不同保留舊草稿供下載，鎖定修改至人工捨棄並重新載入。saveupdate 的 errors 使用送出群組＋列索引＋可判定欄位，前端映射完整資料並取消分支篩選後定位；無特定欄位的驗證以整列標示。成功儲存後清除草稿，由 Livewire 重新載入正式資料。
+正式三表共用儲存按鈕；record1 依可編輯欄位快照只送 work_id 與實際異動欄位，修改僅存回 record1，census／系統識別欄位不接受修改；validateSeedlingWorkUpdates 以同批最終工作資料驗證，完成狀態以修改前的 tag 群組同步。前端以可編輯欄位快照篩出異動列，後端仍核對實際差異，避免無修改寫入；資料修改頁的新增、修改、改號及刪除均不更新 seedling，最後匯入大表時才重建。選擇編號右側的 nextUnfinished 依已儲存狀態循環跳至下一個未完成 tag。records 的既有 census／year／month／tag 在前後端唯讀，右鍵新增列以 Handsontable 綁定陣列中的原始列物件併入完整 masterRows（getSourceDataAtRow 回傳副本，不可作為草稿來源），刪除新增列亦以綁定陣列及實體列索引定位，保留分支篩選／已刪除顯示切換前的新增內容；新增列可編輯 tag 與調查欄位。saveupdate 的 prepareSeedlingNewRecords 在任何寫入前檢查必填、有效實際 date、census 對應唯一年月、有效枝幹範圍及 tag＋census 重複，空白列略過，合法新列新增至正式 seedling_records。頁面沿用共用 table-width 卡片，note 不決定頁寬；目前以編輯欄位快照判斷 dirty，使用 HandsontableUnsavedGuard.show 顯示未儲存／儲存中提示，編號、模式與連結導覽改為確認放棄未儲存內容，確認後清除目前草稿；資料庫刪除仍阻擋未儲存修改；beforeunload 防護重新整理／關閉。儲存期間鎖住四張 Handsontable 的編輯、完成核取及正式調查新增。四張 Handsontable（含工作資料與完成狀態）已接 HandsontableEntrySession，readRows 取得完整未篩選資料；篩選後的列索引映射回完整草稿，重建 instance 後沿用 session 修改標記與錯誤。DataEntrySaveState 共用儲存／刪除的處理狀態，HandsontableUnsavedGuard 逐表防護。sessionStorage 以使用者／模式／tag／表別隔離草稿，基準一致才還原；基準不同保留舊草稿供下載，鎖定修改至人工捨棄並重新載入。saveupdate 的 errors 使用送出群組＋列索引＋可判定欄位，前端映射完整資料並取消分支篩選後定位；無特定欄位的驗證以整列標示。成功儲存後清除草稿，由 Livewire 重新載入正式資料。
 
 ## 資料處理
 

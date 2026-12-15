@@ -32,7 +32,7 @@
                     <ul>
                         @if ($type === '1')
                             <li>依序顯示 record1 工作資料、seedling_individuals 個體資料、seedling_stems 枝幹資料及 seedling_records 調查資料。</li>
-                            <li>record1 僅 Note 可編輯，其餘調查欄位唯讀；「特殊修改完成」核取欄及符合條件的刪除按鈕仍可操作。</li>
+                            <li>record1 除 census 與系統識別欄位外皆可編輯，僅存回 record1；「特殊修改完成」核取欄及符合條件的刪除按鈕仍可操作。</li>
                         @else
                             <li>個別編號修改僅顯示正式個體、枝幹與調查資料；儲存與改號不會同步修改 record1／record2。</li>
                         @endif
@@ -87,8 +87,8 @@
                             <button type="button" name="seedlingUpdateSave" class="datasavebutton">儲存</button>
                         </div>
                         @if ($type === '1')
-                            <p class="workspace-page-meta"><strong>record1</strong><small class="seedling-update-table-note">* Note 可編輯，其餘內容唯讀；備註與完成勾選儲存後生效</small></p>
-                            <div class="data-table-wrap seedling-update-work-wrap"><div id="seedlingUpdateWorkTable" wire:ignore></div></div>
+                            <p class="workspace-page-meta"><strong>record1</strong><small class="seedling-update-table-note">* 除 census 外皆可修改，僅存回 record1；通過驗證並儲存後生效</small></p>
+                            <div class="data-table-wrap seedling-update-work-wrap"><x-data-entry.handsontable id="seedlingUpdateWorkTable" :show-save="false" /></div>
                         @endif
                         <p class="workspace-page-meta"><strong>seedling_individuals</strong>
                             <small class="seedling-update-table-note">* 修改整株編號或是基本資料</small>

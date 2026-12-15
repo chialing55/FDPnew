@@ -26,9 +26,9 @@
 
 漏資料輸入仍保留歷史資料查詢，包含軟刪除及改號前的舊編號，不因刪除狀態判為查無舊資料。特殊修改載入範圍內若沒有有效正式資料、但有軟刪除資料，顯示「無現存其他資料，但有軟刪除資料，可按『顯示已刪除資料』查看。」；不自動恢復或改號。
 
-特殊修改模式依序顯示 record1 一般表格、individuals、stems、records；個別編號修改僅顯示正式三表，不顯示 record1，也不提示工作表缺少此 tag。工作表僅 Note 開放多行文字編輯，其他調查欄位唯讀，保留完成核取及 recruit=N 單筆刪除；正式三表使用 Handsontable，共用上下方儲存按鈕。兩種模式皆不提供 tag／census 排序按鈕，調查資料沿用 tag、census 的查詢排列。
+特殊修改模式依序顯示 record1 Handsontable、individuals、stems、records；個別編號修改僅顯示正式三表，不顯示 record1，也不提示工作表缺少此 tag。工作表除 census 與系統識別欄位外皆可編輯，包含 year、month、date、trap、plot、tag、mtag、種類、量測、ind、新舊、狀態、萌櫱、X／Y、Note 及特殊修改；保留完成核取及 recruit=N 單筆刪除；正式三表使用 Handsontable，共用上下方儲存按鈕。兩種模式皆不提供 tag／census 排序按鈕，調查資料沿用 tag、census 的查詢排列。
 
-個體共用欄位只在 individuals 編輯；individuals.mtag 用於整株改號，stems.tag 用於分支改號／轉移，stems.mtag 與 sprout 唯讀（不接受直接儲存 sprout），FALSE 以粗體呈現；改號產生新 Stem 時由目標 tag 決定 sprout。individuals 標題註記「修改整株編號或是基本資料」，stems 標題註記「修改分支編號為他株分支」。各表標題說明置於標題下一行，以「*」開頭及較小字級顯示。特殊修改模式在 individuals 標題下另註明：X／Y 若與 record1 不同，匯入大表時會以 record1 的 X／Y 同步更新。stems 明列「刪除」欄，僅未刪除的 sprout=true 分支提供按鈕，主幹欄位留空。stems 與 records 共用分支篩選，篩選不縮小整株改號或刪除範圍。頁面採共用 table-width 版型，說明依表格寬度換行，窄螢幕由表格區橫向捲動。未儲存時切換編號、模式或離開頁面，跳出「有未儲存資料，確定要放棄修改並離開嗎？」確認；取消保留編輯，確認後清除目前草稿並離開。儲存進行中或草稿基準衝突時仍阻擋切換；執行資料庫刪除前仍須先處理未儲存修改。重新整理／關閉頁面使用瀏覽器原生提醒。分支篩選與已刪除顯示仍可切換並保留編輯。三張 Handsontable 與 record1 完成核取使用共用 HandsontableEntrySession，儲存／刪除使用 DataEntrySaveState。分支切換保留完整草稿、錯誤與修改標記；改回原值取消標記。草稿以使用者、模式、編號及表別隔離於同一瀏覽器分頁的 sessionStorage，重新載入且正式資料基準未變時自動還原；正式資料已變時鎖住修改，先下載確認或捨棄舊草稿再重新載入，不自動覆蓋。交易失敗保留全部內容，後端能提供欄位時標示並定位該格，跨欄位驗證定位該列；關聯或改號整批衝突仍顯示整體錯誤。成功儲存清除草稿並由 Livewire 重新載入權威資料。
+正式個體共用欄位在 individuals 編輯，record1 中同名欄位只修改工作資料；individuals.mtag 用於整株改號，stems.tag 用於分支改號／轉移，stems.mtag 與 sprout 唯讀（不接受直接儲存 sprout），FALSE 以粗體呈現；改號產生新 Stem 時由目標 tag 決定 sprout。individuals 標題註記「修改整株編號或是基本資料」，stems 標題註記「修改分支編號為他株分支」。各表標題說明置於標題下一行，以「*」開頭及較小字級顯示。特殊修改模式在 individuals 標題下另註明：X／Y 若與 record1 不同，匯入大表時會以 record1 的 X／Y 同步更新。stems 明列「刪除」欄，僅未刪除的 sprout=true 分支提供按鈕，主幹欄位留空。stems 與 records 共用分支篩選，篩選不縮小整株改號或刪除範圍。頁面採共用 table-width 版型，說明依表格寬度換行，窄螢幕由表格區橫向捲動。未儲存時切換編號、模式或離開頁面，跳出「有未儲存資料，確定要放棄修改並離開嗎？」確認；取消保留編輯，確認後清除目前草稿並離開。儲存進行中或草稿基準衝突時仍阻擋切換；執行資料庫刪除前仍須先處理未儲存修改。重新整理／關閉頁面使用瀏覽器原生提醒。分支篩選與已刪除顯示仍可切換並保留編輯。三張 Handsontable 與 record1 完成核取使用共用 HandsontableEntrySession，儲存／刪除使用 DataEntrySaveState。分支切換保留完整草稿、錯誤與修改標記；改回原值取消標記。草稿以使用者、模式、編號及表別隔離於同一瀏覽器分頁的 sessionStorage，重新載入且正式資料基準未變時自動還原；正式資料已變時鎖住修改，先下載確認或捨棄舊草稿再重新載入，不自動覆蓋。交易失敗保留全部內容，後端能提供欄位時標示並定位該格，跨欄位驗證定位該列；關聯或改號整批衝突仍顯示整體錯誤。成功儲存清除草稿並由 Livewire 重新載入權威資料。
 
 「選擇編號」右側提供「下一筆未完成」；依既有 trap／plot／tag 順序向後尋找，跳過已完成與已刪除資料，到末尾後繞回開頭。全部完成時顯示提示，判斷以已儲存狀態為準。
 
@@ -38,11 +38,11 @@
 
 ## 特殊修改完成標記
 
-在特殊修改頁的 `record1` 一般表格中，僅 alternote 有內容的列顯示「特殊修改完成」核取欄；同一分支 tag 的列同步勾選。按共用儲存後更新對應 tag 的所有未刪除 `record1` 列；不影響同株其他分支，不清空 alternote，可取消勾選後重新儲存。清單保留已完成分支，排除已軟刪除工作資料。外層顯示未刪除工作資料筆數與尚未完成的特殊修改分支數（tag 去重），有工作資料且未完成數為零時顯示「特殊修改完成」。工作表已刪除列預設隱藏，可切換查看。
+在特殊修改頁的 `record1` 一般表格中，提供「特殊修改完成」核取欄；同一分支 tag 的列同步勾選。按共用儲存後更新對應 tag 的所有未刪除 `record1` 列；不影響同株其他分支，不清空 alternote，可取消勾選後重新儲存。清單保留已完成分支，排除已軟刪除工作資料。外層顯示未刪除工作資料筆數與尚未完成的特殊修改分支數（tag 去重），有工作資料且未完成數為零時顯示「特殊修改完成」。工作表已刪除列預設隱藏，可切換查看。
 
 ## 儲存流程
 
-record1 一般表格只送出工作列 id、實際異動的 Note 與完成狀態；新舊 recruit=N 保留單筆刪除。其他三張表使用 Handsontable，依載入時快照只送出有變更的有效列及已填寫的新調查列；只讀欄位不參與異動判斷。未修改時不送儲存請求。個別編號修改模式不顯示 record1。
+record1 Handsontable 只送出工作列 id 與實際異動的可編輯欄位（含完成狀態）；新舊 recruit=N 保留單筆刪除。其他三張表使用 Handsontable，依載入時快照只送出有變更的有效列及已填寫的新調查列；只讀欄位不參與異動判斷。未修改時不送儲存請求。個別編號修改模式不顯示 record1。
 
 1. 後端核對管理員權限、目前 tag、四組資料格式與來源 id 所屬的小苗範圍；送出其他小苗的 id 時，在任何修改前退回。
 2. 先建立完整改號計畫，核對來源範圍、新編號、有效重號、同次送出的衝突、目標個體與主幹轉移完整性；未通過前不寫入。
@@ -54,9 +54,13 @@ record1 一般表格只送出工作列 id、實際異動的 Note 與完成狀態
 
 ### 工作表 record1
 
-Note 輸入框保留既有完整內容，可補寫、修正或清空，最多 255 字；僅更新實際編輯的工作列，不連動同 tag 的其他列。未送出 Note 時保留資料庫原值，不修改其他調查欄位、record2 或既有正式紀錄。Note 與完成狀態共用儲存、交易、草稿及未儲存離開提示；儲存期間停用輸入，失敗保留內容並定位備註錯誤。正式匯入沿用原流程將 Note 帶入新增調查紀錄；既有正式紀錄內容不同時停止供核對，不直接覆蓋。
+record1 使用 Handsontable，載入並保留既有內容；census 與 id／work_id／source_id 等系統識別欄位唯讀，後端不接受這些欄位的變更。其他業務欄位皆可編輯，包含 year／month／date、trap／plot、tag／mtag、csp、ht／cotno／leafno、ind、recruit／status／sprout、X／Y、note、alternote 及完成勾選。共用上下方儲存按鈕，不新增工作列；已刪除列維持唯讀，recruit=N 的既有單筆刪除規則不變。
 
-一般表格只接受 work_id、Note 與完成標記；新舊 recruit=N 保留單筆刪除。特殊修改模式更新個體共用欄位時同步該 mtag 的有效 record1；改號時複製同 tag 的全部工作列，舊有效列軟刪除，新列沿用完成狀態及原刪除狀態。
+工作表修改以 work_id 定位，只更新該 record1 列的實際異動欄位，不修改 record2、正式 individuals／stems／records 或 seedling；tag／mtag 修改不觸發正式改號流程。未送出的欄位保留原值，Note 可修正或清空（最多 255 字）。完成狀態仍依儲存前同 tag 的工作列同步，不因同批改號遺漏。正式三表原有修改及其工作資料同步流程維持原規則；若需改正式資料，仍由下方三表操作。
+
+儲存保留交易、草稿、異動標記、錯誤定位及未儲存離開提示。只改 Note／特殊修改文字／完成勾選時驗證文字及完成狀態；調查或基本欄位有實際變更時，以同批最終資料檢查必填、日期、年月、數值／範圍、代碼、tag／mtag／sprout 一致性、改 tag 後同 census 重號，以及量測與狀態、主幹／分支種類及樣區的一致性。主幹異動亦核對其他有效分支；缺主幹或多主幹會阻擋，須一併修正。不自動調整 Recruit、不比較最新正式期子葉數，也不要求新編號已存在於正式三表。任一列失敗整批還原，保留草稿並定位錯誤。
+
+正式匯入沿用原流程進行正式資料關聯檢查、寫入調查紀錄及重建 seedling；既有正式紀錄內容不同時停止供核對，不直接覆蓋。
 
 **個別編號修改的儲存與改號不會同步修改 record1／record2**：只處理正式個體、枝幹及調查資料，不顯示工作表，也不要求工作表有資料。是否需要工作資料同步，等實際需求明確後另行盤點，不納入目前功能。特殊修改模式處理 record1，但不更動 record2。刪除仍依本文件的分支／整株連動規則處理 record1，與儲存及改號的同步範圍分開。
 
@@ -142,7 +146,7 @@ Note 輸入框保留既有完整內容，可補寫、修正或清空，最多 25
 - **欄位與驗證**：基本資料集中於 individuals；新增調查限定既有且年月唯一的 census，年月由系統帶入並唯讀，date 另填實際日期。修改端使用共用驗證模組；歷史更正的例外與驗證時機見[調查資料](#調查資料-seedling_records)。
 - **刪除安全**：第一筆資料與其他筆適用相同規則；單筆 record1 依 recruit=N、單筆 records 依 status=N，分支依 sprout=true，刪除此苗全部資料包含主幹。後端須核對目標屬於目前小苗，不能因畫面篩選或工作表舊關聯擴大刪除範圍，詳見[刪除流程](#刪除流程與軟刪除的兩種用途)。
 - **交易與回復**：操作中的資料表使用 InnoDB，修改／改號／刪除涉及的正式三表及工作資料納入同一交易，失敗須一併還原；`seedling` 僅於最後匯入大表重建；歷史備份保留原引擎。匯入涉及建表與檔案進度，不保證全流程一次 rollback，人工復原依[資料處理](data-processing.md)的階段紀錄及執行前備份處理。
-- **前端狀態**：保留三張 Handsontable 的欄位差異、既有排列及 record1 僅 Note 可編輯的一般表格；回歸管理員權限、錯誤定位、未儲存內容保留及單筆／整株刪除，不能只以容器或樣式已接公版判定完成。
+- **前端狀態**：保留三張 Handsontable 的欄位差異、既有排列及 record1 除 census 及系統識別欄位外可編輯的 Handsontable；回歸管理員權限、錯誤定位、未儲存內容保留及單筆／整株刪除，不能只以容器或樣式已接公版判定完成。
 
 ## 程式對照
 
@@ -151,7 +155,7 @@ Note 輸入框保留既有完整內容，可補寫、修正或清空，最多 25
 | `app/Http/Livewire/Fushan/SeedlingUpdatebackdata.php` | alternote／indTag、tagData 查詢及儲存後重載 |
 | `app/Http/Controllers/Fushan/SeedlingSaveController.php` | saveupdate、deleteupdate、assertSeedlingUpdateScope、prepareSeedlingNewRecords |
 | `app/Services/Fushan/SeedlingRenumberingService.php` | plan／apply：改號驗證、資料複製與 merge_to 追蹤 |
-| `public/js/seedling.js` | seedlingUpdateTable、renderSeedlingWorkTable、renderSeedlingUpdateTables、deleteSeedlingUpdateRows |
+| `public/js/seedling.js` | seedlingUpdateTable、renderSeedlingUpdateTables、deleteSeedlingUpdateRows |
 | `resources/views/livewire/fushan/seedling-updatebackdata.blade.php` | 一般工作表／正式三表、模式入口與共用儲存按鈕 |
 
 來源欄位 source_id 在 record1／record2 均為隱藏、唯讀，不納入一般修改或完成標記更新；工作表改名不改變本文件的正式資料／工作資料操作界線。

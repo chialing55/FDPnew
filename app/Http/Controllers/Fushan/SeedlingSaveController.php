@@ -317,17 +317,31 @@ class SeedlingSaveController extends Controller
             $validateRecordIds = [];
             $validateRelatedIds = [];
             $completions = [];
+            $workIds = collect($workRows)->filter(fn ($row) => is_array($row))
+                ->map(fn ($row) => $row['work_id'] ?? $row['id'] ?? null)->filter()->all();
+            $workSources = $workIds === [] ? collect() : DB::connection('mysql3')->table('record1')->whereIn('id', $workIds)
+                ->whereNull('deleted_at')->lockForUpdate()->get()->keyBy('id');
+            $completionSources = $workSources->isEmpty() ? collect() : DB::connection('mysql3')->table('record1')->whereIn('tag', $workSources->pluck('tag')->all())
+                ->whereNull('deleted_at')->get(['id', 'tag'])->groupBy('tag');
+            $workValidation = [];
             foreach ($workRows as $index => $row) {
                 $errorContext = "workRows.$index";
                 if (!is_array($row)) continue;
-                $originalTag = DB::connection('mysql3')->table('record1')
-                    ->where('id', $row['work_id'] ?? $row['id'] ?? null)
-                    ->whereNull('deleted_at')->value('tag');
-                if ($originalTag === null) continue;
-                if (array_key_exists('note', $row)) {
-                    $values = validator(['note' => $row['note']], ['note' => ['nullable', 'string', 'max:255']])->validate();
-                    $this->updateChangedSeedlingRow('record1', $row['work_id'] ?? $row['id'], $values, $user, $updatedAt);
+                $workId = $row['work_id'] ?? $row['id'] ?? null;
+                $source = $workSources->get($workId);
+                if (!$source) continue;
+                $originalTag = (string) $source->tag;
+                $fields = ['year', 'month', 'date', 'trap', 'plot', 'tag', 'mtag', 'csp', 'ht', 'cotno', 'leafno',
+                    'ind', 'recruit', 'status', 'sprout', 'x', 'y', 'note', 'alternote'];
+                $values = $this->onlySeedlingUpdateFields($row, $fields);
+                $textRules = ['note' => ['nullable', 'string', 'max:255'], 'alternote' => ['nullable', 'string']];
+                validator($values, $textRules)->validate();
+                $changes = $this->changedSeedlingUpdateFields('record1', $workId, $values);
+                $this->updateChangedSeedlingRow('record1', $workId, $values, $user, $updatedAt);
+                if (array_diff(array_keys($changes), ['note', 'alternote']) !== []) {
+                    $workValidation[$workId] = ['index' => $index, 'source' => $source, 'changes' => $changes];
                 }
+                if ($originalTag === $currentTag && isset($changes['tag'])) $savedTag = (string) $changes['tag'];
                 if (!array_key_exists('alternote_completed', $row)) continue;
                 $value = (bool) $row['alternote_completed'];
                 if (isset($completions[$originalTag]) && $completions[$originalTag]['value'] !== $value) {
@@ -335,10 +349,10 @@ class SeedlingSaveController extends Controller
                 }
                 $completions[$originalTag] = [
                     'value' => $value,
-                    'ids' => DB::connection('mysql3')->table('record1')->where('tag', $originalTag)
-                        ->whereNull('deleted_at')->pluck('id')->all(),
+                    'ids' => $completionSources->get($originalTag, collect())->pluck('id')->all(),
                 ];
             }
+            $this->validateSeedlingWorkUpdates($workValidation, $errorContext);
             $errorContext = null;
             foreach ($individualRows as $index => $row) {
                 $errorContext = "individualRows.$index";
@@ -422,7 +436,7 @@ class SeedlingSaveController extends Controller
                     ]);
             }
             $map = $renumbering->apply($plan, $from, $user, $updatedAt);
-            $savedTag = $map[$currentTag] ?? $currentTag;
+            $savedTag = $map[$currentTag] ?? $savedTag;
             });
         } catch (\Throwable $e) {
             Log::error('seedling.saveupdate.failed', [
@@ -448,6 +462,53 @@ class SeedlingSaveController extends Controller
             'datasavenote' => '資料已儲存',
             'datasavenote_type' => 'success',
         ];
+    }
+
+    private function validateSeedlingWorkUpdates(array $updates, ?string &$errorContext): void
+    {
+        $db = DB::connection('mysql3');
+        $validator = app(SeedlingEntryValidator::class);
+        foreach ($updates as $id => $update) {
+            $errorContext = 'workRows.'.$update['index'];
+            $row = (array) $db->table('record1')->where('id', $id)->first();
+            validator($row, [
+                'year' => ['required', 'integer', 'between:1,9999'], 'month' => ['required', 'integer', 'between:1,12'],
+                'date' => ['required', 'date_format:Y-m-d'], 'trap' => ['required', 'integer', 'between:1,107'],
+                'plot' => ['required', 'integer', 'between:1,3'], 'tag' => ['required', 'string', 'max:12'],
+                'mtag' => ['required', 'string', 'max:12'], 'csp' => ['required', 'string', 'max:20'],
+                'ht' => ['required', 'numeric'], 'cotno' => ['nullable', 'integer'], 'leafno' => ['required', 'integer'],
+                'ind' => ['nullable', 'integer'], 'recruit' => ['required', 'in:R,O,T,S,N'],
+                'status' => ['required', 'in:A,G,D,N'], 'sprout' => ['required', 'in:TRUE,FALSE'],
+                'x' => ['required', 'numeric', 'between:-1,100'], 'y' => ['required', 'numeric', 'between:-1,100'],
+            ])->validate();
+            $parts = explode('.', $row['tag']);
+            if ($parts[0] !== $row['mtag'] || count($parts) > 2 || ($row['sprout'] === 'TRUE') !== (count($parts) === 2)
+                || (isset($parts[1]) && $parts[1] === '')) {
+                $errorContext .= '.tag';
+                throw new \DomainException('tag、mtag 與萌櫱設定不一致。');
+            }
+            if (isset($update['changes']['tag']) && $db->table('record1')->where('tag', $row['tag'])
+                ->where('census', $row['census'])->whereNull('deleted_at')->where('id', '!=', $id)->exists()) {
+                $errorContext .= '.tag';
+                throw new \DomainException('同一期工作資料已有此 tag。');
+            }
+            // 以交易內全部修改後的工作資料驗證，不以送出列順序或正式三表判斷。
+            $groups = [[$row['mtag'], $row['census']], [$update['source']->mtag, $update['source']->census]];
+            foreach ($groups as [$mtag, $census]) {
+                $related = $db->table('record1')->where('mtag', $mtag)->where('census', $census)->whereNull('deleted_at')->get();
+                $mains = $related->where('sprout', 'FALSE');
+                if ($mains->count() > 1 || ($mains->isEmpty() && $related->where('sprout', 'TRUE')->isNotEmpty())) {
+                    throw new \DomainException('工作資料需有唯一主幹，請一併修正同株主幹與分支。');
+                }
+                $main = $mains->first();
+                foreach ($related as $relatedRow) {
+                    // 主幹異動時一併核對其有效分支，避免留下不一致的關係。
+                    if ($relatedRow->id != $id && $relatedRow->sprout !== 'TRUE') continue;
+                    $validation = $validator->managementRecord((array) $relatedRow, $main ? (array) $main : null);
+                    if ($validation['pass'] !== '1') throw new \DomainException($validation['datasavenote']);
+                }
+            }
+        }
     }
 
     private function assertSeedlingUpdateScope(array $individualRows, array $stemRows, array $recordRows, array $workRows, string $tag, string $from): void

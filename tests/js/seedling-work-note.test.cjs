@@ -50,3 +50,12 @@ test('work note draft survives reload and deleted rows are excluded', () => {
     vm.runInContext('workRows[0].deleted_at = "2026-12-15"', restored.context);
     assert.deepEqual(restored.payload(), []);
 });
+
+
+test('work corrections send all edited fields while census and identity stay protected', () => {
+    const rows = [{ work_id: 1, census: 60, tag: '4229.1', mtag: '4229', date: '2026-02-04', ht: 20, note: '保留', alternote_completed: false }];
+    const { payload } = environment(rows);
+    Object.assign(rows[0], { census: 99, tag: '4229.2', year: 2026, month: 8, ind: 2, sprout: 'TRUE', x: 50, alternote: '修正分支' });
+    assert.deepEqual(payload(), [{ work_id: 1, year: 2026, month: 8, tag: '4229.2', ind: 2, sprout: 'TRUE', x: 50, alternote: '修正分支' }]);
+    assert.equal(rows[0].note, '保留');
+});

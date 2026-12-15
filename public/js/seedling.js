@@ -1455,7 +1455,7 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
         columns.splice(20, 0, { data: "alternote_completed", type: "checkbox", checkedTemplate: true, uncheckedTemplate: false });
         colHeaders.splice(20, 0, "完成");
         colWidths.splice(20, 0, 50);
-        hiddenColumns = { columns: [1, 2, 12, 22, 23, 24, 25, 26, 27, 28] };
+        hiddenColumns = { columns: [22, 23, 24, 25, 26, 27, 28] };
     }
 
     if (tableShape === "individual") {
@@ -1510,7 +1510,7 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
 
     if (tableShape === "work") {
         columns.forEach((column) => {
-            if (column.data !== "alternote_completed") column.readOnly = true;
+            column.readOnly = column.data === "census" || ["delete_action", "source", "work_id", "record_id", "individual_id", "stem_id", "original_tag", "original_mtag"].includes(column.data);
         });
     }
 
@@ -1569,7 +1569,7 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
         cells(row, col) {
             const field = columns[col]?.data;
             return {
-                readOnly: seedlingUpdateRowDeleted(tableRows[row] || {}, tableShape) || (
+                readOnly: Boolean(container.closest(".workspace-content-body").data("seedling-saving")) || seedlingUpdateRowDeleted(tableRows[row] || {}, tableShape) || (
                     tableShape === "records" && ["census", "tag"].includes(field)
                         ? !tableRows[row]?._new_record : Boolean(columns[col]?.readOnly)
                 ),
@@ -1703,86 +1703,6 @@ function deleteSeedlingUpdateRows(tableType, payload, tag, from, saveState) {
 }
 
 
-function renderSeedlingWorkTable(container, rows, allRows) {
-    if (!container.length) return;
-    container.empty();
-    if (!rows.length) {
-        container.append($("<p>").text("沒有資料"));
-        return;
-    }
-    const fields = [
-        ["census", "census"], ["date", "date"], ["trap", "trap"], ["plot", "plot"],
-        ["tag", "tag"], ["mtag", "mtag"], ["csp", "種類"], ["ht", "長度"],
-        ["cotno", "子葉"], ["leafno", "真葉"], ["recruit", "新舊"], ["status", "狀態"],
-        ["sprout", "萌櫱"], ["x", "X"], ["y", "Y"], ["note", "Note"], ["alternote", "特殊修改"],
-    ];
-    const table = $("<table>").addClass("seedling-update-work-table");
-    const header = $("<tr>");
-    fields.forEach(([, label]) => header.append($("<th>").attr("scope", "col").text(label)));
-    header.append($("<th>").attr("scope", "col").text("完成"), $("<th>").attr("scope", "col").text("刪除"));
-    table.append($("<thead>").append(header));
-    const body = $("<tbody>");
-    rows.forEach((row) => {
-        const deleted = seedlingUpdateRowDeleted(row, "work");
-        const tr = $("<tr>").toggleClass("seedling-update-work-deleted", deleted);
-        fields.forEach(([field]) => {
-            let text = row[field] ?? "";
-            if (field === "alternote" && typeof text === "string") {
-                try {
-                    const content = JSON.parse(text);
-                    if (content && typeof content === "object") {
-                        text = Object.entries(content).map(([key, value]) => `${key}：${typeof value === "object" ? JSON.stringify(value) : value}`).join("\n");
-                    }
-                } catch (_) { /* 非 JSON 的既有備註以原文呈現。 */ }
-            }
-            const cell = $("<td>").toggleClass("seedling-update-work-note", ["note", "alternote"].includes(field));
-            if (field === "note" && !deleted) {
-                const session = container.data("entry-session");
-                const index = allRows.indexOf(row);
-                const modified = () => Boolean(session?.isEdited(index, "note"));
-                const input = $("<textarea>").attr({ rows: 2, "aria-label": `${row.tag} 調查備註` })
-                    .val(String(text)).prop("disabled", Boolean(container.closest(".workspace-content-body").data("seedling-saving")))
-                    .on("input", function () {
-                        const previous = row.note;
-                        row.note = this.value;
-                        session?.markChanges([[index, "note", previous, this.value]], "edit");
-                        cell.toggleClass("handsontable-edited-cell", modified());
-                        container.trigger("seedling-draft-changed");
-                    });
-                const error = session?.errors().find((error) => error.row === index && (!error.field || error.field === "note"));
-                cell.toggleClass("handsontable-edited-cell", modified());
-                if (error) input.attr({ "aria-invalid": "true", title: error.message });
-                cell.append(input);
-            } else {
-                cell.text(String(text));
-            }
-            tr.append(cell);
-        });
-        const completionCell = $("<td>");
-        if (String(row.alternote ?? "").trim() !== "") {
-            const checkbox = $("<input>").attr({ type: "checkbox", "aria-label": `${row.tag} 特殊修改完成` })
-                .prop("checked", Boolean(row.alternote_completed)).prop("disabled", deleted || Boolean(container.closest(".workspace-content-body").data("seedling-saving")))
-                .on("change", function () {
-                    allRows.filter((other) => !seedlingUpdateRowDeleted(other, "work") && other.original_tag === row.original_tag)
-                        .forEach((other) => { other.alternote_completed = this.checked; });
-                    container.trigger("seedling-draft-changed");
-                    renderSeedlingWorkTable(container, rows, allRows);
-                });
-            completionCell.append(checkbox);
-        }
-        tr.append(completionCell);
-        const action = $("<td>");
-        if (!deleted && row.recruit === "N") {
-            action.append($("<button>").attr({ type: "button", "aria-label": `刪除 ${row.tag} 工作資料` })
-                .addClass("seedling-update-work-delete data-entry-delete-button").text("×").data("work-row", row));
-        }
-        tr.append(action);
-        body.append(tr);
-    });
-    table.append(body);
-    container.append(table);
-}
-
 function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csplist, from, censusPeriods = []) {
     const workContainer = $("#seedlingUpdateWorkTable");
     const identityContainer = jQuery("#seedlingUpdateIdentityTable");
@@ -1805,7 +1725,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         individual: ["mtag", "trap", "plot", "csp", "x", "y"],
         identity: ["tag"],
         records: ["date", "ht", "cotno", "leafno", "recruit", "status", "note"],
-        work: ["alternote_completed", "note"],
+        work: ["year", "month", "date", "trap", "plot", "tag", "mtag", "csp", "ht", "cotno", "leafno", "ind", "recruit", "status", "sprout", "x", "y", "note", "alternote", "alternote_completed"],
     };
     const signature = (row, fields) => JSON.stringify(fields.map((field) => String(row[field] ?? "")));
     const groups = {
@@ -1837,10 +1757,11 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
                 const values = { work_id: row.work_id };
                 const baseline = groups.work.baseline.get(String(row.work_id ?? row.id ?? ""));
                 const original = baseline ? JSON.parse(baseline) : [];
-                if (`${row.alternote ?? ""}`.trim() !== "" && String(row.alternote_completed ?? "") !== original[0]) {
-                    values.alternote_completed = Boolean(row.alternote_completed);
-                }
-                if (String(row.note ?? "") !== original[1]) values.note = row.note ?? "";
+                editFields.work.forEach((field, index) => {
+                    if (String(row[field] ?? "") !== original[index]) {
+                        values[field] = field === "alternote_completed" ? Boolean(row[field]) : row[field] ?? "";
+                    }
+                });
                 return values;
             }).filter((row) => Object.keys(row).length > 1) : [],
         identityRows: changed(identityRows, "identity"),
@@ -1925,7 +1846,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
     const redraw = () => {
         const branch = filter.val() || "";
         seedlingUpdateTable(individualContainer, visible(individualRows, "individual"), csplist, true, "individual");
-        renderSeedlingWorkTable(workContainer, visible(workRows, "work"), workRows);
+        seedlingUpdateTable(workContainer, visible(workRows, "work"), csplist, true, "work");
         seedlingUpdateTable(identityContainer, visible(identityRows, "identity").filter((row) => !branch || `${row.tag}` === branch), csplist, true, "identity");
         seedlingUpdateTable(masterContainer, visible(masterRows, "records").filter((row) => row._new_record || !branch || `${row.tag}` === branch), csplist, true, "records");
     };
@@ -1968,8 +1889,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         Object.values(groups).forEach((group) => group.session.setSaving(value));
         $(page).data("seedling-saving", value || draftConflict);
         saveButton.prop("disabled", value || draftConflict);
-        if (value) workContainer.find('input[type="checkbox"], textarea').prop("disabled", true);
-        else renderSeedlingWorkTable(workContainer, visible(workRows, "work"), workRows);
+        workContainer.data("handsontable")?.render();
     };
     const saveState = { buttons: saveButton.toArray(), setSaving,
         feedback: (message, status) => seedlingPage.setNote(".seedlingupdatesavenote", message, status) };
@@ -1988,13 +1908,8 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         filter.val(""); redraw();
         for (const group of Object.values(groups)) {
             if (!group.session.firstError()) continue;
-            if (group === groups.work) {
-                workContainer.find('textarea[aria-invalid="true"]').first().trigger("focus");
-                group.container[0]?.scrollIntoView({ block: "nearest" });
-                break;
-            }
             const hot = group.container.data("handsontable");
-            group.session.focusFirstError(hot?.getSettings().columns, { resolveRow: (row) => hot?.getSourceData().indexOf(group.rows[row]) ?? -1 });
+            group.session.focusFirstError(hot?.getSettings().columns, { resolveRow: (row) => hot?.getSettings().data.indexOf(group.rows[row]) ?? -1 });
             group.container[0]?.scrollIntoView({ block: "nearest" });
             break;
         }
@@ -2050,12 +1965,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         });
 
 
-    workContainer.off("click.seedlingWorkDelete").on("click.seedlingWorkDelete", ".seedling-update-work-delete", function () {
-        if (!allowNavigation()) return;
-        deleteSeedlingUpdateRows("work", [$(this).data("work-row")], tag, from, saveState);
-    });
-
-    masterContainer.add(identityContainer)
+    workContainer.add(masterContainer).add(identityContainer)
         .off("click.seedlingUpdateRowDelete")
         .on("click.seedlingUpdateRowDelete", ".seedling-update-row-delete", function (event) {
             event.preventDefault();

@@ -411,6 +411,77 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertSame('9', $db->table('record1')->where('id', 3)->value('trap'));
     }
 
+    private function seedEditableWorkRows(): void
+    {
+        $db = DB::connection('mysql3');
+        $db->table('record1')->whereIn('id', [1, 2])->update([
+            'census' => 61, 'year' => 2026, 'month' => 8, 'date' => '2026-08-01',
+            'trap' => 1, 'plot' => 1, 'csp' => '紅楠', 'ht' => 20, 'cotno' => 0, 'leafno' => 3,
+            'recruit' => 'O', 'status' => 'A', 'x' => 50, 'y' => 60, 'ind' => 0, 'note' => '原備註', 'alternote' => '修正',
+        ]);
+        $db->table('record1')->where('id', 1)->update(['sprout' => 'FALSE']);
+        $db->table('record1')->where('id', 2)->update(['sprout' => 'TRUE', 'ind' => 1]);
+    }
+
+    public function test_work_full_corrections_only_change_record1_and_keep_census_and_system_ids(): void
+    {
+        $this->seedDeletionRows();
+        $this->seedEditableWorkRows();
+        $db = DB::connection('mysql3');
+        $tables = ['seedling_individuals', 'seedling_stems', 'seedling_records', 'record2'];
+        $snapshot = fn () => array_map(fn ($table) => $db->table($table)->orderBy('id')->get()->toJson(), $tables);
+        $before = $snapshot();
+        $values = ['census' => 999, 'year' => 2027, 'month' => 2, 'date' => '2027-02-03', 'trap' => 2, 'plot' => 2,
+            'mtag' => 'C', 'csp' => '新種類', 'ht' => 30, 'cotno' => 0, 'leafno' => 8, 'recruit' => 'R', 'status' => 'A',
+            'x' => 70, 'y' => 80, 'note' => '調查修正', 'alternote' => '整列修正', 'source_id' => 999,
+            'deleted_at' => '2026-01-01', 'alternote_completed' => true];
+        // 分支在前，驗證仍應使用同批最終主幹。
+        $result = $this->save(['from' => 'alternote', 'workRows' => [
+            $values + ['work_id' => 2, 'tag' => 'C.2', 'ind' => 2, 'sprout' => 'TRUE'],
+            $values + ['work_id' => 1, 'tag' => 'C', 'ind' => 0, 'sprout' => 'FALSE'],
+        ]]);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $this->assertSame('C', $result['tag']);
+        foreach ([1 => 'C', 2 => 'C.2'] as $id => $tag) {
+            $row = $db->table('record1')->find($id);
+            $this->assertSame($tag, $row->tag);
+            $this->assertEquals(61, $row->census);
+            $this->assertEquals(2027, $row->year);
+            $this->assertSame('調查修正', $row->note);
+            $this->assertNull($row->source_id);
+            $this->assertNull($row->deleted_at);
+            $this->assertEquals(1, $row->alternote_completed);
+        }
+        $this->assertSame($before, $snapshot());
+    }
+
+    public function test_work_corrections_validate_fields_and_roll_back_all_rows(): void
+    {
+        $this->seedEditableWorkRows();
+        $db = DB::connection('mysql3');
+        $before = $db->table('record1')->orderBy('id')->get()->toJson();
+        $result = $this->save(['from' => 'alternote', 'workRows' => [
+            ['work_id' => 1, 'ht' => 30], ['work_id' => 2, 'date' => '2026-02-30'],
+        ]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertArrayHasKey('workRows.1.date', $result['errors']);
+        $this->assertSame($before, $db->table('record1')->orderBy('id')->get()->toJson());
+        $result = $this->save(['from' => 'alternote', 'workRows' => [['work_id' => 2, 'tag' => 'A']]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertArrayHasKey('workRows.0.tag', $result['errors']);
+        $this->assertSame($before, $db->table('record1')->orderBy('id')->get()->toJson());
+    }
+
+    public function test_work_main_changes_validate_unchanged_branches(): void
+    {
+        $this->seedEditableWorkRows();
+        $db = DB::connection('mysql3');
+        $result = $this->save(['from' => 'alternote', 'workRows' => [['work_id' => 1, 'csp' => '不同種類']]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertArrayHasKey('workRows.0', $result['errors']);
+        $this->assertSame('紅楠', $db->table('record1')->find(1)->csp);
+    }
+
     public function test_work_note_update_preserves_other_rows_fields_and_formal_records(): void
     {
         $this->seedDeletionRows();
@@ -419,7 +490,7 @@ class FushanSeedlingModificationTest extends TestCase
         $db->table('record1')->insert(['id' => 4, 'tag' => 'A.1', 'mtag' => 'A', 'note' => '同枝其他列']);
         $db->table('seedling_records')->update(['note' => '正式備註']);
         $result = $this->save(['from' => 'alternote', 'workRows' => [[
-            'work_id' => 2, 'note' => "原有備註\n補充調查", 'trap' => '99', 'alternote_completed' => true,
+            'work_id' => 2, 'note' => "原有備註\n補充調查", 'census' => 999, 'alternote_completed' => true,
         ]]]);
         $this->assertSame('ok', $result['result'], $result['datasavenote']);
         $this->assertSame("原有備註\n補充調查", $db->table('record1')->find(2)->note);
