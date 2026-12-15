@@ -1837,6 +1837,17 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         const allowed = Object.values(groups).every((group) => window.HandsontableUnsavedGuard.allow(group.session.id));
         return allowed || window.HandsontableUnsavedGuard.show("seedlingUpdateMasterTable");
     };
+    let leaving = false;
+    const confirmNavigation = () => {
+        if (leaving) return true;
+        if (saving || draftConflict) return allowNavigation();
+        refreshDirty();
+        if (!hasChanges(buildSavePayload())) return true;
+        if (!window.confirm("有未儲存資料，確定要放棄修改並離開嗎？")) return false;
+        leaving = true;
+        Object.values(groups).forEach((group) => group.session.markClean());
+        return true;
+    };
     const page = individualContainer.closest(".workspace-content-body")[0];
     $(page).data("seedling-saving", draftConflict);
     if (window.__seedlingUpdateNavigationGuard) {
@@ -1858,7 +1869,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
         } else if (event.type === "change") {
             navigation = control.name === "goto" && page.contains(control);
         }
-        if (navigation && !allowNavigation()) {
+        if (navigation && !confirmNavigation()) {
             event.preventDefault();
             event.stopImmediatePropagation();
             if (control.name === "goto") {
@@ -1869,7 +1880,7 @@ function renderSeedlingUpdateTables(tag, workRows, identityRows, masterRows, csp
     };
     if (window.__seedlingUpdateBeforeUnload) window.removeEventListener("beforeunload", window.__seedlingUpdateBeforeUnload);
     const beforeUnload = (event) => {
-        if (page?.isConnected && (saving || hasChanges(buildSavePayload()))) {
+        if (page?.isConnected && !leaving && (saving || hasChanges(buildSavePayload()))) {
             event.preventDefault();
             event.returnValue = "";
         }

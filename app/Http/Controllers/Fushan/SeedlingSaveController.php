@@ -124,7 +124,7 @@ class SeedlingSaveController extends Controller
             }
         }
 
-        $mtagValues = $mtags->unique()->values()->all();
+        $mtagValues = $mtags->uniqueStrict()->values()->all();
         if ($mtagValues !== []) {
             DB::connection("mysql3")
                 ->table("seedling_stems")
@@ -136,7 +136,7 @@ class SeedlingSaveController extends Controller
         return $tags
             ->map(fn ($tag) => strtoupper(trim((string) $tag)))
             ->filter(fn ($tag) => $tag !== "")
-            ->unique()
+            ->uniqueStrict()
             ->values()
             ->all();
     }
@@ -146,7 +146,7 @@ class SeedlingSaveController extends Controller
         $tags = collect($tags)
             ->map(fn ($tag) => strtoupper(trim((string) $tag)))
             ->filter(fn ($tag) => $tag !== '')
-            ->unique()
+            ->uniqueStrict()
             ->values()
             ->all();
 
@@ -588,8 +588,8 @@ class SeedlingSaveController extends Controller
         $groups = [
             ['seedling_individuals', $individualRows, 'individual_id', 'mtag', $mtags],
             ['seedling_stems', $stemRows, 'stem_id', 'mtag', $mtags],
-            ['seedling_records', $recordRows, 'record_id', 'tag', $tags->unique()->all()],
-            ['record1', $workRows, 'work_id', 'tag', $tags->unique()->all()],
+            ['seedling_records', $recordRows, 'record_id', 'tag', $tags->uniqueStrict()->all()],
+            ['record1', $workRows, 'work_id', 'tag', $tags->uniqueStrict()->all()],
         ];
         foreach ($groups as [$table, $rows, $idField, $field, $allowed]) {
             $ids = collect($rows)->filter(fn ($row) => is_array($row))
@@ -610,7 +610,7 @@ class SeedlingSaveController extends Controller
         $keys = [];
         $periods = collect(app(SeedlingEntryValidator::class)->censusPeriods())->keyBy('census');
         $mtags = $db->table('seedling_stems')->where('tag', $currentTag)->whereNull('deleted_at')->pluck('mtag')
-            ->merge($db->table('seedling_individuals')->where('mtag', $currentTag)->whereNull('deleted_at')->pluck('mtag'))->unique()->all();
+            ->merge($db->table('seedling_individuals')->where('mtag', $currentTag)->whereNull('deleted_at')->pluck('mtag'))->uniqueStrict()->all();
         $allowedTags = $db->table('seedling_stems as st')
             ->join('seedling_individuals as i', 'st.mtag', '=', 'i.mtag')
             ->whereIn('st.mtag', $mtags)->whereNull('st.deleted_at')->whereNull('i.deleted_at')
@@ -729,7 +729,7 @@ class SeedlingSaveController extends Controller
                 $mtags = $mtags->filter()->unique()->all();
                 $tags = $db->table('seedling_stems')->whereIn('mtag', $mtags)->pluck('tag')
                     ->merge($hasWork ? $db->table('record1')->whereIn('mtag', $mtags)->pluck('tag') : [])
-                    ->push($tag)->unique()->all();
+                    ->push($tag)->uniqueStrict()->all();
                 $analysisTags = $tags;
                 if ($type === 'all') {
                     $count = $db->table('seedling_individuals')->whereIn('mtag', $mtags)->whereNull('deleted_at')->update($changes);
@@ -759,7 +759,7 @@ class SeedlingSaveController extends Controller
                 $count = $db->table($table)->whereIn('id', $ids)->whereNull('deleted_at')
                     ->update($type === 'work' ? $changes + ['alternote_completed' => true] : $changes);
                 if ($type === 'identity') {
-                    $branchTags = $targets->pluck('tag')->unique()->all();
+                    $branchTags = $targets->pluck('tag')->uniqueStrict()->all();
                     $count += $db->table('seedling_records')->whereIn('tag', $branchTags)->whereNull('deleted_at')->update($changes);
                     if ($hasWork) $count += $db->table('record1')->whereIn('tag', $branchTags)->whereNull('deleted_at')
                         ->update($changes + ['alternote_completed' => true]);

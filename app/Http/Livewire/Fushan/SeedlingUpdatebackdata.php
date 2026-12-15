@@ -260,7 +260,7 @@ class SeedlingUpdatebackdata extends Component
             ->orderBy('tag')
             ->pluck('tag')
             ->map(fn ($tag) => (string) $tag)
-            ->unique()
+            ->uniqueStrict()
             ->values()
             ->toArray();
     }
@@ -337,7 +337,7 @@ class SeedlingUpdatebackdata extends Component
         }
         if ($mtags->isEmpty()) $mtags = collect([explode('.', $tag)[0]]);
         $mtags = $mtags->map(fn ($mtag) => trim((string) $mtag))
-            ->filter(fn ($mtag) => $mtag !== '')->unique()->values();
+            ->filter(fn ($mtag) => $mtag !== '')->uniqueStrict()->values();
 
         $displayMtag = (string) ($mtags->first() ?? $tag);
 
@@ -347,7 +347,7 @@ class SeedlingUpdatebackdata extends Component
             $relatedTags = $relatedTags->merge(FsSeedlingSlrecord1::query()->whereIn('mtag', $mtags->all())->pluck('tag'));
         }
         $relatedTags = $relatedTags->map(fn ($relatedTag) => strtoupper(trim((string) $relatedTag)))
-            ->filter(fn ($relatedTag) => $relatedTag !== '')->unique()->values();
+            ->filter(fn ($relatedTag) => $relatedTag !== '')->uniqueStrict()->values();
 
         $workRows = $from === 'alternote' ? FsSeedlingSlrecord1::query()
             ->whereIn('tag', $relatedTags->all())->orderBy('mtag')->orderBy('tag')->orderBy('census')

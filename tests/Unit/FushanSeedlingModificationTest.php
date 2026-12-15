@@ -338,6 +338,23 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertNull(DB::connection('mysql3')->table('seedling_records')->find(4)->note);
     }
 
+    public function test_numeric_branch_tags_remain_distinct_when_saving_multiple_completions(): void
+    {
+        $db = DB::connection('mysql3');
+        $db->table('record1')->insert([
+            ['id' => 10, 'tag' => '3997.1', 'mtag' => '3997', 'alternote' => '修改'],
+            ['id' => 11, 'tag' => '3997.10', 'mtag' => '3997', 'alternote' => '修改'],
+            ['id' => 12, 'tag' => '3997.100', 'mtag' => '3997', 'alternote' => '修改'],
+        ]);
+        $result = $this->save(['tag' => '3997.10', 'from' => 'alternote', 'workRows' => [
+            ['work_id' => 10, 'alternote_completed' => true],
+            ['work_id' => 11, 'alternote_completed' => true],
+        ]]);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        foreach ([10, 11] as $id) $this->assertEquals(1, $db->table('record1')->find($id)->alternote_completed);
+        $this->assertEquals(0, $db->table('record1')->find(12)->alternote_completed);
+    }
+
     public function test_completion_updates_only_current_branch_and_can_be_unchecked(): void
     {
         $db = DB::connection('mysql3');
