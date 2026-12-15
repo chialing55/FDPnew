@@ -1,6 +1,6 @@
 # 福山｜小苗
 
-> 文件維護日期：2026-12-14
+> 文件維護日期：2026-12-15
 
 管理福山小苗樣區、個體、萌蘗枝幹、環境資料及每年 2 月、8 月的調查紀錄。主要資料庫為 `fs_seedling`，Laravel connection 為 `mysql3`。
 
@@ -23,6 +23,7 @@
    - [資料比對](data-entry.md#資料比對)
 4. [資料修改](data-modification.md)（限管理員，獨立技術文件）
    - [入口與載入範圍](data-modification.md#入口與載入範圍)
+   - [特殊修改操作](data-modification.md#特殊修改操作)（record1 除 census／系統識別欄位外可編輯，只存回工作表並保留儲存驗證）
    - [基本資料與改編號](data-modification.md#基本資料與改編號)
    - [刪除流程](data-modification.md#刪除流程與軟刪除的兩種用途)
    - [個別編號修改的工作表界線](data-modification.md#個別編號修改的工作表界線)

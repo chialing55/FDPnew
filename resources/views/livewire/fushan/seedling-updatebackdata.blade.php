@@ -32,12 +32,15 @@
                     <ul>
                         @if ($type === '1')
                             <li>依序顯示 record1 工作資料、seedling_individuals 個體資料、seedling_stems 枝幹資料及 seedling_records 調查資料。</li>
-                            <li>record1 除 census 與系統識別欄位外皆可編輯，僅存回 record1；「特殊修改完成」核取欄及符合條件的刪除按鈕仍可操作。</li>
+                            <li>record1 使用 Handsontable，除 census 與系統識別欄位外皆可編輯；只儲存工作資料，不同步 record2、正式三表或 seedling。</li>
+                            <li>record1 的 tag／mtag 可直接修正，不會執行正式改號。若修改主幹種類、位置或編號，請一併修正相關分支，並在處理完成後勾選「完成」，按上下方共用儲存按鈕。</li>
+                            <li>儲存會檢查日期、必填值、數值與代碼、編號及主幹／萌櫱關係；失敗時整批不儲存並保留輸入。record1 的修改待最後匯入大表流程處理，不會在此直接同步正式資料。</li>
                         @else
                             <li>個別編號修改僅顯示正式個體、枝幹與調查資料；儲存與改號不會同步修改 record1／record2。</li>
                         @endif
-                        <li>樣站、小樣區、種類與 X／Y 只能在 seedling_individuals 修改，特殊修改模式儲存時同步 record1；整株換號修改 individuals 的 mtag，分支改號修改 stems 的 tag，同株一次只能採一種方式。分支選單同步篩選 stems 與 records，篩選不影響儲存與刪除此苗全部資料的原始載入範圍。</li>
-                        <li>整株換號會連動全部未刪除分支（含死亡分支）；主幹併入別株時，所有未刪除分支都須指定新 tag。分支轉入的目標個體必須存在，整株的新 mtag 不得已存在；完成狀態仍由你自行勾選。</li>
+                        <li>若要修改正式資料，樣站、小樣區、種類與 X／Y 在 seedling_individuals 修改；特殊修改模式下，這些正式個體欄位的變更會同步 record1。正式整株換號修改 individuals 的 mtag，正式分支改號修改 stems 的 tag，同株一次只能採一種方式。</li>
+                        <li>正式整株換號會連動全部未刪除分支（含死亡分支）；主幹併入別株時，所有未刪除分支都須指定新 tag。分支轉入的目標個體必須存在，整株的新 mtag 不得已存在；完成狀態仍由你自行勾選。</li>
+                        <li>分支選單只篩選 stems 與 records，不縮小 record1 的顯示、儲存或刪除此苗全部資料的範圍。seedling 不在此頁更新，待最後匯入大表時重建。</li>
                         <li>刪除資料分為刪除此苗全部資料與刪除單筆資料；單筆工作資料僅新舊 recruit 為 N 可刪除，調查紀錄則僅狀態 status 為 N 可刪除；分支刪除同步處理所有期次調查及 record1，不處理 record2。</li>
                     </ul>
                 </x-data-entry.note>
@@ -87,7 +90,7 @@
                             <button type="button" name="seedlingUpdateSave" class="datasavebutton">儲存</button>
                         </div>
                         @if ($type === '1')
-                            <p class="workspace-page-meta"><strong>record1</strong><small class="seedling-update-table-note">* 除 census 外皆可修改，僅存回 record1；通過驗證並儲存後生效</small></p>
+                            <p class="workspace-page-meta"><strong>record1</strong><small class="seedling-update-table-note">* 除 census 與系統識別欄位外皆可修改；只存回 record1，驗證失敗保留輸入</small></p>
                             <div class="data-table-wrap seedling-update-work-wrap"><x-data-entry.handsontable id="seedlingUpdateWorkTable" :show-save="false" /></div>
                         @endif
                         <p class="workspace-page-meta"><strong>seedling_individuals</strong>
