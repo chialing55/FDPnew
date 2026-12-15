@@ -71,6 +71,10 @@
         }
 
 
+        .branch-coordinate {
+            background-color: #d9d9d9;
+        }
+
         .note-text {
             background-color: #ffffff;
         }
@@ -215,13 +219,13 @@
                                     {{ $record[$plot[$k]][$i]['status'] }}
                                 @endif
                             </td>
-                            <td class="">
-                                @if ($record[$plot[$k]][$i]['x'] != '-1')
+                            <td class="{{ $record[$plot[$k]][$i]['sprout'] === 'TRUE' ? 'branch-coordinate' : '' }}">
+                                @if ($record[$plot[$k]][$i]['sprout'] !== 'TRUE' && $record[$plot[$k]][$i]['x'] != '-1')
                                     {{ $record[$plot[$k]][$i]['x'] }}
                                 @endif
                             </td>
-                            <td class="">
-                                @if ($record[$plot[$k]][$i]['y'] != '-1')
+                            <td class="{{ $record[$plot[$k]][$i]['sprout'] === 'TRUE' ? 'branch-coordinate' : '' }}">
+                                @if ($record[$plot[$k]][$i]['sprout'] !== 'TRUE' && $record[$plot[$k]][$i]['y'] != '-1')
                                     {{ $record[$plot[$k]][$i]['y'] }}
                                 @endif
                             </td>
