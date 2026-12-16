@@ -1581,7 +1581,10 @@ function seedlingUpdateTable(container, rows, csplist, fitToRows = false, tableS
                         ? !tableRows[row]?._new_record : Boolean(columns[col]?.readOnly)
                 ),
                 ...(tableShape === "work" && field === "alternote_completed" ? {
-                    renderer: emptyCompletion ? (instance, td) => { td.textContent = ""; } : "checkbox",
+                    renderer: emptyCompletion ? function (instance, td) {
+                        Handsontable.renderers.TextRenderer.apply(this, arguments);
+                        td.textContent = "";
+                    } : "checkbox",
                 } : {}),
                 ...(tableShape === "records" && tableRows[row]?._new_record && ["census", "tag"].includes(field)
                     ? { type: "dropdown", source: field === "census"

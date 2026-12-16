@@ -28,6 +28,7 @@ function environment(filterBranch = false, shape = "records") {
         this.setDataAtRowProp = (changes) => changes.forEach(([row, field, value]) => { options.data[row][field] = value; });
         this.render = () => {};
     }
+    Handsontable.renderers = { TextRenderer(instance, td) { td.baseRendered = true; } };
     const context = vm.createContext({
         Handsontable, requestAnimationFrame() {}, buildSeedlingUpdateColumns: () => [],
         seedlingUpdateRowDeleted: (row) => Boolean(row.deleted_at),
@@ -103,6 +104,8 @@ test('completion checkbox follows special modification content, including edits 
             const cell = { textContent: 'old checkbox' };
             meta.renderer(null, cell);
             assert.equal(cell.textContent, '');
+            assert.equal(cell.baseRendered, true);
+            assert.match(meta.className, /seedling-update-completed-cell/);
         }
     };
     check('修改', true);

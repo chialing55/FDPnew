@@ -367,8 +367,11 @@ class SeedlingSaveController extends Controller
                     continue;
                 }
                 $originalTag = (string) $source->tag;
-                $changes = $this->changedSeedlingUpdateFields('record1', $workId, $values);
-                $this->updateChangedSeedlingRow('record1', $workId, $values, $user, $updatedAt);
+                $changes = collect($values)->filter(fn ($value, $field) => (string) ($source->{$field} ?? '') !== (string) ($value ?? ''))->all();
+                if ($changes !== []) {
+                    DB::connection('mysql3')->table('record1')->where('id', $workId)
+                        ->update($changes + ['updated_id' => $user, 'updated_at' => $updatedAt]);
+                }
                 if (array_diff(array_keys($changes), ['note', 'alternote']) !== []) {
                     $workValidation[$workId] = ['index' => $index, 'source' => $source, 'changes' => $changes];
                 }
@@ -512,10 +515,14 @@ class SeedlingSaveController extends Controller
     private function validateSeedlingWorkUpdates(array $updates, ?string &$errorContext): void
     {
         $db = DB::connection('mysql3');
+        if ($updates === []) return;
         $validator = app(SeedlingEntryValidator::class);
+        $updatedRows = $db->table('record1')->whereIn('id', array_keys($updates))->get()->keyBy('id');
+        $relatedGroups = [];
+        $validatedRows = [];
         foreach ($updates as $id => $update) {
             $errorContext = 'workRows.'.$update['index'];
-            $row = (array) $db->table('record1')->where('id', $id)->first();
+            $row = (array) $updatedRows->get($id);
             validator($row, $this->seedlingWorkRules())->validate();
             $parts = explode('.', $row['tag']);
             if ($parts[0] !== $row['mtag'] || count($parts) > 2 || ($row['sprout'] === 'TRUE') !== (count($parts) === 2)
@@ -531,7 +538,8 @@ class SeedlingSaveController extends Controller
             // 以交易內全部修改後的工作資料驗證，不以送出列順序或正式三表判斷。
             $groups = [[$row['mtag'], $row['census']], [$update['source']->mtag, $update['source']->census]];
             foreach ($groups as [$mtag, $census]) {
-                $related = $db->table('record1')->where('mtag', $mtag)->where('census', $census)->whereNull('deleted_at')->get();
+                $groupKey = json_encode([(string) $mtag, (string) $census]);
+                $related = $relatedGroups[$groupKey] ??= $db->table('record1')->where('mtag', $mtag)->where('census', $census)->whereNull('deleted_at')->get();
                 $mains = $related->where('sprout', 'FALSE');
                 if ($mains->count() > 1 || ($mains->isEmpty() && $related->where('sprout', 'TRUE')->isNotEmpty())) {
                     throw new \DomainException('工作資料需有唯一主幹，請一併修正同株主幹與分支。');
@@ -539,9 +547,10 @@ class SeedlingSaveController extends Controller
                 $main = $mains->first();
                 foreach ($related as $relatedRow) {
                     // 主幹異動時一併核對其有效分支，避免留下不一致的關係。
-                    if ($relatedRow->id != $id && $relatedRow->sprout !== 'TRUE') continue;
+                    if (($relatedRow->id != $id && $relatedRow->sprout !== 'TRUE') || isset($validatedRows[$relatedRow->id])) continue;
                     $validation = $validator->managementRecord((array) $relatedRow, $main ? (array) $main : null);
                     if ($validation['pass'] !== '1') throw new \DomainException($validation['datasavenote']);
+                    $validatedRows[$relatedRow->id] = true;
                 }
             }
         }

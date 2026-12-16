@@ -553,6 +553,32 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertSame($before, $db->table('record1')->orderBy('id')->get()->toJson());
     }
 
+    public function test_work_batch_queries_related_group_once_and_preserves_validation(): void
+    {
+        $this->seedEditableWorkRows();
+        $db = DB::connection('mysql3');
+        $db->enableQueryLog();
+        $db->flushQueryLog();
+        $result = $this->save(['from' => 'alternote', 'workRows' => [
+            ['work_id' => 1, 'ht' => 25], ['work_id' => 2, 'leafno' => 4],
+        ]]);
+        $queries = $db->getQueryLog();
+        $db->disableQueryLog();
+        $db->flushQueryLog();
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $relatedQueries = collect($queries)->filter(fn ($query) => str_contains($query['query'], '"record1"')
+            && str_contains($query['query'], '"mtag" = ?') && str_contains($query['query'], '"census" = ?'));
+        $this->assertCount(1, $relatedQueries);
+        $this->assertEquals(25, $db->table('record1')->find(1)->ht);
+        $this->assertEquals(4, $db->table('record1')->find(2)->leafno);
+        $result = $this->save(['from' => 'alternote', 'workRows' => [
+            ['work_id' => 2, 'leafno' => 5], ['work_id' => 1, 'ht' => 0],
+        ]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertEquals(25, $db->table('record1')->find(1)->ht);
+        $this->assertEquals(4, $db->table('record1')->find(2)->leafno);
+    }
+
     public function test_work_main_changes_validate_unchanged_branches(): void
     {
         $this->seedEditableWorkRows();
