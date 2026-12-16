@@ -45,7 +45,9 @@
 | `SeedsDateinfoSyncService` | `saveDateinfo()` 統一計算及交易寫入日期歸屬；`buildAssignments()` 為共用算法。 |
 | `public/js/seeds.js` | 串接共用資料表元件，處理分頁、排序、儲存回應、刪除及完成操作。 |
 
-`SeedsSaveController::savedata()`／`savedata1()` 的 record1 儲存由 saveRecordBatch 包在 mysql2 transaction，保留原本「先存入、checknote 提示」流程。寫入後以 SeedsReviewService::validateCensus 重查整期有效資料並更新有差異的 checknote，同批及與已存資料重複的所有列皆標示「重複。」；刪除後亦重查，清除已解決的重複提示。回傳 partial 代表資料已儲存，前端套用完整後端資料後在檢查欄定位，不改為 HTTP 422 或整批阻擋。admin_deleted 列不納入有效資料驗證，正式表／UNKNOWN 的儲存規則不變。工作表須為 InnoDB。
+`SeedsSaveController::savedata()`／`savedata1()` 的 record1 儲存由 saveRecordBatch 包在 mysql2 transaction，保留原本「先存入、checknote 提示」流程。寫入後以 SeedsReviewService::validateCensus 重查整期有效資料並更新有差異的 checknote，同批及與已存資料重複的所有列皆標示「重複。」；刪除後亦重查，清除已解決的重複提示。回傳 partial 代表資料已儲存，前端套用完整後端資料後在檢查欄定位，不改為 HTTP 422 或整批阻擋。admin_deleted 列不納入有效資料驗證。工作表須為 InnoDB。
+
+正式表與 UNKNOWN 正式資料的儲存同樣包在 mysql2 transaction（fixlog 為 MyISAM，不受回滾影響），但重複不採「先存再標示」：`SeedsSaveController::formalDuplicateResponse()` 在任何寫入（含刪除 nothing）之前，以本次送出套用後的狀態檢查新增列與改變 census＋trap＋csp＋code 的列，有重複即整批回傳 `ok: false`。`fulldata` 目前無此組合的唯一鍵。測試見 `tests/Unit/FushanSeedsFormalDuplicateSaveTest.php`。
 
 `2026_12_15_000001_allow_fs_seed_record_duplicates_for_validation` 將 record1 的 census＋trap＋csp＋code 唯一索引改為一般索引，不修改資料；先建立一般索引，再移除舊唯一索引，保留 census 外鍵所需索引。初建工作流程的 migration 亦改建一般索引。row_uuid 與審核列 id 關聯維持原規則，輸入檢查、送審與結案仍由程式驗證重複；down 若存在任何重複組合（含審核刪除列）即停止，不刪除資料來恢復唯一索引。部署須先 audit、備份，再從預設連線執行 migration；先前失敗批次可能已部分寫入，須依紀錄紙核對，不自動合併或重送。
 

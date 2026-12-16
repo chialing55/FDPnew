@@ -255,7 +255,100 @@ class SeedsSaveController extends Controller
 
     private function saveRecordBatch(string $type, callable $save): array
     {
-        return $type === 'record' ? DB::connection('mysql2')->transaction($save) : $save();
+        return DB::connection('mysql2')->transaction($save);
+    }
+
+    /**
+     * 正式資料寫入前，以「本次送出全部套用後」的狀態檢查 census＋trap＋csp＋code。
+     * 只檢查新增列與改變組合的既有列，歷史重複列仍可修改其他欄位或改成不重複。
+     */
+    private function formalDuplicateResponse(array $data, string $requestCensus): ?array
+    {
+        $key = fn ($census, $trap, $csp, $code): string => mb_strtolower(implode('|', [
+            trim((string) $census),
+            SeedTrap::normalize($trap),
+            trim((string) $csp),
+            trim((string) $code) === '' ? '0' : trim((string) $code),
+        ]));
+
+        $ids = collect($data)->pluck('id')->filter()->unique()->all();
+        $existing = FsSeedsFulldata::whereIn('id', $ids)->get()->keyBy('id');
+        $changedKeys = [];
+        $touched = [];
+        $censuses = [];
+
+        foreach ($data as $index => $item) {
+            $item = $this->normalizeSeedInputRow((array) $item);
+            $original = $item['id'] !== '' && $item['id'] !== null ? $existing->get($item['id']) : null;
+
+            if ($original === null) {
+                if (trim((string) $item['trap']) === '') {
+                    continue;
+                }
+                $item['census'] = $this->resolveSeedsCensus('fulldata', $item, $requestCensus);
+            }
+
+            $newKey = $key($item['census'], $item['trap'], $item['csp'], $item['code']);
+
+            if ($original !== null) {
+                if ($newKey === $key($original->census, $original->trap, $original->csp, $original->code)) {
+                    continue;
+                }
+                $changedKeys[$original->id] = $newKey;
+            }
+
+            $censuses[] = $item['census'];
+            if (trim((string) $item['csp']) !== 'nothing') {
+                $touched[$index] = ['key' => $newKey, 'row' => $item];
+            }
+        }
+
+        if ($touched === []) {
+            return null;
+        }
+
+        $counts = [];
+        $stored = FsSeedsFulldata::query()
+            ->whereIn('census', array_values(array_unique($censuses)))
+            ->lockForUpdate()
+            ->get(['id', 'census', 'trap', 'csp', 'code']);
+
+        foreach ($stored as $row) {
+            if (isset($changedKeys[$row->id])) {
+                continue;
+            }
+            $rowKey = $key($row->census, $row->trap, $row->csp, $row->code);
+            $counts[$rowKey] = ($counts[$rowKey] ?? 0) + 1;
+        }
+        // 改變組合的既有列以新組合計入（來源 census 可能不在上面的查詢範圍）。
+        foreach ($changedKeys as $newKey) {
+            $counts[$newKey] = ($counts[$newKey] ?? 0) + 1;
+        }
+        foreach ($touched as $index => $entry) {
+            if (! isset($existing[$entry['row']['id']])) {
+                $counts[$entry['key']] = ($counts[$entry['key']] ?? 0) + 1;
+            }
+        }
+
+        $errors = [];
+        foreach ($touched as $index => $entry) {
+            if ($counts[$entry['key']] > 1) {
+                $row = $entry['row'];
+                $trap = SeedTrap::normalize($row['trap']);
+                $errors["data.{$index}.csp"] = ["census {$row['census']}／Trap {$trap}／{$row['csp']}／Code {$row['code']} 重複。"];
+            }
+        }
+
+        if ($errors === []) {
+            return null;
+        }
+
+        return [
+            'ok' => false,
+            'status' => 'error',
+            'message' => '同一 census 的 Trap、種類與類別不可重複，本次資料全部未儲存，請修正後再儲存。',
+            'errors' => $errors,
+        ];
     }
 
     //已輸入資料的修改與儲存
@@ -276,6 +369,9 @@ class SeedsSaveController extends Controller
         $spinfo = $this->spinfo();
         $requestCensus = (string) ($request->input('currentCensus') ?? '');
         $this->authorizeRecordChange($type, $requestCensus);
+        if ($type === 'fulldata' && ($rejected = $this->formalDuplicateResponse($data, $requestCensus))) {
+            return $rejected;
+        }
         $ids = collect($data)->pluck('id')->filter()->unique()->toArray();
 
         // 一次取得舊資料，用 id 建立 map
@@ -443,6 +539,10 @@ class SeedsSaveController extends Controller
         $data = $data_all['data'];
         $requestCensus = (string) ($request->input('currentCensus') ?? '');
         $this->authorizeRecordChange($type, $requestCensus);
+
+        if ($type === 'fulldata' && ($rejected = $this->formalDuplicateResponse($data, $requestCensus))) {
+            return $rejected;
+        }
 
         $user = $this->actorAccount($request);
 

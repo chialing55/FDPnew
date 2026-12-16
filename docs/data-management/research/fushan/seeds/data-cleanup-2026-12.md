@@ -110,6 +110,8 @@
 - migration 測試時，本機上述 6 期已符合新算法；另於交易中重現原值驗證可正確整理，測試後回滾。
 - 完整算法、範例、欄位定義與回復方式見 [調查日期與歸屬算法](survey-date-assignment.md)。
 
+2026-12-16 的正式資料重複與 `nothing` 修復另見[資料修復紀錄](data-corrections.md)。
+
 ## 整理檔案與 migration 對照
 
 | 整理項目 | 詳細文件 | migration |
