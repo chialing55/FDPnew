@@ -1,9 +1,13 @@
 # 福山哈盆溪每木資料上傳
 
-> 文件維護日期：2026-12-03
+> 文件維護日期：2026-12-16
 > 頁面：福山哈盆溪｜每木 → 資料上傳｜權限：具有該工作項目權限的管理員
 
 本頁保存 1999 年歷史物種、植株背景及調查資料，供紀錄紙與後續調查流程使用。上傳時套用已確認的格式整理，不自動連結共用植物名錄。頁面依[資料上傳介面規範](../../../interface-specs/data-upload.md)。
+
+## 上傳處理說明頁
+
+資料上傳頁「匯入說明」提供「查看各資料表用途與上傳處理說明」連結，開啟獨立頁面 `admin.hapen.tree.upload.guide`（`/admin/hapen/tree/upload/guide`），並提供返回上傳連結。沿用登入、帳號核准、`scope:hapen,tree` 與管理員限制，主導覽維持「資料上傳」選取。版面沿用[流程與注意事項共用格式](../../../interface-specs/data-entry-notice.md)的頁首摘要（`workspace-note`／`workspace-notice-list`）、共用卡片 grid 與 `text_box` 卡片（`h2 + hr`），共同流程與較長的修正說明跨兩欄，不新增專屬樣式。內容包含各表用途、原始／主要資料分層、驗證與空值整理、小區衍生、已確認人工修正，以及後續工作表與重傳限制；不執行匯入或資料修改。頁面為 `resources/views/pages/hapen/tree/upload-guide.blade.php`。
 
 ## 目前狀態
 

@@ -28,6 +28,15 @@ class TreeUploadController extends Controller
         ]);
     }
 
+    public function guide()
+    {
+        return view('pages.hapen.tree.upload-guide', [
+            'site' => 'hapen', 'module' => 'tree', 'siteName' => '福山哈盆溪',
+            'project' => '每木', 'page' => 'upload',
+            'sitec' => '福山哈盆溪', 'user' => auth()->user()?->name ?? '',
+        ]);
+    }
+
     public function store(Request $request, string $dataset, TreeCsvImporter $importer)
     {
         abort_unless(isset(TreeCsvImporter::HEADERS[$dataset]), 404);

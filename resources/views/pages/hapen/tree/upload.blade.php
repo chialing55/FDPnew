@@ -8,6 +8,7 @@
     </x-workspace-page-header>
     <section class="workspace-note workspace-upload-flow">
         <h6>匯入說明</h6>
+        <p><a href="{{ route('admin.hapen.tree.upload.guide') }}">查看各資料表用途與上傳處理說明</a></p>
         <ol>
             <li>選擇對應的 CSV，首列欄位名稱與順序須與下方說明一致。</li>
             <li>base 與 1999 調查先保留原值於 _raw，再產生主要資料；空白與 NA 只在主要資料中轉為空值。</li>

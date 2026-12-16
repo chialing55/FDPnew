@@ -122,6 +122,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         Route::redirect('/', '/admin/hapen/tree/documents')->name('index');
         Route::get('/documents', [\App\Http\Controllers\Hapen\TreeRecordPaperController::class, 'index'])->name('documents');
         Route::get('/record-paper', [\App\Http\Controllers\Hapen\TreeRecordPaperController::class, 'download'])->name('record-paper');
+        Route::get('/upload/guide', [\App\Http\Controllers\Hapen\TreeUploadController::class, 'guide'])->middleware('admin')->name('upload.guide');
         Route::get('/upload', [\App\Http\Controllers\Hapen\TreeUploadController::class, 'index'])->middleware('admin')->name('upload');
         Route::post('/upload/{dataset}', [\App\Http\Controllers\Hapen\TreeUploadController::class, 'store'])->middleware('admin')->name('upload.store');
         Route::get('/entry', [ResearchWorkspaceController::class, 'hapenTree'])->defaults('page', 'entry')->name('entry');
