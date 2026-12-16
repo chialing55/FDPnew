@@ -1537,7 +1537,7 @@ class SeedlingController extends Controller
             ['name' => 'ht', 'meaning' => '苗高。', 'source' => 'seedling_records.ht', 'note' => '可能包含 999、-1、-2、-4、-6、-7 等特殊值。'],
             ['name' => 'cotno', 'meaning' => '子葉數。', 'source' => 'seedling_records.cotno', 'note' => '可能包含與 ht 對應的負值代碼。'],
             ['name' => 'leafno', 'meaning' => '真葉數。', 'source' => 'seedling_records.leafno', 'note' => '99 表示超過 50；亦可能包含負值代碼。'],
-            ['name' => 'ind', 'meaning' => '主幹或萌蘗枝號。', 'source' => 'seedling_stems.ind', 'note' => '枝幹層級資料，須搭配 tag、mtag 與 sprout。'],
+            ['name' => 'ind', 'meaning' => '該編號的小苗數量。', 'source' => 'seedling_stems.ind', 'note' => '枝幹層級資料；多數為 1。'],
             ['name' => 'note', 'meaning' => '本次調查備註。', 'source' => 'seedling_records.note', 'note' => '空值輸出為空字串；內容可能包含歷史用語。'],
             ['name' => 'recruit', 'meaning' => '招募或新舊苗類型。', 'source' => 'seedling_records.recruit', 'note' => 'R、O、T、S、N；S 表示原小苗長大至 DBH > 1 cm，須依 census 與 note 判讀。'],
             ['name' => 'status', 'meaning' => '本次調查狀態。', 'source' => 'seedling_records.status', 'note' => 'A 存活、G 見環不見苗、D 死亡、N 消失；空白與各代碼意義不同。'],

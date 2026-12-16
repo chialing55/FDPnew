@@ -520,10 +520,14 @@ class SeedlingSaveController extends Controller
         $updatedRows = $db->table('record1')->whereIn('id', array_keys($updates))->get()->keyBy('id');
         $relatedGroups = [];
         $validatedRows = [];
+        // 先逐列檢查欄位，錯誤才能定位到實際填錯的列。
+        foreach ($updates as $id => $update) {
+            $errorContext = 'workRows.'.$update['index'];
+            validator((array) $updatedRows->get($id), $this->seedlingWorkRules())->validate();
+        }
         foreach ($updates as $id => $update) {
             $errorContext = 'workRows.'.$update['index'];
             $row = (array) $updatedRows->get($id);
-            validator($row, $this->seedlingWorkRules())->validate();
             $parts = explode('.', $row['tag']);
             if ($parts[0] !== $row['mtag'] || count($parts) > 2 || ($row['sprout'] === 'TRUE') !== (count($parts) === 2)
                 || (isset($parts[1]) && $parts[1] === '')) {
@@ -549,7 +553,11 @@ class SeedlingSaveController extends Controller
                     // 主幹異動時一併核對其有效分支，避免留下不一致的關係。
                     if (($relatedRow->id != $id && $relatedRow->sprout !== 'TRUE') || isset($validatedRows[$relatedRow->id])) continue;
                     $validation = $validator->managementRecord((array) $relatedRow, $main ? (array) $main : null);
-                    if ($validation['pass'] !== '1') throw new \DomainException($validation['datasavenote']);
+                    if ($validation['pass'] !== '1') {
+                        // 同株分支的錯誤標在該分支本身的送出列。
+                        if (isset($updates[$relatedRow->id])) $errorContext = 'workRows.'.$updates[$relatedRow->id]['index'];
+                        throw new \DomainException($validation['datasavenote']);
+                    }
                     $validatedRows[$relatedRow->id] = true;
                 }
             }

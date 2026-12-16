@@ -90,7 +90,8 @@ class SeedlingImportService
         $first = $rows->first();
         $suffix = $first ? sprintf('%04d%02d', $first->year, $first->month) : '';
         $counts = ['records' => $rows->count(), 'deleted' => $this->db()->table('record1')->whereNotNull('deleted_at')->count(),
-            'individuals' => 0, 'stems' => 0, 'cov' => $this->db()->table('slcov1')->count()];
+            'individuals' => 0, 'stems' => 0, 'cov' => $this->db()->table('slcov1')->count(),
+            'roll' => $this->db()->table('slroll1')->count()];
         if ($rows->isEmpty()) $this->issue($issues, 'record1 沒有有效的待匯入資料。');
         if ($censuses->count() !== 1 || $census < 1) $this->issue($issues, '工作資料必須只有一個有效 census。');
         if ($periods->count() !== 1 || !$first || !checkdate((int) $first->month, 1, (int) $first->year)) {
@@ -213,6 +214,19 @@ class SeedlingImportService
             }
         }
         if ($existingCov->keys()->diff($covGroups->keys())->isNotEmpty()) $this->issue($issues, '本期正式覆蓋度含工作表以外的 Trap／Plot，請先盤點。');
+        $rolls = $this->db()->table('slroll1')->orderBy('id')->get();
+        foreach ($rolls as $row) {
+            $validation = app(SeedlingEntryValidator::class)->ring((array) $row);
+            if ($validation['pass'] !== '1') $this->issue($issues, '撿到環 ' . $row->tag . '：' . strip_tags($validation['datasavenote']));
+        }
+        if (!Schema::connection('mysql3')->hasTable('seedling_roll')) {
+            $this->issue($issues, '正式撿到環表 seedling_roll 不存在，請先執行 migration。');
+        } else {
+            $existingRolls = $this->db()->table('seedling_roll')->where('census', $census)->get();
+            if ($existingRolls->isNotEmpty() && (!$resuming || $this->rollSignature($existingRolls) !== $this->rollSignature($rolls, $census))) {
+                $this->issue($issues, '同一期次已有撿到環資料或內容不符，請先盤點。');
+            }
+        }
         $counts['individuals'] = count($newIndividuals);
         $counts['stems'] = count($newStems);
         return compact('issues', 'census', 'suffix', 'counts', 'resuming') + ['official_census' => $official];
@@ -222,6 +236,22 @@ class SeedlingImportService
     {
         $fields = ['census', 'tag', 'year', 'month', 'date', 'ht', 'cotno', 'leafno', 'recruit', 'status', 'note'];
         return array_intersect_key($row, array_flip($fields));
+    }
+
+    private function rollValues(object $row, int $census): array
+    {
+        return ['census' => $census, 'year' => $row->year, 'month' => $row->month, 'date' => $row->date,
+            'trap' => $row->trap, 'plot' => $row->plot, 'tag' => $row->tag,
+            'note' => trim((string) $row->note) === '' ? null : $row->note];
+    }
+
+    /** 撿到環可重複記錄同一 tag，以排序後的內容清單核對。 */
+    private function rollSignature($rows, ?int $census = null): array
+    {
+        return collect($rows)->map(function ($row) use ($census) {
+            $values = $census === null ? $this->rollValues($row, (int) $row->census) : $this->rollValues($row, $census);
+            return json_encode(array_map(fn ($value) => (string) $value, $values));
+        })->sort()->values()->all();
     }
 
     private function matches(array $existing, array $values): bool
@@ -318,6 +348,15 @@ class SeedlingImportService
             elseif ($existing->count() !== 1 || !$this->matches((array) $existing->first(), $values)) {
                 throw new \DomainException('已匯入的覆蓋度內容不符：' . $row->trap . '/' . $row->plot);
             }
+        }
+        $rolls = $this->db()->table('slroll1')->orderBy('id')->get();
+        $existingRolls = $this->db()->table('seedling_roll')->where('census', $census)->get();
+        if ($existingRolls->isEmpty() && $rolls->isNotEmpty()) {
+            $this->db()->table('seedling_roll')->insert($rolls->map(fn ($row) => $this->rollValues($row, $census)
+                + ['created_at' => $stamp, 'updated_id' => $actor])->all());
+        }
+        if ($this->rollSignature($this->db()->table('seedling_roll')->where('census', $census)->get()) !== $this->rollSignature($rolls, $census)) {
+            throw new \DomainException('撿到環匯入後核對失敗。');
         }
         // 檢查每筆來源都有有效且一致的正式列，才進入重建與清理。
         $officialRecords = $this->active('seedling_records')->where('census', $census)->get()->groupBy('tag');
@@ -438,7 +477,7 @@ class SeedlingImportService
         $groups = [];
         foreach ($schema->getTableListing() as $table) {
             $table = basename(str_replace('.', '/', $table));
-            if (!preg_match('/^(record|slrecord|slcov|seedling)_(\d{6})$/D', $table, $match)) continue;
+            if (!preg_match('/^(record|slrecord|slcov|slroll|seedling)_(\d{6})$/D', $table, $match)) continue;
             $groups[$match[2]][$match[1]] = $table;
         }
         $identified = [];
@@ -466,13 +505,13 @@ class SeedlingImportService
         foreach ($groups as $suffix => $tables) {
             if (in_array($identified[$suffix], $keep, true)) continue;
             // 先刪附屬表，最後刪識別期次的表；中斷重試仍可辨識剩餘群組。
-            foreach (['slcov', 'seedling', 'record', 'slrecord'] as $prefix) {
+            foreach (['slroll', 'slcov', 'seedling', 'record', 'slrecord'] as $prefix) {
                 if (isset($tables[$prefix])) {
                     $schema->drop($tables[$prefix]);
                     $dropped++;
                 }
             }
         }
-        return 'slroll 備份全部保留；其餘已保留最近四次調查備份，刪除 ' . $dropped . ' 張較早備份表。';
+        return '已保留最近四次調查備份，刪除 ' . $dropped . ' 張較早備份表。';
     }
 }

@@ -24,7 +24,7 @@ class FushanSeedlingImportTest extends TestCase
         DB::purge('mysql3');
         $schema = DB::connection('mysql3')->getSchemaBuilder();
         foreach (['slrecord', 'record1', 'record2', 'slcov1', 'slcov2', 'slroll1', 'slroll2',
-            'seedling_records', 'seedling_stems', 'seedling_individuals', 'seedling_cov', 'seedling'] as $name) {
+            'seedling_records', 'seedling_stems', 'seedling_individuals', 'seedling_cov', 'seedling_roll', 'seedling'] as $name) {
             $schema->create($name, function ($table) {
                 $table->increments('id');
                 foreach (['census', 'year', 'month', 'date', 'tag', 'mtag', 'trap', 'plot', 'csp', 'spcode', 'branch', 'ind',
@@ -121,8 +121,8 @@ class FushanSeedlingImportTest extends TestCase
         $this->assertStringNotContainsString(route('admin.fushan.seedling.entry.prepare'), $empty);
         $this->assertStringNotContainsString('name="_token"', $empty);
         $this->assertStringNotContainsString('起始 Trap', $empty);
-        $ready = \Illuminate\Support\Facades\Blade::render($template, ['census' => 60]);
-        $this->assertStringContainsString('下載第60次調查的紀錄紙', $ready);
+        $ready = \Illuminate\Support\Facades\Blade::render($template, ['census' => 60, 'recordSurveyYm' => '2026-02']);
+        $this->assertStringContainsString('下載第60次調查 (2026-02) 的紀錄紙', $ready);
         $this->assertStringContainsString('起始 Trap', $ready);
         $this->assertStringNotContainsString(route('admin.fushan.seedling.doc.prepare'), $ready);
     }
@@ -375,6 +375,7 @@ class FushanSeedlingImportTest extends TestCase
     {
         $service = app(SeedlingImportService::class);
         $db = DB::connection('mysql3');
+        $this->insertRolls([['tag' => 'R1', 'plot' => 1], ['tag' => 'R1', 'plot' => 2]]);
         // 在匯入後、重建時失敗，工作表仍保留。
         $db->getSchemaBuilder()->drop('seedling');
         try {
@@ -383,6 +384,7 @@ class FushanSeedlingImportTest extends TestCase
         } catch (\Throwable $e) {
             $this->assertSame(2, $db->table('seedling_records')->count());
             $this->assertSame(1, $db->table('seedling_cov')->count());
+            $this->assertSame(2, $db->table('seedling_roll')->count());
             $this->assertSame(1, $db->table('record1')->count());
         }
         $db->statement('CREATE TABLE seedling AS SELECT * FROM seedling_records WHERE 1=0');
@@ -390,6 +392,43 @@ class FushanSeedlingImportTest extends TestCase
         $this->assertSame('completed', $result['stage']);
         $this->assertSame(2, $db->table('seedling_records')->count());
         $this->assertSame(1, $db->table('seedling_cov')->count());
+        $this->assertSame(2, $db->table('seedling_roll')->count());
+    }
+
+    private function insertRolls(array $rows): void
+    {
+        foreach (['slroll1', 'slroll2'] as $table) {
+            foreach ($rows as $row) DB::connection('mysql3')->table($table)->insert($row + [
+                'year' => 2026, 'month' => 2, 'date' => '2026-02-03', 'trap' => 1, 'plot' => 1, 'note' => '', 'updated_id' => 'entry',
+            ]);
+        }
+    }
+
+    public function test_rings_are_imported_with_census_and_duplicate_tags_are_kept(): void
+    {
+        $this->insertRolls([['tag' => 'J507', 'plot' => 2], ['tag' => 'J507', 'plot' => 3, 'note' => '撿到環。']]);
+        $result = app(SeedlingImportService::class)->run('tester');
+        $this->assertSame('completed', $result['stage']);
+        $this->assertSame(2, $result['counts']['roll']);
+        $rolls = DB::connection('mysql3')->table('seedling_roll')->orderBy('plot')->get();
+        $this->assertCount(2, $rolls);
+        $this->assertEquals([60, 60], $rolls->pluck('census')->all());
+        $this->assertSame(['J507', 'J507'], $rolls->pluck('tag')->all());
+        $this->assertNull($rolls[0]->note);
+        $this->assertSame('撿到環。', $rolls[1]->note);
+        $this->assertSame('tester', $rolls[0]->updated_id);
+        $this->assertSame(2, DB::connection('mysql3')->table('slroll_202602')->count());
+        $this->assertSame(0, DB::connection('mysql3')->table('slroll1')->count());
+    }
+
+    public function test_existing_rings_for_the_census_block_import_before_writes(): void
+    {
+        $db = DB::connection('mysql3');
+        $this->insertRolls([['tag' => 'R1']]);
+        $db->table('seedling_roll')->insert(['census' => 60, 'year' => 2026, 'month' => 2, 'date' => '2026-02-03', 'trap' => 1, 'plot' => 1, 'tag' => 'OLD']);
+        $issues = app(SeedlingImportService::class)->check()['issues'];
+        $this->assertContains('同一期次已有撿到環資料或內容不符，請先盤點。', array_column($issues, 'message'));
+        $this->assertSame(1, $db->table('seedling_records')->count());
     }
 
     public function test_retention_uses_census_not_table_suffix_and_keeps_four_surveys(): void
@@ -406,22 +445,17 @@ class FushanSeedlingImportTest extends TestCase
         foreach (['202101', '202302'] as $suffix) foreach (['slrecord', 'slcov', 'seedling'] as $prefix) $this->assertFalse($schema->hasTable($prefix . '_' . $suffix));
         foreach (['202402', '202408', '202502'] as $suffix) $this->assertTrue($schema->hasTable('slrecord_' . $suffix));
         $this->assertTrue($schema->hasTable('record_202602'));
-        foreach (['202101', '202302', '202402', '202408', '202502', '202602'] as $suffix) $this->assertTrue($schema->hasTable('slroll_' . $suffix));
+        foreach (['202101', '202302'] as $suffix) $this->assertFalse($schema->hasTable('slroll_' . $suffix));
+        foreach (['202402', '202408', '202502', '202602'] as $suffix) $this->assertTrue($schema->hasTable('slroll_' . $suffix));
     }
 
-    public function test_orphan_mixed_period_slroll_backup_is_preserved_and_does_not_block_retention(): void
+    public function test_slroll_backup_without_identifiable_census_prevents_old_backup_deletion(): void
     {
         $db = DB::connection('mysql3');
         $db->statement('CREATE TABLE slroll_201908 AS SELECT * FROM slroll1');
-        $db->table('slroll_201908')->insert([
-            ['id' => 1, 'year' => 2019, 'month' => 2, 'tag' => 'OLD1'],
-            ['id' => 2, 'year' => 2019, 'month' => 8, 'tag' => 'OLD2'],
-        ]);
-        $before = $db->table('slroll_201908')->get()->toJson();
         $result = app(SeedlingImportService::class)->run('tester');
-        $this->assertStringContainsString('slroll 備份全部保留', $result['retention']);
-        $this->assertStringNotContainsString('未執行', $result['retention']);
-        $this->assertSame($before, $db->table('slroll_201908')->get()->toJson());
+        $this->assertStringContainsString('未刪除舊備份', $result['retention']);
+        $this->assertTrue($db->getSchemaBuilder()->hasTable('slroll_201908'));
         $this->assertTrue($db->getSchemaBuilder()->hasTable('slroll_202602'));
     }
 

@@ -1,8 +1,8 @@
 # 福山小苗資料說明
 
-> 文件維護日期：2026-11-20
+> 文件維護日期：2026-12-16
 
-本文件說明福山小苗長期使用的資料模型、雙次輸入工作表及欄位代碼。操作方式見[資料輸入](data-entry.md)，紀錄紙見[相關文件](related-documents.md)，管理員匯入流程見[資料處理](data-processing.md)。
+本文件說明福山小苗長期使用的資料模型、雙次輸入工作表及欄位代碼。各資料表欄位見[資料字典](data-dictionary.md)，操作方式見[資料輸入](data-entry.md)，紀錄紙見[相關文件](related-documents.md)，管理員匯入流程見[資料處理](data-processing.md)。
 
 ## 一、調查範圍
 
@@ -21,7 +21,7 @@ X／Y 的 `-1` 表示座標缺資料，與有效座標 `0` 不同；匯入檢查
 
 ### `seedling_stems`
 
-保存枝幹層級資料，包括 `mtag`、`tag`、枝號 `ind`、是否萌蘗 `sprout`、改號目標 `merge_to`（nullable unsigned int，指向目標 Stem id）及軟刪除狀態。一個個體可以有主幹及多個萌蘗枝幹。
+保存枝幹層級資料，包括 `mtag`、`tag`、分支號 `branch`、該編號小苗數量 `ind`、是否萌蘗 `sprout`、改號目標 `merge_to`（nullable unsigned int，指向目標 Stem id）及軟刪除狀態。一個個體可以有主幹及多個萌蘗枝幹。
 
 ### `seedling_records`
 
@@ -29,9 +29,13 @@ X／Y 的 `-1` 表示座標缺資料，與有效座標 `0` 不同；匯入檢查
 
 ### `seedling_cov`
 
-保存 census、年、月、Trap／Plot 的調查日期、地表覆蓋度 `cov`、冠層光度 `canopy`、note 與更新者。
+保存 census、年、月、Trap／Plot 的調查日期、地表覆蓋度 `cov`、覆蓋高度 `ht`、冠層光度 `canopy` 與 note；不含更新者欄位。`ht` 為歷史調查資料，現已不調查，保留欄位與既有資料，新匯入固定寫 0。
 
 census 為必要的調查期次，與 seedling_records 使用同一期次；保留既有年月及日期欄位。歷史資料依 seedling_records 的 year／month 唯一對應回填，無法唯一對應時 migration 停止。第 58 次調查年份更正與覆蓋度歷史 census 回填的條件、migration 及驗證見[資料修復紀錄](data-corrections.md)。
+
+### `seedling_roll`
+
+保存每次調查撿到的環：census、年、月、日期、Trap、Plot、tag、note、更新者及時間。同一期次可重複記錄同一 tag（例如同日在不同 Plot 撿到），不設 census＋tag 唯一鍵；tag 不一定對應現有枝幹，不設外鍵。匯入大表時由 `slroll1` 寫入並帶入本次 census。census 46～60 的歷史資料由原各期 `slroll_YYYYMM` 合併，見[資料修復紀錄](data-corrections.md#2026-12-16撿到環歷史表合併為-seedling_roll)。
 
 ### `seedling`
 
@@ -45,7 +49,7 @@ census 為必要的調查期次，與 seedling_records 使用同一期次；保�
 | --- | --- | --- | --- |
 | 小苗調查 | `record1` | `record2` | individuals、stems、records |
 | 樣區環境 | `slcov1` | `slcov2` | `seedling_cov` |
-| 撿到環 | `slroll1` | `slroll2` | 無獨立正式大表；匯入前留存與查核 |
+| 撿到環 | `slroll1` | `slroll2` | `seedling_roll` |
 
 `record1／record2` 由最新一期正式資料依紀錄紙共用篩選規則初始化，不另建 slrecord 中介表。工作表不是正式資料；未完成兩次輸入、比對與管理員匯入前，不會出現在正式資料檢視及下載結果。
 
@@ -93,7 +97,7 @@ Status 的研究代碼為 A／G／D／N；T／S 屬於 Recruit。新增苗 Recru
 ## 五、萌蘗與枝幹
 
 - `sprout = False` 表示種子苗或主幹；`sprout = True` 表示萌蘗枝幹。
-- 枝號採「主幹.分枝」概念管理，同一個體各枝幹使用不同 tag／ind。
+- 枝號採「主幹.分枝」概念管理，同一個體各枝幹使用不同 tag，分支號記於 `branch`（主幹為 0）。
 - 個體層級的 Trap、Plot、物種與位置由 `mtag` 對應；枝幹層級資料由 tag 對應。
 - 個體仍存活但某枝幹死亡時可使用 `-7`，不能把整株狀態誤改為死亡。
 - 已死個體若出現新萌蘗且正式資料中沒有可用主幹，須交由資料管理員處理。
@@ -109,6 +113,7 @@ Status 的研究代碼為 A／G／D／N；T／S 屬於 Recruit。新增苗 Recru
 ## 七、相關文件
 
 - [相關文件](related-documents.md)：紀錄紙、種子網分布圖及輸入資料檢查流程。
+- [資料字典](data-dictionary.md)：各資料表欄位、型態、鍵值與關聯。
 - [資料輸入](data-entry.md)：第一次、第二次輸入及比對。
 - [資料處理](data-processing.md)：資料修改、資料匯入大表與工作表整理。
 - [資料檢視](data-viewer.md)：正式整併資料的查詢與篩選。
@@ -117,6 +122,6 @@ Status 的研究代碼為 A／G／D／N；T／S 屬於 Recruit。新增苗 Recru
 
 ## 操作中資料表的儲存引擎
 
-`record1／record2`、`slcov1／slcov2`、`slroll1／slroll2`、`seedling_individuals`、`seedling_stems`、`seedling_records`、`seedling_cov` 及現行 `seedling` 統一使用 InnoDB。migration `2026_12_14_000003_use_innodb_for_fs_seedling_active_tables` 只轉換明列且已存在的表，不改欄位、資料或歷史備份；已是 InnoDB 者略過。新建 record1／2 明確指定 InnoDB，seedling 重建保留既有 InnoDB 表，只更換資料。
+`record1／record2`、`slcov1／slcov2`、`slroll1／slroll2`、`seedling_individuals`、`seedling_stems`、`seedling_records`、`seedling_cov`、`seedling_roll` 及現行 `seedling` 統一使用 InnoDB。migration `2026_12_14_000003_use_innodb_for_fs_seedling_active_tables` 只轉換明列且已存在的表，不改欄位、資料或歷史備份；已是 InnoDB 者略過。新建 record1／2 明確指定 InnoDB，seedling 重建保留既有 InnoDB 表，只更換資料。
 
 歷史備份與已停用的 slrecord 中介表維持原引擎，不強制轉為 MyISAM；新備份使用 CREATE TABLE LIKE 時沿用來源的 InnoDB。引擎轉換屬 DDL，執行前先備份，逐表轉換失敗時核對已完成範圍後重試，不可自動轉回 MyISAM。

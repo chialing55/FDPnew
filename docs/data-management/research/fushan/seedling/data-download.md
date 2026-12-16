@@ -1,6 +1,6 @@
 # 福山小苗資料下載
 
-> 文件維護日期：2026-12-14
+> 文件維護日期：2026-12-16
 
 > 權限：具有福山小苗工作項目及資料下載功能權限的使用者
 
@@ -20,7 +20,7 @@
 下載查詢下列正式資料：
 
 - `seedling_records`：census、調查日期、量測、Status、Recruit 與 Note。
-- `seedling_stems`：mtag、tag、枝號與 Sprout。
+- `seedling_stems`：mtag、tag、小苗數量 ind 與 Sprout。
 - `seedling_individuals`：Trap、Plot、物種及位置。
 
 三張表依 tag 與 mtag 連接，並排除已軟刪除的 records、stems 與 individuals。下載不是直接匯出第一次、第二次輸入工作表，也不是匯出 `seedling` 整併檢視表。

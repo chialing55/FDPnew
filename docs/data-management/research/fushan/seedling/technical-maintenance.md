@@ -119,9 +119,9 @@
 | --- | --- | --- |
 | 資料整理並匯入大表 | `SeedlingImport.php`、`SeedlingImportService.php`、`seedling-import.blade.php`、`seedling_import.blade.php` | 前置檢查、問題轉特殊修改、備份、正式匯入、整併表重建／備份、工作表清空及最近四次備份輪替；頁面使用共用工作區頁首與流程／檢查卡片 |
 
-SeedlingComparisonService 不保存比對通過紀錄；先完成比對為使用者操作流程，匯入不要求通過紀錄，仍檢查特殊修改完成旗標及實際資料關聯。SeedlingImport::mount 僅呼叫 preliminaryStatus 作唯讀前置確認：有效 record1 存在、日期全數填齊、特殊修改全部完成；未符合時留在本頁提醒並停用操作，不執行完整檢查或寫入。check／import 亦重新確認；未完成匯入進度則保留手動核對與接續能力。須手動按「開始檢查」，檢查通過前不允許匯入。SeedlingImport::check 自動將工作列的實際問題以「匯入前檢查：…」記入 alternote JSON 的 other，保留原內容、不重複附加並重設完成標記；列表每筆僅顯示一個問題，不提供輸入框或加入按鈕、不自動跳頁，由使用者自行前往特殊修改。檢查通過／匯入完成與失敗回饋使用 app-feedback-note 的 success／error 公版樣式，由 Locked 的 importNoteType 決定，不以訊息文字推斷。SeedlingImportService 以 current.json 保存階段與來源指紋、檔案鎖阻擋重入，備份核對完整內容，清空時鎖住工作表防止刪除變更／新資料；中斷重試核對既有內容後接續。操作中的資料表使用 InnoDB；DDL 與檔案進度仍不保證全流程 rollback，不可刪除進度檔重跑。備份名稱沿用年月，新 record 及舊 slrecord／slcov／seedling 依表內 census 保留最近四次，無法判定時停止輪替並提示；slroll 備份全部保留、不判定期次或刪除，本次 slroll 備份仍正常建立。
+SeedlingComparisonService 不保存比對通過紀錄；先完成比對為使用者操作流程，匯入不要求通過紀錄，仍檢查特殊修改完成旗標及實際資料關聯。SeedlingImport::mount 僅呼叫 preliminaryStatus 作唯讀前置確認：有效 record1 存在、日期全數填齊、特殊修改全部完成；未符合時留在本頁提醒並停用操作，不執行完整檢查或寫入。check／import 亦重新確認；未完成匯入進度則保留手動核對與接續能力。須手動按「開始檢查」，檢查通過前不允許匯入。SeedlingImport::check 自動將工作列的實際問題以「匯入前檢查：…」記入 alternote JSON 的 other，保留原內容、不重複附加並重設完成標記；列表每筆僅顯示一個問題，不提供輸入框或加入按鈕、不自動跳頁，由使用者自行前往特殊修改。檢查通過／匯入完成與失敗回饋使用 app-feedback-note 的 success／error 公版樣式，由 Locked 的 importNoteType 決定，不以訊息文字推斷。SeedlingImportService 以 current.json 保存階段與來源指紋、檔案鎖阻擋重入，備份核對完整內容，清空時鎖住工作表防止刪除變更／新資料；中斷重試核對既有內容後接續。操作中的資料表使用 InnoDB；DDL 與檔案進度仍不保證全流程 rollback，不可刪除進度檔重跑。備份名稱沿用年月，新 record 及舊 slrecord／slcov／slroll／seedling 依表內 census 保留最近四次，無法判定時停止輪替並提示。slroll1 匯入 seedling_roll 時以排序後的內容清單核對，允許同期重複 tag；檢查頁顯示撿到環筆數。
 
-正式表為 seedling_individuals、seedling_stems、seedling_records、seedling_cov；工作表與備份見 [資料說明](data-spec.md#三雙次輸入工作表)及 [資料處理](data-processing.md)。
+正式表為 seedling_individuals、seedling_stems、seedling_records、seedling_cov、seedling_roll；工作表與備份見 [資料說明](data-spec.md#三雙次輸入工作表)及 [資料處理](data-processing.md)。
 
 ## 資料檢視
 
@@ -140,7 +140,7 @@ SeedlingComparisonService 不保存比對通過紀錄；先完成比對為使用
 | 欄位設定 | `SeedlingController::seedlingDownloadFields()` | 共用下載標題列、後台欄位意義、來源與判讀提示 |
 | 匯出 | `SeedlingController::downloadAllSeedling()` | 正式三表查詢、軟刪除排除及 TXT 回應 |
 
-後台下載欄位表與 TXT 標題共用 `SeedlingController::seedlingDownloadFields()`；Status 說明限定 A／G／D／N，S 歸於 Recruit。起訖 census 由 validSeedlingResearchRange 整理為較小至較大值，檔名使用整理後範圍。本機實際產檔核對結果見[資料下載](data-download.md#下載後查核)；完整資料表資料字典尚待盤點。
+後台下載欄位表與 TXT 標題共用 `SeedlingController::seedlingDownloadFields()`；Status 說明限定 A／G／D／N，S 歸於 Recruit。起訖 census 由 validSeedlingResearchRange 整理為較小至較大值，檔名使用整理後範圍。本機實際產檔核對結果見[資料下載](data-download.md#下載後查核)；完整資料表結構見[資料字典](data-dictionary.md)。
 
 舊端點 `GET /admin/fushan/seedling/download/seedling` 無現有頁面連結或程式呼叫，已移除路由與 `downloadSeedling()`，不再提供整併表全欄位匯出。現行下載統一由下載頁的 `downloadAllSeedling()` 依 census 範圍輸出 19 欄白名單。
 

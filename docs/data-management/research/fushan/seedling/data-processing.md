@@ -40,8 +40,8 @@
 - 以主幹資料建立新 seedling_individuals；既有個體只同步主幹 record1 的 X／Y，分支 0／0 不覆寫個體位置。只有分支工作列時不更新個體座標。
 - 建立缺少的 seedling_stems，將本次調查寫入 seedling_records。
 - 將 slcov1 寫入 seedling_cov，帶入本次 census，保留既有年月及日期，不以工作列 id 寫入正式 id。覆蓋度 note 為 NULL 時轉為空字串，以符合正式表不可 NULL 的欄位；原始工作備份保留原值。
-- slroll 沒有獨立正式大表，保留工作資料備份供查核。
-- 核對每筆調查及覆蓋度，再由未刪除的正式三表重建完整 seedling 整併表；核對筆數並備份。
+- 將 slroll1 寫入 seedling_roll，帶入本次 census；同一 tag 可重複，note 空白存為 NULL，updated_id 為執行匯入者。本期 seedling_roll 已有資料時首次匯入阻擋；中斷重試時內容完全相同才略過，否則停止。
+- 核對每筆調查、覆蓋度及撿到環，再由未刪除的正式三表重建完整 seedling 整併表；核對筆數並備份。
 
 ## 匯入後備份與清空工作表
 
@@ -60,7 +60,7 @@
 
 ### 保留最近四次調查
 
-- 新調查建立 `record_YYYYMM`；既有 `slrecord_YYYYMM` 不改名，與 `record_YYYYMM`、`slcov_YYYYMM`、`seedling_YYYYMM` 一併辨識及輪替。`slroll_YYYYMM` 全部保留，不檢查期次、不參與輪替，也不因缺少其他同年月備份或混期而阻擋清理；本次 slroll 備份仍照常建立。
+- 新調查建立 `record_YYYYMM`；既有 `slrecord_YYYYMM` 不改名，與 `record_YYYYMM`、`slcov_YYYYMM`、`slroll_YYYYMM`、`seedling_YYYYMM` 一併辨識及輪替。`slroll_YYYYMM` 不含 census，依同年月其他備份判斷期次；只有 slroll 備份的年月無法判定，視為無法辨識。
 - 以 record 或舊 slrecord 備份內的單一 census 判斷期次；只有 seedling 快照可供識別時，因其含全部歷史，以最大 census 判斷快照期次。新舊 record 與 seedling 備份都有時 census 須一致。
 - 同年月上述新舊命名備份視為一組，依 census 保留最近四個不同期次，刪除更早的群組，不改表名，也不影響系統維運的 SQL／檔案備份。
 - 先確認全部群組可辨識，再刪除；缺乏 census、空備份、工作備份含多個 census、同組期次不一致或出現較新備份時，本次不自動刪除任何舊備份，顯示待確認提示。
