@@ -4,7 +4,7 @@
 
 > 分類：資料管理系統／研究工作項目／小苗實驗
 
-本文件說明小苗實驗長期使用的資料結構、狀態、量測值及各實驗差異。日常操作見[資料輸入](data-entry.md)，已完成的歷史資料整理與匯入過程見[歷史資料匯入整理](historical-data-import.md)，紀錄紙格式見[相關文件](related-documents.md#紀錄紙檔案)。
+本文件說明小苗實驗長期使用的資料結構、狀態、量測值及各實驗差異。各資料表實際欄位見[資料字典](data-dictionary.md)，日常操作見[資料輸入](data-entry.md)，已完成的歷史資料整理與匯入過程見[歷史資料匯入整理](historical-data-import.md)，紀錄紙格式見[相關文件](related-documents.md#紀錄紙檔案)。
 
 ## 一、實驗範圍
 
@@ -126,6 +126,8 @@ raw 與 cleaned 主要用於歷史來源追溯及必要時重建；日常月份�
 
 ## 六、量測識別值
 
+長度（溫室實驗紀錄紙稱高度）單位為公分（cm）。
+
 - 一般 A：保存實際量測值，`is_backfilled = false`。
 - 補登 A：適用量測欄位全部為 -1，`is_backfilled = true`。
 - D／G：適用量測欄位全部為 -4，`is_backfilled = false`。
@@ -179,6 +181,7 @@ raw 與 cleaned 主要用於歷史來源追溯及必要時重建；日常月份�
 
 ## 九、相關文件
 
+- [資料字典](data-dictionary.md)：各資料表欄位、型態、鍵值與關聯。
 - [歷史資料匯入整理](historical-data-import.md)：一次性的來源檔、raw／cleaned 整理、資料匯入大表流程與既有匯入結果。
 - [資料輸入](data-entry.md)：每月調查操作、欄位輸入與完成本期。
 - [相關文件](related-documents.md)：紀錄紙、來源與排序說明。

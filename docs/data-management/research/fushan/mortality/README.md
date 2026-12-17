@@ -1,10 +1,12 @@
 # 福山｜死亡率調查
 
-> 文件維護日期：2026-11-21
+> 文件維護日期：2026-12-17
 
 管理福山樹木健康、死亡率及備註調查。
 
 ## 文件目錄
+
+- [資料字典](data-dictionary.md)：本機全部資料表結構、鍵值、關聯與待確認事項。
 
 1. [死亡率調查資料說明](data-spec.md)
    - 調查設定、個體與雙次輸入工作表
@@ -40,7 +42,16 @@
 
 ## 待辦事項
 
-- [ ] 盤點各資料表的欄位、型態、鍵值、關聯、空值、預設值與用途，建立死亡率調查資料字典。
+- [ ] 檢查[資料字典](data-dictionary.md)的資料結構問題，確認後再決定是否修正：
+  - 歷史正式 `status` 有現行代碼外的 `NA`、`3`、`-`。
+  - 歷史正式值超出現行範圍：`branches` 385、`illumination` 12／21／30／34／44、`wounded_stem` 15、`liana` 1／2，`leaning` 亦有 10–150 以外的值；依原始調查紀錄確認，不自行正規化。
+  - 歷史 `living_length` 的 -1 是否表示缺量。
+  - 量測單位與定義：`dbh`、`living_length`、背景座標 `x`／`y` 的單位，`leaning` 角度基準，`liana` 與健康欄位的完整代碼釋義。
+  - 跨表欄位長度不一致：`data_batch_3`／`import_stage` 的 `stemid`、`map` 為 varchar(20)，`data_batch_3.csp` 為 varchar(20)，工作表與正式表為 varchar(50)；`import_stage` 的 `status`、`mode` 為 varchar(10)，短於工作表與正式表。
+  - `import_stage.team_id` 為有號 bigint，`teams.id` 為 bigint unsigned。
+  - `record1`／`record2` 沒有 census＋stemid 唯一鍵，是否需要補上。
+  - `comment_options.code` 可為 NULL 的標準選項是否需補代碼。
+  - `tree_individuals_base` 的用途及保存政策。
 - [ ] 將資料輸入頁內嵌的 Handsontable 建立、draft、分頁、儲存狀態及錯誤定位程式，改接共用 `data-entry/handsontable` Blade 元件與 `data-entry-grid.js`；保留死亡率專屬的欄位、調查團隊、備註及驗證規則。
 - [ ] 將雙次資料比對抽成可設定配對鍵、完成條件、排除資料、比對欄位及正規化規則的共用元件；死亡率只提供 `stemid`、Status 完成條件與專屬欄位設定，並同步評估福山小苗、GEO-TREES 及其他樣區的套用方式。
 - [ ] 完成正式死亡率資料的「資料修改」管理介面，包括欄位白名單、後端驗證、異動原因、修改前後紀錄、備份、刪除限制及回復程序。

@@ -4,36 +4,36 @@
 
 本文件列出福山種子雨各資料表的欄位、型態、鍵值、關聯、空值、預設值與用途。資料流、類別 Code 及工作流程見[資料說明](data-spec.md)。
 
-依本機 `fs_seeds`（connection `mysql2`）實際結構整理，2026-12-16 以 `SHOW CREATE TABLE` 及欄位值分布查核；筆數會隨調查變動，正式環境須另行核對。「空值」欄：NN 為 NOT NULL，N 為可為 NULL；未註明預設值者無預設。標示「待確認」者為結構或既有資料與文件、程式說明不一致，或意義尚未確認的項目。
+依本機 `fs_seeds`（connection `mysql2`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，追蹤於 README 待辦，不作為資料修正依據。
 
 ## 資料表總覽
 
 | 分類 | 資料表 | 引擎 | 單位／鍵 | 程式使用 |
 | --- | --- | --- | --- | --- |
 | 正式 | `fulldata` | InnoDB | census＋Trap＋csp＋code 分類資料，無該組合唯一鍵 | `FsSeedsFulldata` |
-| 備份 | `fulldata_code78_backup` | InnoDB | 2026-12-17 自 `fulldata` 移出的 code 7、8 共 84 列，結構同 `fulldata`，程式不讀寫 | 無 |
-| 期次 | `dateinfo` | InnoDB | 調查期次；`census` 唯一，無主鍵 | `FsSeedsDateinfo` |
+| 備份 | `fulldata_code78_backup` | InnoDB | 2026-12-17 自 `fulldata` 移出的 code 7、8，結構同 `fulldata`，程式不讀寫 | 無 |
+| 設定 | `dateinfo` | InnoDB | 調查期次；`census` 唯一，無主鍵 | `FsSeedsDateinfo` |
 | 工作 | `record1` | InnoDB | 未結案期次的分類輸入，結案後依 census 刪除 | `FsSeedsRecord1` |
-| 審核 | `review_items` | InnoDB | 人工檢查、補件與審查事件 | `FsSeedsReviewItem` |
-| 附件 | `census_files` | InnoDB | 期次掃描檔及審核照片 | `FsSeedsCensusFile` |
+| 紀錄 | `review_items` | InnoDB | 人工檢查、補件與審查事件 | `FsSeedsReviewItem` |
+| 紀錄 | `census_files` | InnoDB | 期次掃描檔及審核照片 | `FsSeedsCensusFile` |
 | 設定 | `splist` | MyISAM | 種子雨物種設定 | `FsSeedsSplist` |
 | 紀錄 | `fixlog` | MyISAM | 正式資料簡要異動紀錄 | `FsSeedsFixlog` |
-| UNKNOWN | `unknown` | MyISAM | UNKNOWN 名稱與描述 | `FsSeedsUnk` |
-| UNKNOWN | `unkphoto` | MyISAM | UNKNOWN 照片 | `FsSeedsUnkPhoto` |
-| 停用 | `record2` | MyISAM | 舊第二次輸入表，0 筆，無主鍵 | 現未使用 |
+| 設定 | `unknown` | MyISAM | UNKNOWN 名稱與描述 | `FsSeedsUnk` |
+| 設定 | `unkphoto` | MyISAM | UNKNOWN 照片 | `FsSeedsUnkPhoto` |
+| 停用 | `record2` | MyISAM | 舊第二次輸入表，無主鍵 | 現未使用 |
 | 備份 | `fulldata_back` | MyISAM | 正式資料備份，census 2～1075 | 程式未使用 |
 | 備份 | `fulldata_back2` | MyISAM | 正式資料備份，census 2～1107 | 程式未使用 |
 
-`review_items`、`census_files` 為 utf8mb4，其餘為 utf8mb3。
+字元集：`review_items`、`census_files` 為 utf8mb4，其餘為 utf8mb3。
 
 ## 關聯
 
 ```text
-dateinfo.census 1 ─── n record1.census               FK seed_record_census_foreign（ON DELETE RESTRICT）
-dateinfo.census 1 ─── n review_items.census          FK review_items_census_foreign（ON DELETE RESTRICT）
-dateinfo.census 1 ─── n census_files.census          FK census_files_census_foreign（ON DELETE RESTRICT）
+dateinfo.census 1 ─── n record1.census               FK seed_record_census_foreign（ON DELETE RESTRICT／ON UPDATE NO ACTION）
+dateinfo.census 1 ─── n review_items.census          FK review_items_census_foreign（ON DELETE RESTRICT／ON UPDATE NO ACTION）
+dateinfo.census 1 ─── n census_files.census          FK census_files_census_foreign（ON DELETE RESTRICT／ON UPDATE NO ACTION）
 dateinfo.census 1 ─── n fulldata.census              以值對應，無 FK
-review_items.id 1 ─── n census_files.review_item_id  FK census_files_review_item_id_foreign（ON DELETE CASCADE）
+review_items.id 1 ─── n census_files.review_item_id  FK census_files_review_item_id_foreign（ON DELETE CASCADE／ON UPDATE NO ACTION）
 review_items.record1_id     ──→ record1.id           無 FK；結案後工作列已刪除
 review_items.row_uuid       ──→ record1／fulldata.row_uuid  無 FK；結案前後的同列識別
 splist.csp                  ──→ record1／fulldata.csp      以中文名對應，無 FK
@@ -115,7 +115,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
-| `id` | bigint unsigned | NN，自動遞增 | PK | |
+| `id` | bigint unsigned | NN，自動遞增 | PK | 資料列識別碼 |
 | `census` | int | NN | FK；索引 census＋status、census＋row_uuid | 調查期次 |
 | `record1_id` | int unsigned | N | | 建立時對應的工作列 id |
 | `row_uuid` | char(36) | N | 複合索引 | 對應資料列識別碼 |
@@ -146,7 +146,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
-| `id` | bigint unsigned | NN，自動遞增 | PK | |
+| `id` | bigint unsigned | NN，自動遞增 | PK | 資料列識別碼 |
 | `census` | int | NN | FK；索引 census＋file_type | 調查期次 |
 | `review_item_id` | bigint unsigned | N | FK；索引 review_item_id＋file_type | 照片所屬審核事項 |
 | `file_type` | varchar(32) | NN | 複合索引 | `survey_scan` 掃描 PDF、`species_photo` 物種確認照、`label_photo` 標籤照 |
@@ -163,11 +163,11 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
-| `id` | int | NN，自動遞增 | PK | |
-| `csp` | char(50) | NN | 無索引 | 種類中文名；本機無重複，但無唯一鍵 |
+| `id` | int | NN，自動遞增 | PK | 資料列識別碼 |
+| `csp` | char(50) | NN | 無索引 | 種類中文名；無唯一鍵 |
 | `sp` | char(10) | NN | | 物種代碼 |
 | `identified` | char(2) | NN | | 是否已鑑定 Y／N |
-| `size` | char(2) | NN | | 種子大小：`B` 大種子、`S` 小種子（影響 seeds／viability 驗證）；本機 1 筆 `NA` |
+| `size` | char(2) | NN | | 種子大小：`B` 大種子、`S` 小種子（影響 seeds／viability 驗證）；歷史資料有 `NA` |
 | `fruiting_ht` | char(1) | N | | 結果高度 A／B。待確認：兩個代碼的定義 |
 | `updated_id` | char(20) | NN | | 最後更新者 |
 | `updated_at` | char(100) | NN | | 最後更新時間字串 |
@@ -176,7 +176,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
-| `id` | int | NN，自動遞增 | PK | |
+| `id` | int | NN，自動遞增 | PK | 資料列識別碼 |
 | `type` | char(10) | NN | | `insert`／`update`／`delete` |
 | `census` | int | NN | | 受影響期次 |
 | `descript` | varchar(255) | NN | | 異動摘要，範圍見[異動紀錄與回復限制](data-processing.md#異動紀錄與回復限制) |
@@ -187,7 +187,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
-| `id` | int | NN，自動遞增 | PK | |
+| `id` | int | NN，自動遞增 | PK | 資料列識別碼 |
 | `unkname` | char(10) | NN | 索引（非唯一） | UNKNOWN 名稱，由程式阻擋重複 |
 | `des` | varchar(255) | NN | | 描述 |
 | `updated_id` | char(10) | NN | | 最後更新者 |
@@ -197,7 +197,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
-| `id` | int | NN，自動遞增 | PK | |
+| `id` | int | NN，自動遞增 | PK | 資料列識別碼 |
 | `unkname` | char(10) | NN | 索引 | 所屬 UNKNOWN 名稱 |
 | `code` | int | NN | | 照片材料的類別 Code |
 | `censustime` | date | NN | | 照片對應的調查時間 |
@@ -207,7 +207,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `uploaded_id`、`uploaded_at` | char(10)、char(50) | NN | | 上傳者與時間字串 |
 | `updated_id`、`updated_at` | char(10)、char(50) | NN | | 最後更新者與時間字串 |
 
-## 停用及備份資料表
+## 停用、備份及未使用資料表
 
 - `record2`：舊第二次輸入表，現未使用（種子雨為單次輸入）。欄位近似 `record1`，但無 `row_uuid`、`checknote`、`admin_*`；`fragments` 為 int、`sex` 為 char(1)、`updated_at` 為 char(20)，`id` 僅有一般索引。
 - `fulldata_back`、`fulldata_back2`：`fulldata` 的備份資料，不供程式讀寫。兩表結構相同，與現行 `fulldata` 相比無 `row_uuid`、`checknote`，`identified` 為 char(50)，更新者欄名為 `update_id`，`updated_at` 為 char(200)。

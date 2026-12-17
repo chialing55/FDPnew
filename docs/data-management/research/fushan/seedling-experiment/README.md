@@ -10,6 +10,7 @@
    - 實驗範圍與資料分層
    - 正式資料表、狀態與量測識別值
    - 地被第一期、第二期及溫室實驗的長期規格
+   - [資料字典](data-dictionary.md)：本機全部資料表結構、鍵值、關聯與待確認事項
 2. [相關文件](related-documents.md)
    - [紀錄紙檔案](related-documents.md#紀錄紙檔案)
    - [資料來源與排序](related-documents.md#資料來源與排序)
@@ -50,7 +51,7 @@
 ## 待辦事項
 
 - [x] 地被實驗第二期與溫室實驗的資料輸入頁已作為共用工作區版型範本，使用 `workspace-content-panel`、`workspace-content-notice`、`workspace-grid-section`、`workspace-grid-toolbar`、`workspace-grid-viewport` 與 `workspace-grid-actions`。
-- [ ] 盤點各資料表的欄位、型態、鍵值、關聯、空值、預設值與用途，建立小苗實驗資料字典。
+- [x] 盤點各資料表的欄位、型態、鍵值、關聯、空值、預設值與用途，建立小苗實驗[資料字典](data-dictionary.md)。
 - [ ] 以正式環境輸出逐欄核對資料下載文件與下載欄位。
 - [ ] 若歷史資料需重建，先依資料上傳文件重現 raw → cleaned → 資料匯入大表流程，並核對人工修正紀錄。
 - [ ] 日後修改共用 Handsontable 或資料檢視元件時，同步回歸測試地被實驗第二期與溫室實驗。
