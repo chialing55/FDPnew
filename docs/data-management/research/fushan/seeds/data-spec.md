@@ -49,7 +49,7 @@ record1 每週分類輸入與檢查
 
 基本驗證通過即可送審；照片與掃描檔可送審後補齊，結案前須符合審核要求。
 
-種子雨設定以 `fs_seeds.splist` 為準，已鑑定物種透過植物名錄服務補入名稱與分類資訊；`fs_base.seeds_spinfo` 已由資料整理 migration 刪除。研究成果仍會使用另一張 `fs_base.spinfo`，兩者不可混淆。詳見[資料整理紀錄](data-cleanup-2026-12.md)。
+種子雨設定以 `fs_seeds.splist` 為準，已鑑定物種透過植物名錄服務補入名稱與分類資訊；`fs_base.seeds_spinfo` 已由資料整理 migration 刪除。研究成果仍會使用另一張 `fs_base.spinfo`，兩者不可混淆。詳見[資料整理紀錄](data-cleanup.md)。
 
 ## 類別 Code
 

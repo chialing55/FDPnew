@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+### 福山種子雨正式資料修復
+
+- 依紙本核對結果處理 37 組同組合多列：刪除 32 列、更新 19 列備註，並為 10 列未鑑定資料指定可區分的 `csp`、`sp`。
+- 規格外的 code 7、8 共 84 列移至 `fulldata_code78_backup`，不再出現於正式資料與資料下載。
+- 明細、migration 與回復方式見[資料修復紀錄](research/fushan/seeds/data-corrections.md)。
+
 ### 福山小苗資料修改
 
 - 儲存、改號及刪除時即時同步該株的 `seedling` 整併資料，並校正枝幹的 `sprout`。見[資料修改](research/fushan/seedling/data-modification.md)。

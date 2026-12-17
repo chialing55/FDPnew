@@ -58,4 +58,4 @@
 
 ## 收集網規則
 
-- Trap 42 不使用；輸入、結案補 `nothing` 及刪除正式資料後補 `nothing` 均排除，既有資料的清理紀錄見 [2026 年 12 月資料整理](data-cleanup-2026-12.md#trap-042-清理)。
+- Trap 42 不使用；輸入、結案補 `nothing` 及刪除正式資料後補 `nothing` 均排除，既有資料的清理紀錄見 [資料修復紀錄](data-corrections.md#trap-042)。

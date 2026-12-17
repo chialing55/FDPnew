@@ -1,8 +1,8 @@
-# 福山種子雨｜2026 年 12 月資料整理
+# 福山種子雨資料整理紀錄
 
-> 文件維護日期：2026-12-08
+> 文件維護日期：2026-12-17
 
-本文件記錄本次資料整理的原因、決定、處理方式及盤點結果，不作為待辦清單。長期算法與操作規則留在各功能文件；尚未實作的項目集中於 [README 待辦事項](README.md#待辦事項)。
+本文件記錄舊表、設定值、狀態值與衍生欄位等整理的原因、決定、處理方式及盤點結果，不作為待辦清單；正式調查資料列的刪改見[資料修復紀錄](data-corrections.md)。長期算法與操作規則留在各功能文件；尚未實作的項目集中於 [README 待辦事項](README.md#待辦事項)。
 
 ## 舊物種表與 fruiting_ht 搬移
 
@@ -82,14 +82,6 @@
 
 2026-12-08 本機執行前盤點：skipped 為 0 筆，現有狀態為 imported 1,170 筆、pending_review 1 筆、in_progress 1 筆。舊審核流程 migration 曾進行同類轉換；此次另加獨立 migration，確保更新流程一致，不修改歷史 migration。本機已執行新 migration，中央 ledger 稽核正常；另以可回滾交易驗證 skipped 轉換與重複執行，未保留測試異動。
 
-## Trap 042 清理
-
-- 已確認 Trap 42 不使用，包含 nothing 也不保留。
-- 輸入、結案補 nothing、正式資料刪除後補 nothing，統一透過 `SeedTrap::isSurveyTrap()` 排除 042。
-- 2026-12-07 本機原有 102 筆 Trap 042，全部為 nothing；完整備份後刪除，剩餘 0 筆。
-- `2026_12_07_000002_remove_unused_trap_042_from_fs_seeds_fulldata` 將清理納入 migration；已清空時不影響其他資料。
-- 備份位置、migration 範圍與回復方式見 [Trap 042 正式資料清理](trap-042-cleanup.md)。
-
 ## 調查日期與歸屬整理
 
 ### 規則統一
@@ -110,8 +102,6 @@
 - migration 測試時，本機上述 6 期已符合新算法；另於交易中重現原值驗證可正確整理，測試後回滾。
 - 完整算法、範例、欄位定義與回復方式見 [調查日期與歸屬算法](survey-date-assignment.md)。
 
-2026-12-16 的正式資料重複與 `nothing` 修復另見[資料修復紀錄](data-corrections.md)。
-
 ## 整理檔案與 migration 對照
 
 | 整理項目 | 詳細文件 | migration |
@@ -120,7 +110,6 @@
 | 刪除未使用物種表 | 本文件「舊表刪除」 | 2026_12_08_000001_drop_unused_fs_base_seeds_spinfo |
 | 補正長距石斛 fruiting_ht | 本文件「補正 fruiting_ht」 | 2026_12_08_000002_set_dendrobium_fruiting_height |
 | 統一略過期次狀態 | 本文件「略過期次狀態統一」 | 2026_12_08_000003_normalize_fs_seeds_skipped_status |
-| 移除 Trap 042 | [Trap 042 清理](trap-042-cleanup.md) | 2026_12_07_000002_remove_unused_trap_042_from_fs_seeds_fulldata |
 | 統一歷史日期歸屬 | [調查日期與歸屬算法](survey-date-assignment.md) | 2026_12_07_000003_recalculate_fs_seeds_dateinfo_assignments |
 
 migration 隨既有部署流程套用，不另列正式環境自動執行提醒。此處盤點與資料庫依賴查詢僅針對本機及目前程式，不代表已登入正式主機驗證。

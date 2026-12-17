@@ -134,8 +134,8 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 ## 收集網排除規則
 
-- `SeedTrap::isSurveyTrap()` 統一判斷 001–107 且排除 042；`FsSeedsCheck`、結案補 `nothing` 及正式資料刪除後補 `nothing` 共用此判斷。既有 042 清理方式見[Trap 042 清理](trap-042-cleanup.md)。
+- `SeedTrap::isSurveyTrap()` 統一判斷 001–107 且排除 042；`FsSeedsCheck`、結案補 `nothing` 及正式資料刪除後補 `nothing` 共用此判斷。既有 042 清理方式見[資料修復紀錄](data-corrections.md#trap-042)。
 
 ## 2026 年 12 月資料整理
 
-舊物種表依賴盤點、fruiting_ht 搬移、Trap 042 清理及日期歸屬整理紀錄，集中於 [2026 年 12 月資料整理](data-cleanup-2026-12.md)。
+舊物種表依賴盤點、fruiting_ht 搬移及日期歸屬整理見[資料整理紀錄](data-cleanup.md)，正式資料列的刪改（含 Trap 042）見[資料修復紀錄](data-corrections.md)。

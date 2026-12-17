@@ -51,7 +51,7 @@
 - identifier 使用 `SeedRecordDefaults::NOTHING_IDENTIFIER`，目前為「張楊家豪」。
 - updated_id、updated_at 記錄結案人員與時間。
 
-工作資料中標記刪除的列不算已出現的 Trap，因此某網資料若全部標記刪除，會補 nothing；042 永不補入。既有 042 資料另由[清理 migration](trap-042-cleanup.md)刪除。
+工作資料中標記刪除的列不算已出現的 Trap，因此某網資料若全部標記刪除，會補 nothing；042 永不補入。既有 042 資料另由[清理 migration](data-corrections.md#trap-042)刪除。
 
 ## 交易與防重複匯入
 

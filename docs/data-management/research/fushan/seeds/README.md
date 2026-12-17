@@ -1,6 +1,6 @@
 # 福山｜種子雨
 
-> 文件維護日期：2026-12-16
+> 文件維護日期：2026-12-17
 
 管理福山森林動態樣區種子雨的調查期次、每週分類資料、物種名錄、未知種類、正式資料檢視、下載與研究成果。主要資料庫為 `fs_seeds`，Laravel connection 為 `mysql2`；分類資訊另使用 `fs_base.spinfo` 與植物名錄服務。
 
@@ -41,9 +41,8 @@
    - [圖表計算說明](research-output-method.md)
 10. [程式維護對照](technical-maintenance.md)
 11. 資料整理與修復紀錄
-    - [2026 年 12 月資料整理](data-cleanup-2026-12.md)：舊物種表、`fruiting_ht`、略過期次狀態、調查日期歸屬
-    - [Trap 042 排除與清理](trap-042-cleanup.md)：樣區沒有 Trap 042，自動補 `nothing` 均排除，既有資料以 migration 清除
-    - [資料修復紀錄](data-corrections.md)：正式資料重複、多餘與缺漏 `nothing` 的查核、修復及待處理項目
+    - [資料整理紀錄](data-cleanup.md)：舊物種表、`fruiting_ht`、略過期次狀態、調查日期歸屬
+    - [資料修復紀錄](data-corrections.md)：正式資料重複、多餘與缺漏 `nothing`、Trap 042、紙本核對結果及 code 7、8 的查核與修復
 
 ## 系統範圍
 
