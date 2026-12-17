@@ -305,7 +305,7 @@ class SeedsController extends Controller
 
     private function seedResearchOutputCacheKey(string $item, int $minCensus, int $maxCensus): string
     {
-        return "seeds_research_output.v7.{$this->researchChartRuntimeVersion($item)}.{$minCensus}.{$maxCensus}.{$item}";
+        return "seeds_research_output.v8.{$this->researchChartRuntimeVersion($item)}.{$minCensus}.{$maxCensus}.{$item}";
     }
 
     private function researchChartStyleVersion(): int

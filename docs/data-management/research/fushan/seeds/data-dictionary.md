@@ -11,6 +11,7 @@
 | 分類 | 資料表 | 引擎 | 單位／鍵 | 程式使用 |
 | --- | --- | --- | --- | --- |
 | 正式 | `fulldata` | InnoDB | census＋Trap＋csp＋code 分類資料，無該組合唯一鍵 | `FsSeedsFulldata` |
+| 備份 | `fulldata_code78_backup` | InnoDB | 2026-12-17 自 `fulldata` 移出的 code 7、8 共 84 列，結構同 `fulldata`，程式不讀寫 | 無 |
 | 期次 | `dateinfo` | InnoDB | 調查期次；`census` 唯一，無主鍵 | `FsSeedsDateinfo` |
 | 工作 | `record1` | InnoDB | 未結案期次的分類輸入，結案後依 census 刪除 | `FsSeedsRecord1` |
 | 審核 | `review_items` | InnoDB | 人工檢查、補件與審查事件 | `FsSeedsReviewItem` |
@@ -52,7 +53,7 @@ unknown.unkname 1 ─── n unkphoto.unkname             以值對應，無 FK
 | `csp` | char(50) | NN | | 種類中文調查名稱；該網無資料為 `nothing` |
 | `sp` | char(10) | NN | | 物種代碼，依 `csp` 由名錄帶入；查無為空字串，`nothing` 為 `NOTHING` |
 | `identified` | char(1) | NN | | 是否已鑑定 Y／N |
-| `code` | int | NN | | 類別 1～6，見[類別 Code](data-spec.md#類別-code)；`0` 專用於 `nothing`。待確認：歷史資料另有 7（82 筆）、8（2 筆），落在 census 30～226 |
+| `code` | int | NN | | 類別 1～6，見[類別 Code](data-spec.md#類別-code)；`0` 專用於 `nothing`。歷史資料的 7、8 已移至 `fulldata_code78_backup`，見[資料修復紀錄](data-corrections.md#規格外的-code-78) |
 | `count` | int | NN | | 該類別材料數量；`nothing` 為 0 |
 | `seeds` | char(50) | NN | | 種子數，字串；數值、`NA` 或空字串 |
 | `viability` | char(50) | NN | | 有活性的種子數，字串；數值、`NA` 或空字串 |
@@ -64,7 +65,7 @@ unknown.unkname 1 ─── n unkphoto.unkname             以值對應，無 FK
 | `updated_id` | char(20) | NN | | 最後更新者；結案匯入為結案管理員 |
 | `updated_at` | char(100) | NN | | 最後更新時間字串 |
 
-census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表無唯一鍵。待確認：2026-12-16 以正式主機匯出的 `fulldata` 查核並完成[已確認的修復](data-corrections.md)後，仍有 37 組（74 列）同組合多列，落在 census 30～1236；其中部分是 note 註明的不同種，不可直接去重。
+census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表無唯一鍵。歷史資料的同組合多列已於 2026-12 查核與修復，見[資料修復紀錄](data-corrections.md)。
 
 匯入時各欄來源見[匯入正式大表](data-import.md#欄位轉換)。
 
