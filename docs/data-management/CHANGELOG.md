@@ -11,6 +11,7 @@
 ### 福山小苗資料修改
 
 - 儲存、改號及刪除時即時同步該株的 `seedling` 整併資料，並校正枝幹的 `sprout`。見[資料修改](research/fushan/seedling/data-modification.md)。
+- `seedling` 整併表新增物種代碼 `sp`（取個體 `spcode`，未知或暫定種為 `UNKUNK`），資料下載同步輸出；資料檢視不顯示。見[資料字典](research/fushan/seedling/data-dictionary.md#seedling整併表)與[資料下載](research/fushan/seedling/data-download.md#下載欄位)。
 
 ## 2026-12-16
 
