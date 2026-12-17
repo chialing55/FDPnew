@@ -26,10 +26,17 @@ class FushanSeedlingModificationTest extends TestCase
                     $table->string('alternote')->default('');
                 }
                 foreach (['mtag', 'tag', 'trap', 'plot', 'csp', 'x', 'y', 'ind', 'branch', 'sprout', 'status', 'census', 'year', 'month', 'date', 'ht', 'cotno', 'leafno', 'recruit', 'note', 'deleted_at', 'updated_id', 'updated_at', 'source_id'] as $field) {
+                    // 個體與枝幹欄位不在調查紀錄表，整併時須由正確的來源表取得。
+                    if ($name === 'seedling_records' && in_array($field, ['mtag', 'trap', 'plot', 'csp', 'x', 'y', 'ind', 'branch', 'sprout'], true)) continue;
+                    if ($name === 'seedling_stems' && in_array($field, ['trap', 'plot', 'csp', 'x', 'y'], true)) continue;
                     $table->string($field)->nullable();
                 }
             });
         }
+        DB::connection('mysql3')->getSchemaBuilder()->create('seedling', function ($table) {
+            $table->increments('id');
+            foreach (['census', 'year', 'month', 'date', 'trap', 'plot', 'tag', 'mtag', 'csp', 'ht', 'cotno', 'leafno', 'ind', 'note', 'recruit', 'status', 'sprout'] as $field) $table->string($field)->nullable();
+        });
         DB::connection('mysql3')->table('seedling_individuals')->insert([
             'id' => 1, 'mtag' => 'A', 'trap' => '1', 'plot' => '1', 'csp' => '舊種類', 'x' => '5', 'y' => '6',
         ]);
@@ -167,13 +174,6 @@ class FushanSeedlingModificationTest extends TestCase
     {
         $this->seedDeletionRows();
         $db = DB::connection('mysql3');
-        $db->getSchemaBuilder()->create('seedling', function ($table) {
-            $table->increments('id');
-            $table->string('tag');
-            $table->integer('census');
-        });
-        $db->table('seedling')->insert(['tag' => 'A', 'census' => 60]);
-        $analysisBefore = $db->table('seedling')->get()->toJson();
         $db->table('seedling_records')->where('id', 1)->update(['census' => 60, 'year' => 2026, 'month' => 2]);
         $db->table('seedling_records')->where('id', 4)->update(['census' => 61, 'year' => 2026, 'month' => 8]);
         $result = $this->save(['tag' => 'A', 'from' => 'indTag', 'masterRows' => [
@@ -196,7 +196,7 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertEquals(0, $new->cotno);
         $this->assertSame('test', $new->updated_id);
         $this->assertSame(5, $db->table('seedling_records')->count());
-        $this->assertSame($analysisBefore, $db->table('seedling')->get()->toJson());
+        $this->assertSame(1, $db->table('seedling')->where('tag', 'A.1')->where('census', 61)->count());
     }
 
     public function test_formal_survey_record_accepts_recruit_s(): void
@@ -645,36 +645,69 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertSame('1', DB::connection('mysql3')->table('record1')->where('id', 1)->value('trap'));
         $this->assertSame('舊種類', DB::connection('mysql3')->table('seedling_individuals')->value('csp'));
     }
-    public function test_save_and_deletions_leave_analysis_table_unchanged(): void
+    public function test_save_and_deletions_sync_only_the_edited_plant_in_analysis_table(): void
     {
         $this->seedDeletionRows();
         $db = DB::connection('mysql3');
-        $db->table('record1')->where('id', 1)->update(['alternote' => '修改']);
-        $db->getSchemaBuilder()->create('seedling', function ($table) {
-            $table->increments('id');
-            $table->string('tag');
-            $table->integer('census');
-        });
-        $db->table('seedling')->insert(['tag' => 'A', 'census' => 999]);
-        foreach (['INSERT', 'UPDATE', 'DELETE'] as $operation) {
-            $db->statement("CREATE TRIGGER forbid_analysis_{$operation} BEFORE {$operation} ON seedling BEGIN SELECT RAISE(ABORT, 'analysis must remain unchanged'); END");
-        }
-        $before = $db->table('seedling')->get()->toJson();
-        $result = $this->save(['from' => 'alternote', 'individualRows' => [['individual_id' => 1, 'trap' => '2']],
-            'workRows' => [['work_id' => 1, 'alternote_completed' => true]],
-            'masterRows' => [['record_id' => 2, 'note' => '更正備註']]]);
+        $db->table('seedling_individuals')->insert(['id' => 2, 'mtag' => 'B', 'trap' => '9']);
+        $db->table('seedling')->insert([
+            ['tag' => 'A', 'mtag' => 'A', 'note' => '過期內容'],
+            ['tag' => 'B', 'mtag' => 'B', 'note' => '其他植株'],
+        ]);
+        $other = $db->table('seedling')->where('mtag', 'B')->get()->toJson();
+        $result = $this->save(['from' => 'indTag', 'individualRows' => [['individual_id' => 1, 'trap' => '2']]]);
         $this->assertSame('ok', $result['result'], $result['datasavenote']);
-        $this->assertSame('2', $db->table('seedling_individuals')->find(1)->trap);
-        $this->assertSame('更正備註', $db->table('seedling_records')->find(2)->note);
-        $this->assertEquals(1, $db->table('record1')->find(1)->alternote_completed);
-        $this->assertSame($before, $db->table('seedling')->get()->toJson());
-        $db->table('record1')->where('id', 1)->update(['recruit' => 'N']);
-        foreach (['work' => ['work_id' => 1], 'records' => ['record_id' => 1], 'identity' => ['stem_id' => 2], 'all' => null] as $type => $row) {
-            $result = $this->deleteRows($type, $row ? [$row] : []);
-            $this->assertSame('ok', $result['result'], $result['datasavenote']);
-            $this->assertSame($before, $db->table('seedling')->get()->toJson());
+        $this->assertSame(3, $db->table('seedling')->where('mtag', 'A')->where('trap', '2')->count());
+        $this->assertFalse($db->table('seedling')->where('note', '過期內容')->exists());
+        $this->assertSame($other, $db->table('seedling')->where('mtag', 'B')->get()->toJson());
+
+        $this->assertSame('ok', $this->deleteRows('records', [['record_id' => 1]])['result']);
+        $this->assertFalse($db->table('seedling')->where('tag', 'A')->exists());
+        $this->assertSame(2, $db->table('seedling')->where('tag', 'A.1')->count());
+        $this->assertSame('ok', $this->deleteRows('identity', [['stem_id' => 2]])['result']);
+        $this->assertFalse($db->table('seedling')->where('mtag', 'A')->exists());
+        $this->assertSame('ok', $this->deleteRows('all')['result']);
+        $this->assertSame($other, $db->table('seedling')->get()->toJson());
+    }
+
+    public function test_save_corrects_sprout_of_the_edited_plant_only(): void
+    {
+        $this->seedDeletionRows();
+        $db = DB::connection('mysql3');
+        $db->table('seedling_stems')->where('id', 1)->update(['sprout' => 'TRUE']);
+        $db->table('seedling_stems')->where('id', 2)->update(['sprout' => 'FALSE']);
+        $db->table('seedling_stems')->where('id', 3)->update(['sprout' => 'TRUE']);
+        $result = $this->save(['from' => 'indTag']);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $this->assertSame('FALSE', $db->table('seedling_stems')->find(1)->sprout);
+        $this->assertSame('TRUE', $db->table('seedling_stems')->find(2)->sprout);
+        $this->assertSame('TRUE', $db->table('seedling_stems')->find(3)->sprout);
+        $this->assertSame(['FALSE'], $db->table('seedling')->where('tag', 'A')->pluck('sprout')->all());
+        $this->assertSame(['TRUE', 'TRUE'], $db->table('seedling')->where('tag', 'A.1')->pluck('sprout')->all());
+    }
+
+    public function test_sprout_correction_keeps_confirmed_main_stem_exceptions(): void
+    {
+        $db = DB::connection('mysql3');
+        $tags = ['4207', '4213', 'A984', 'E850', '3754'];
+        foreach ($tags as $tag) $db->table('seedling_stems')->insert(['mtag' => $tag, 'tag' => $tag, 'sprout' => 'TRUE']);
+        app(\App\Services\Fushan\SeedlingImportService::class)->normalizeSprout($tags);
+        foreach (['4207', '4213', 'A984', 'E850'] as $tag) {
+            $this->assertSame('TRUE', $db->table('seedling_stems')->where('tag', $tag)->value('sprout'));
         }
-        $this->assertNotNull($db->table('seedling_individuals')->find(1)->deleted_at);
+        $this->assertSame('FALSE', $db->table('seedling_stems')->where('tag', '3754')->value('sprout'));
+    }
+
+    public function test_analysis_sync_failure_rolls_back_the_modification(): void
+    {
+        $this->seedDeletionRows();
+        $db = DB::connection('mysql3');
+        $db->statement("CREATE TRIGGER fail_analysis BEFORE INSERT ON seedling BEGIN SELECT RAISE(ABORT, 'analysis failure'); END");
+        $result = $this->save(['from' => 'indTag', 'individualRows' => [['individual_id' => 1, 'trap' => '2']]]);
+        $this->assertSame('error', $result['result']);
+        $this->assertSame('1', $db->table('seedling_individuals')->find(1)->trap);
+        $this->assertSame('error', $this->deleteRows('records', [['record_id' => 1]])['result']);
+        $this->assertNull($db->table('seedling_records')->find(1)->deleted_at);
     }
 
     public function test_new_records_reject_deleted_duplicates_and_ambiguous_or_unknown_periods(): void

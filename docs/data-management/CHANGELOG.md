@@ -1,5 +1,11 @@
 # 資料管理系統更新記錄
 
+## 2026-12-17
+
+### 福山小苗資料修改
+
+- 儲存、改號及刪除時即時同步該株的 `seedling` 整併資料，並校正枝幹的 `sprout`。見[資料修改](research/fushan/seedling/data-modification.md)。
+
 ## 2026-12-16
 
 ### 福山種子雨正式資料查核與重複修正
@@ -11,6 +17,7 @@
 ### 福山小苗資料修復與資料字典
 
 - 修復 census 30 覆蓋度的樣區誤植與重複；歷年撿到環備份表合併為正式表 `seedling_roll`。見[資料修復紀錄](research/fushan/seedling/data-corrections.md)。
+- 修正牌號 F610 的全形空白與 1318.3 第 15 期狀態。
 - 新增[小苗資料字典](research/fushan/seedling/data-dictionary.md)。
 
 ### 哈盆溪每木

@@ -22,7 +22,11 @@ class FushanSeedlingRenumberingTest extends TestCase
         foreach (['seedling_individuals', 'seedling_stems', 'seedling_records', 'record1', 'record2'] as $name) {
             $schema->create($name, function ($table) use ($name) {
                 $table->increments('id');
-                foreach (['mtag', 'tag', 'sprout', 'trap', 'plot', 'csp', 'x', 'y', 'status', 'ht', 'note', 'updated_id', 'updated_at'] as $field) $table->string($field)->nullable();
+                foreach (['census', 'mtag', 'tag', 'sprout', 'trap', 'plot', 'csp', 'x', 'y', 'status', 'ht', 'note', 'updated_id', 'updated_at'] as $field) {
+                    // 個體與枝幹欄位不在調查紀錄表，整併時須由正確的來源表取得。
+                    if ($name === 'seedling_records' && in_array($field, ['mtag', 'trap', 'plot', 'csp', 'x', 'y', 'ind', 'branch', 'sprout'], true)) continue;
+                    $table->string($field)->nullable();
+                }
                 if ($name !== 'record2') $table->timestamp('deleted_at')->nullable();
                 if (in_array($name, ['seedling_individuals', 'seedling_stems'])) $table->unsignedInteger('merge_to')->nullable();
                 if ($name === 'record1') {
@@ -31,6 +35,10 @@ class FushanSeedlingRenumberingTest extends TestCase
                 }
             });
         }
+        DB::connection('mysql3')->getSchemaBuilder()->create('seedling', function ($table) {
+            $table->increments('id');
+            foreach (['census', 'year', 'month', 'date', 'trap', 'plot', 'tag', 'mtag', 'csp', 'ht', 'cotno', 'leafno', 'ind', 'note', 'recruit', 'status', 'sprout'] as $field) $table->string($field)->nullable();
+        });
         $db = DB::connection('mysql3');
         $db->table('seedling_individuals')->insert([
             ['id' => 1, 'mtag' => 'A', 'csp' => '來源', 'trap' => '1'],
@@ -66,21 +74,15 @@ class FushanSeedlingRenumberingTest extends TestCase
         return $id;
     }
 
-    public function test_renumbering_preserves_analysis_until_final_import(): void
+    public function test_renumbering_syncs_old_and_new_plant_in_analysis_table(): void
     {
         $db = DB::connection('mysql3');
-        $db->getSchemaBuilder()->create('seedling', function ($table) {
-            $table->increments('id');
-            $table->string('tag');
-            $table->integer('census');
-        });
-        $db->table('seedling')->insert(['tag' => 'A', 'census' => 60]);
-        $before = $db->table('seedling')->get()->toJson();
+        $db->table('seedling')->insert([['tag' => 'A', 'mtag' => 'A'], ['tag' => 'B', 'mtag' => 'B']]);
         $result = $this->save(['individualRows' => [['individual_id' => 1, 'mtag' => 'C']]]);
         $this->assertSame('ok', $result['result'], $result['datasavenote']);
-        $this->assertTrue($db->table('seedling_stems')->where('tag', 'C')->whereNull('deleted_at')->exists());
-        $this->assertNotNull($db->table('seedling_stems')->find(1)->deleted_at);
-        $this->assertSame($before, $db->table('seedling')->get()->toJson());
+        $this->assertFalse($db->table('seedling')->where('mtag', 'A')->exists());
+        $this->assertSame(1, $db->table('seedling')->where('mtag', 'C')->where('tag', 'C')->count());
+        $this->assertSame(1, $db->table('seedling')->where('mtag', 'B')->count());
     }
 
     public function test_merge_target_migration_handles_existing_and_missing_columns_and_rolls_back_when_unused(): void

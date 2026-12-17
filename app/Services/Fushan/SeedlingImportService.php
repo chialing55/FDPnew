@@ -11,6 +11,8 @@ class SeedlingImportService
 {
     private const WORK_TABLES = ['record1', 'record2', 'slcov1', 'slcov2', 'slroll1', 'slroll2'];
     private const RECEIPT = 'seedling-import/current.json';
+    // 備註為枯枝萌蘗的主幹，sprout 保留 TRUE，不自動校正。
+    private const SPROUT_MAIN_EXCEPTIONS = ['4207', '4213', 'A984', 'E850'];
     private array $spcodes = [];
     private bool $allIssues = false;
 
@@ -375,7 +377,7 @@ class SeedlingImportService
             ->whereNull('r.deleted_at')->whereNull('st.deleted_at')->whereNull('i.deleted_at');
     }
 
-    private function rebuildAnalysis(): void
+    private function analysisColumns(): array
     {
         $sources = [];
         foreach (['r' => 'seedling_records', 'st' => 'seedling_stems', 'i' => 'seedling_individuals'] as $alias => $table) {
@@ -390,6 +392,36 @@ class SeedlingImportService
             $select[] = DB::raw($column === 'note' ? 'COALESCE(' . $expression . ", '')" : $expression);
         }
         if ($columns === []) throw new \DomainException('seedling 沒有可重建的共同欄位。');
+        return [$columns, $select];
+    }
+
+    /** 主幹（tag 等於 mtag）為 FALSE，分支為 TRUE；不符者直接校正，不另記修改者。 */
+    public function normalizeSprout(array $mtags): void
+    {
+        foreach (['FALSE' => '=', 'TRUE' => '<>'] as $sprout => $operator) {
+            $this->active('seedling_stems')->whereIn('mtag', array_map('strval', $mtags))
+                ->whereColumn('tag', $operator, 'mtag')
+                ->when($sprout === 'FALSE', fn ($query) => $query->whereNotIn('tag', self::SPROUT_MAIN_EXCEPTIONS))
+                ->where(fn ($query) => $query->whereNull('sprout')->orWhere('sprout', '<>', $sprout))
+                ->update(['sprout' => $sprout]);
+        }
+    }
+
+    /** 依正式三表重建指定植株的整併列；與資料修改共用呼叫端的 transaction。 */
+    public function syncAnalysis(array $mtags): void
+    {
+        $mtags = array_values(array_unique(array_map('strval', $mtags)));
+        if ($mtags === []) return;
+        $this->normalizeSprout($mtags);
+        [$columns, $select] = $this->analysisColumns();
+        $this->db()->table('seedling')->whereIn('mtag', $mtags)->delete();
+        $this->db()->table('seedling')->insertUsing($columns, $this->analysisQuery()->whereIn('st.mtag', $mtags)
+            ->select($select)->orderBy('r.census')->orderBy('st.tag'));
+    }
+
+    private function rebuildAnalysis(): void
+    {
+        [$columns, $select] = $this->analysisColumns();
         $this->db()->transaction(function () use ($columns, $select) {
             $this->db()->table('seedling')->delete();
             $this->db()->table('seedling')->insertUsing($columns, $this->analysisQuery()->select($select)->orderBy('r.census')->orderBy('st.tag'));

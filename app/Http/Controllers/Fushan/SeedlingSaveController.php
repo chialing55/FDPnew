@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 // use Illuminate\Support\Facades\Input;
 use App\Http\Controllers\Controller;
 
+use App\Services\Fushan\SeedlingImportService;
 use App\Services\Fushan\SeedlingRenumberingService;
 use App\Models\FsSeedlingCov;
 use App\Models\FsSeedlingSlcov1;
@@ -313,6 +314,15 @@ class SeedlingSaveController extends Controller
             $this->assertSeedlingUpdateScope($individualRows, $identityRows, $masterRows, $workRows, $currentTag, $from);
             $renumbering = app(SeedlingRenumberingService::class);
             $plan = $renumbering->plan($individualRows, $identityRows, $currentTag);
+            // 儲存後需同步整併表的植株：目前查詢的植株，以及改號的來源與目標。
+            $mtags = DB::connection('mysql3')->table('seedling_stems')->where('tag', $currentTag)->whereNull('deleted_at')->pluck('mtag')
+                ->merge(DB::connection('mysql3')->table('seedling_individuals')->where('mtag', $currentTag)->whereNull('deleted_at')->pluck('mtag'))
+                ->merge(collect($plan['individuals'])->flatMap(fn ($item) => [$item['old']->mtag, $item['mtag']]))
+                ->merge(collect($plan['stems'])->flatMap(fn ($item) => [$item['old']->mtag, $item['mtag']]))
+                ->unique()->values()->all();
+            // 驗證以 sprout 辨識主幹，因此先校正再檢查。
+            $analysis = app(SeedlingImportService::class);
+            $analysis->normalizeSprout($mtags);
             $newRecords = $this->prepareSeedlingNewRecords($masterRows, $currentTag, $errorContext);
             $validateRecordIds = [];
             $validateRelatedIds = [];
@@ -471,6 +481,7 @@ class SeedlingSaveController extends Controller
             }
             $map = $renumbering->apply($plan, $from, $user, $updatedAt);
             $savedTag = $map[$currentTag] ?? $savedTag;
+            $analysis->syncAnalysis($mtags);
             });
         } catch (\Throwable $e) {
             Log::error('seedling.saveupdate.failed', [
@@ -725,6 +736,7 @@ class SeedlingSaveController extends Controller
                     $count += $db->table('seedling_records')->whereIn('tag', $tags)->whereNull('deleted_at')->update($changes);
                     if ($hasWork) $count += $db->table('record1')->whereIn('tag', $tags)->whereNull('deleted_at')
                         ->update($changes + ['alternote_completed' => true]);
+                    app(SeedlingImportService::class)->syncAnalysis($mtags);
                     return $count;
                 }
                 $table = ['work' => 'record1', 'identity' => 'seedling_stems', 'records' => 'seedling_records'][$type];
@@ -751,6 +763,7 @@ class SeedlingSaveController extends Controller
                     if ($hasWork) $count += $db->table('record1')->whereIn('tag', $branchTags)->whereNull('deleted_at')
                         ->update($changes + ['alternote_completed' => true]);
                 }
+                if ($type !== 'work') app(SeedlingImportService::class)->syncAnalysis($mtags);
                 return $count;
             });
         } catch (\DomainException $e) {
