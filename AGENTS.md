@@ -43,6 +43,7 @@
 - 主機 IP：`139.162.91.125`；主機 HTTP 位址：`http://139.162.91.125`；正式網域為 `https://fdps.tw`。
 - SSH 登入：`ssh chialing@139.162.91.125`。使用者表示此工作環境已有 SSH key；實際使用前確認金鑰位置，不將私鑰內容寫入文件或回報。
 - 正式環境更新由使用者自行執行；上述連線資訊不代表授權代理登入或部署。
+- 使用者授權查核正式資料時，僅做唯讀查詢：以 `ssh -i /root/.ssh/codex_linode_fdp -o IdentitiesOnly=yes chialing@139.162.91.125 'docker exec -i fdp_app_prod php' < 查詢腳本.php` 執行，腳本先對該連線執行 `SET SESSION TRANSACTION READ ONLY`。需要修正資料時，於本機寫 migration 並測試，由使用者 push 後在主機執行。
 - 部署目錄背景：程式位於 `/srv/fdp/app`，大型資料位於 `/srv/fdp/FDPfiles`、`/srv/fdp/SSPfiles`；實際掛載以環境變數及 Compose 設定為準。
 - 服務包含 app、scheduler、queue、Nginx、MySQL、phpMyAdmin，實際配置以 `docker-compose.prod.yml` 為準。
 - phpMyAdmin 預設僅綁定主機本機位址，透過 SSH Tunnel 存取。
