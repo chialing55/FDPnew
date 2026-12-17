@@ -1,6 +1,6 @@
 # 福山小苗程式維護對照
 
-> 文件維護日期：2026-12-14
+> 文件維護日期：2026-12-17
 
 本文件集中記錄福山小苗 route、Controller、Livewire、JavaScript、資料表及共用元件。使用者操作與資料判讀以各頁籤文件為準。
 
@@ -142,7 +142,7 @@ SeedlingComparisonService 不保存比對通過紀錄；先完成比對為使用
 
 後台下載欄位表與 TXT 標題共用 `SeedlingController::seedlingDownloadFields()`；Status 說明限定 A／G／D／N，S 歸於 Recruit。起訖 census 由 validSeedlingResearchRange 整理為較小至較大值，檔名使用整理後範圍。本機實際產檔核對結果見[資料下載](data-download.md#下載後查核)；完整資料表結構見[資料字典](data-dictionary.md)。
 
-舊端點 `GET /admin/fushan/seedling/download/seedling` 無現有頁面連結或程式呼叫，已移除路由與 `downloadSeedling()`，不再提供整併表全欄位匯出。現行下載統一由下載頁的 `downloadAllSeedling()` 依 census 範圍輸出 19 欄白名單。
+舊端點 `GET /admin/fushan/seedling/download/seedling` 無現有頁面連結或程式呼叫，已移除路由與 `downloadSeedling()`，不再提供整併表全欄位匯出。現行下載統一由下載頁的 `downloadAllSeedling()` 依 census 範圍輸出 20 欄白名單（含 2026-12-17 新增的物種代碼 sp）。
 
 ## 研究成果
 

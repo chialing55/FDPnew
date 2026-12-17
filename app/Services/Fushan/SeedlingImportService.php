@@ -383,12 +383,20 @@ class SeedlingImportService
         foreach (['r' => 'seedling_records', 'st' => 'seedling_stems', 'i' => 'seedling_individuals'] as $alias => $table) {
             foreach (Schema::connection('mysql3')->getColumnListing($table) as $column) $sources[$column] ??= $alias;
         }
+        // 整併表欄名與來源欄名不同者：sp 取個體的 spcode。
+        $renamed = ['sp' => 'COALESCE(i.' . $this->quote('spcode') . ", '')"];
         $columns = [];
         $select = [];
         foreach (Schema::connection('mysql3')->getColumnListing('seedling') as $column) {
-            if ($column === 'id' || !isset($sources[$column])) continue;
+            if ($column === 'id') continue;
+            if (isset($renamed[$column]) && isset($sources['spcode'])) {
+                $expression = $renamed[$column];
+            } elseif (isset($sources[$column])) {
+                $expression = $sources[$column] . '.' . $this->quote($column);
+            } else {
+                continue;
+            }
             $columns[] = $column;
-            $expression = $sources[$column] . '.' . $this->quote($column);
             $select[] = DB::raw($column === 'note' ? 'COALESCE(' . $expression . ", '')" : $expression);
         }
         if ($columns === []) throw new \DomainException('seedling 沒有可重建的共同欄位。');

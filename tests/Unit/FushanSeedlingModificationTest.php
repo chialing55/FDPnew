@@ -670,6 +670,18 @@ class FushanSeedlingModificationTest extends TestCase
         $this->assertSame($other, $db->table('seedling')->get()->toJson());
     }
 
+    public function test_analysis_sync_fills_sp_from_individual_spcode(): void
+    {
+        $this->seedDeletionRows();
+        $db = DB::connection('mysql3');
+        $db->getSchemaBuilder()->table('seedling_individuals', fn ($table) => $table->string('spcode')->nullable());
+        $db->getSchemaBuilder()->table('seedling', fn ($table) => $table->string('sp')->default(''));
+        $db->table('seedling_individuals')->where('id', 1)->update(['spcode' => 'ACERAL']);
+        $result = $this->save(['from' => 'indTag', 'individualRows' => [['individual_id' => 1, 'trap' => '2']]]);
+        $this->assertSame('ok', $result['result'], $result['datasavenote']);
+        $this->assertSame(['ACERAL'], $db->table('seedling')->where('mtag', 'A')->distinct()->pluck('sp')->all());
+    }
+
     public function test_save_corrects_sprout_of_the_edited_plant_only(): void
     {
         $this->seedDeletionRows();

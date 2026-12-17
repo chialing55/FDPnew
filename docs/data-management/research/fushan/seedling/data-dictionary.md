@@ -1,6 +1,6 @@
 # 福山小苗資料字典
 
-> 文件維護日期：2026-12-16
+> 文件維護日期：2026-12-17
 
 本文件列出福山小苗各資料表的欄位、型態、鍵值、關聯、空值、預設值與用途。資料模型、代碼意義及工作流程見[資料說明](data-spec.md)。
 
@@ -125,7 +125,7 @@ seedling_cov／seedling_roll 的 census、trap、plot          以值對應，�
 
 ## `seedling`（整併表）
 
-由未刪除的正式三表重建，欄位全部 NOT NULL：`id`、`census`、`year`、`month`、`date` char(10)、`trap`、`plot`、`tag`、`mtag`、`csp` char(50)、`ht`、`cotno`、`leafno`、`ind`、`note`、`recruit`、`status`、`sprout`。索引：census、year、tag、csp、trap、recruit＋status＋sprout。不含 x／y 與軟刪除欄位；`id` 為重建流水號，不可當作識別。
+由未刪除的正式三表重建，欄位全部 NOT NULL：`id`、`census`、`year`、`month`、`date` char(10)、`trap`、`plot`、`tag`、`mtag`、`csp` char(50)、`sp` varchar(50)（預設空字串）、`ht`、`cotno`、`leafno`、`ind`、`note`、`recruit`、`status`、`sprout`。索引：census、year、tag、csp、trap、recruit＋status＋sprout。不含 x／y 與軟刪除欄位；`id` 為重建流水號，不可當作識別。`sp` 為物種代碼，重建時取 `seedling_individuals.spcode`（整併表其餘欄位依同名欄對應），由 migration `2026_12_17_000003_add_sp_to_fs_seedling_analysis_table` 新增並回填；2026-12-17 本機 114,095 筆全部有值，未知或暫定種（unknown、`?` 開頭等 13 種名稱）共 892 筆為 `UNKUNK`。資料檢視不顯示 sp，下載輸出。
 
 ## `record1`／`record2`
 

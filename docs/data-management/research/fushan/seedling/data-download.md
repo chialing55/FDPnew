@@ -1,6 +1,6 @@
 # 福山小苗資料下載
 
-> 文件維護日期：2026-12-16
+> 文件維護日期：2026-12-17
 
 > 權限：具有福山小苗工作項目及資料下載功能權限的使用者
 
@@ -21,7 +21,7 @@
 
 - `seedling_records`：census、調查日期、量測、Status、Recruit 與 Note。
 - `seedling_stems`：mtag、tag、小苗數量 ind 與 Sprout。
-- `seedling_individuals`：Trap、Plot、物種及位置。
+- `seedling_individuals`：Trap、Plot、物種（csp 與物種代碼 spcode）及位置。
 
 三張表依 tag 與 mtag 連接，並排除已軟刪除的 records、stems 與 individuals。下載不是直接匯出第一次、第二次輸入工作表，也不是匯出 `seedling` 整併檢視表。
 
@@ -37,7 +37,7 @@
 
 欄位依序為：
 
-`census`、`year`、`month`、`date`、`trap`、`plot`、`tag`、`mtag`、`csp`、`ht`、`cotno`、`leafno`、`ind`、`note`、`recruit`、`status`、`sprout`、`x`、`y`。
+`census`、`year`、`month`、`date`、`trap`、`plot`、`tag`、`mtag`、`csp`、`sp`、`ht`、`cotno`、`leafno`、`ind`、`note`、`recruit`、`status`、`sprout`、`x`、`y`。
 
 Status 為 A（存活）、G（見環不見苗）、D（死亡）、N（消失）；Recruit 為 R／O／T／S／N，S 表示原小苗長大至 DBH > 1 cm。空白與各代碼意義不同，詳細定義見[資料說明](data-spec.md#四調查欄位與代碼)。
 
@@ -54,6 +54,6 @@ Status 為 A（存活）、G（見環不見苗）、D（死亡）、N（消失�
 - 確認軟刪除資料未被輸出。
 - 保存產檔日期、使用目的及分析程式版本。
 
-2026-12-14 已於本機以實際下載端點產生 census 1–60 的 TXT 並與正式三表逐欄核對：19 欄、114,095 筆，無欄數或內容差異；三表任一層已軟刪除的 66 筆關聯資料未輸出，特殊數值原樣保留，UTF-8 BOM 與 Tab 格式正確。此為本機核對結果，不代表正式主機已驗證。
+2026-12-14 已於本機以實際下載端點產生 census 1–60 的 TXT 並與正式三表逐欄核對：19 欄、114,095 筆，無欄數或內容差異；三表任一層已軟刪除的 66 筆關聯資料未輸出，特殊數值原樣保留，UTF-8 BOM 與 Tab 格式正確。此為本機核對結果，不代表正式主機已驗證。2026-12-17 新增 `sp`（`seedling_individuals.spcode`，未知或暫定種為 `UNKUNK`）後為 20 欄，本機 census 60 下載 2,341 筆 sp 皆有值。
 
 完整輸出程式位置見[程式維護對照](technical-maintenance.md#資料下載)。
