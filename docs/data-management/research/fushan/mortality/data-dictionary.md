@@ -4,7 +4,7 @@
 
 本文件列出福山死亡率調查資料表的欄位、型態、鍵值、關聯、空值、預設值與用途。長期模型與操作規則見[資料說明](data-spec.md)。
 
-依本機 `fs_mortality`（connection `fs_mortality`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核，並比對現有程式與文件；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，追蹤於 README 待辦，不作為資料修正依據。
+依本機 `fs_mortality`（connection `fs_mortality`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核，並比對現有程式與文件；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，列於「查核事項與待確認」，不作為資料修正依據。
 
 ## 資料表總覽
 
@@ -96,7 +96,7 @@ censuses.dbh_census ──→ censuses.census                         文字參�
 | `census` | int | NN | UNIQUE（stemid＋census）、索引、FK | 調查期次 |
 | `date` | date | NN |  | 調查日期 |
 | `dbh` | decimal(6,2) | N，預設 NULL |  | 胸徑；正式匯入取工作表 dbh2，無量測期依 dbh_census 回填；量測單位待確認 |
-| `status` | varchar(20) | NN |  | 現行 OK／A／D／X／NF；歷史值待檢查，見 README 待辦 |
+| `status` | varchar(20) | NN |  | 現行 OK／A／D／X／NF；歷史值待檢查，見[查核事項與待確認](#查核事項與待確認) |
 | `mode` | varchar(50) | N，預設 NULL |  | 生長／死亡模式；合法組合見[資料輸入驗證](data-entry-validation.md) |
 | `living_length` | decimal(6,2) | N，預設 NULL |  | 存活枝幹長度；量測單位待確認；-1 是否表示缺量待確認，不等同 0 或 NULL |
 | `branches` | int | N，預設 NULL |  | 枝條保留比例；現行輸入範圍 0–100 |
@@ -301,4 +301,14 @@ censuses.dbh_census ──→ censuses.census                         文字參�
 ## 查核事項與待確認
 
 - 現行輸入代碼與限制見[資料說明](data-spec.md#五status-與-mode)及[資料輸入驗證](data-entry-validation.md)；空白、NULL、0、-1 不可一律互換。
-- `data_batch_3` 與 `import_stage` 以文字保存來源原值，型態與工作表、正式表不同屬設計；長度不一致、缺少唯一鍵、量測單位、代碼釋義、歷史值與 `tree_individuals_base` 用途等待檢查項目，追蹤於 [README 待辦](README.md#待辦事項)。
+- `data_batch_3` 與 `import_stage` 以文字保存來源原值，型態與工作表、正式表不同屬設計。
+- 待確認（確認後再決定是否修正）：
+  - 歷史正式 `status` 有現行代碼外的 `NA`、`3`、`-`。
+  - 歷史正式值超出現行範圍：`branches` 385、`illumination` 12／21／30／34／44、`wounded_stem` 15、`liana` 1／2，`leaning` 亦有 10–150 以外的值；依原始調查紀錄確認，不自行正規化。
+  - 歷史 `living_length` 的 -1 是否表示缺量。
+  - 量測單位與定義：`dbh`、`living_length`、背景座標 `x`／`y` 的單位，`leaning` 角度基準，`liana` 與健康欄位的完整代碼釋義。
+  - 跨表欄位長度不一致：`data_batch_3`／`import_stage` 的 `stemid`、`map` 為 varchar(20)，`data_batch_3.csp` 為 varchar(20)，工作表與正式表為 varchar(50)；`import_stage` 的 `status`、`mode` 為 varchar(10)，短於工作表與正式表。
+  - `import_stage.team_id` 為有號 bigint，`teams.id` 為 bigint unsigned。
+  - `record1`／`record2` 沒有 census＋stemid 唯一鍵，是否需要補上。
+  - `comment_options.code` 可為 NULL 的標準選項是否需補代碼。
+  - `tree_individuals_base` 的用途及保存政策。

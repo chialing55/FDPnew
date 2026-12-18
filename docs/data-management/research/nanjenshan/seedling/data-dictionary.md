@@ -4,7 +4,7 @@
 
 本文件列出南仁山小苗資料表的欄位、型態、鍵值、關聯、空值、預設值與用途。現行查閱與輸出見[資料檢視](data-viewer.md)及[資料下載](data-download.md)。
 
-依本機 `njs_seedling`（connection `njs_seedling`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核，並比對現有程式與文件；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，追蹤於 README 待辦，不作為資料修正依據。
+依本機 `njs_seedling`（connection `njs_seedling`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核，並比對現有程式與文件；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，列於「查核事項與待確認」，不作為資料修正依據。
 
 ## 資料表總覽
 
@@ -66,7 +66,7 @@ spinfo.tai2_spcode ──→ plant_catalog 名錄代碼                   共用
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
 | `id` | int | NN，自動遞增 | PK | 資料列識別碼 |
-| `tag` | varchar(255) | NN |  | 個體編號；註解稱來自 fulldata.seedling_no；無唯一鍵，可能重複，見 README 待辦 |
+| `tag` | varchar(255) | NN |  | 個體編號；註解稱來自 fulldata.seedling_no；無唯一鍵，可能重複，見[查核事項與待確認](#查核事項與待確認) |
 | `recorded_species_name` | varchar(255) | N，預設 NULL |  | 原紀錄物種名稱；舊註解指向不存在的 fulldata.species_name，與現有 csp 的映射待確認 |
 | `standard_species_name` | varchar(255) | N，預設 NULL |  | 整理後中文名，現行以此對應 spinfo.csp；舊註解稱來自 species_code／Species2，實際來源欄名與轉換待確認 |
 | `spcode` | varchar(50) | N，預設 NULL | 索引 | 2026-08-27 migration 依 standard_species_name 對應本地 spinfo.csp 回填的物種碼；目前下載仍取 spinfo.spcode |
@@ -150,4 +150,9 @@ spinfo.tai2_spcode ──→ plant_catalog 名錄代碼                   共用
 - 正式紀錄量測欄位的 NULL 為缺值，不補 0；height=999 的意義不得自行推定。
 - 個體表舊註解所稱 `fulldata.species_name`／`species_code` 在目前表中不存在；僅有 csp／species2 等來源欄位，需確認歷史整理腳本與映射。
 - [資料檢視](data-viewer.md)及[資料下載](data-download.md)概述物種與 plant_catalog 連動；目前查詢實際取本地 spinfo，並非直接跨庫查詢。下載標頭 survey_day 實際為完整 survey_date，與舊整併表「日」欄位不同；此處記錄現況，未變更既有輸出。
-- 狀態／死亡原因／LocationN、來源座標、特殊值及未使用表用途待確認，追蹤於 [README 待辦](README.md#待辦事項)。
+- 待確認：
+  - 重複個體 tag 的處理方式。
+  - 舊欄位註解與來源映射。
+  - 狀態／死亡原因／LocationN、來源座標及特殊值定義。
+  - `fulldata_ori` 是否為原始資料表及其匯入來源（目前及可查得歷史程式未找到上傳／匯入實作），以及其他未使用表用途。
+  - `njs_seedling` 正式資料表、主鍵與 census 定義。

@@ -9,3 +9,7 @@
 - [每木資料輸入與驗證規格](validation.md)
 - [每木資料比對公版](comparison.md)
 - [每木調查紀錄紙共用格式](record-paper.md)（以福山版為基準，各區可微調，包含 GEO-TREES）
+
+## 待辦事項
+
+目前無待辦事項。

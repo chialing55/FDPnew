@@ -147,3 +147,8 @@ SQL 檔最後會回傳以下統計：
 - 中文種名目前仍依賴舊的 `fs_base.tree_splist`。
 
 若日後改成網站後台操作，應加入權限限制、執行前預覽、transaction、既有資料備份、重複執行保護，以及匯入結果的筆數與缺漏報告。
+
+## 待辦事項
+
+- [ ] 將 `census5_part` 物種來源由舊 `fs_base.tree_splist` 改為 `plant.catalog.site_species`。
+- [ ] 為 `census5_part` 建立可重跑、具 transaction 與結果報告的管理流程。

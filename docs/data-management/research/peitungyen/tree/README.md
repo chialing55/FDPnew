@@ -29,4 +29,3 @@
 - [ ] 確認記錄紙、資料上傳、雙次輸入、比對、資料處理、檢視與下載需求。
 - [ ] schema 確認後，以 `pty_tree` connection 的 migration 建立正式資料表。
 - [ ] 依確認規格建立每木 adapter、穩定 record key、異動紀錄及需要的版本衝突保護。
-- [ ] 功能完成後依新增研究工作項目 SOP 執行權限、路由、介面及 migration 驗收。

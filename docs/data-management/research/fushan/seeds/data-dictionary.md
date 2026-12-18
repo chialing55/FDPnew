@@ -4,7 +4,7 @@
 
 本文件列出福山種子雨各資料表的欄位、型態、鍵值、關聯、空值、預設值與用途。資料流、類別 Code 及工作流程見[資料說明](data-spec.md)。
 
-依本機 `fs_seeds`（connection `mysql2`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，追蹤於 README 待辦，不作為資料修正依據。
+依本機 `fs_seeds`（connection `mysql2`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，列於「查核事項與待確認」，不作為資料修正依據。
 
 ## 資料表總覽
 
@@ -211,3 +211,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 - `record2`：舊第二次輸入表，現未使用（種子雨為單次輸入）。欄位近似 `record1`，但無 `row_uuid`、`checknote`、`admin_*`；`fragments` 為 int、`sex` 為 char(1)、`updated_at` 為 char(20)，`id` 僅有一般索引。
 - `fulldata_back`、`fulldata_back2`：`fulldata` 的備份資料，不供程式讀寫。兩表結構相同，與現行 `fulldata` 相比無 `row_uuid`、`checknote`，`identified` 為 char(50)，更新者欄名為 `update_id`，`updated_at` 為 char(200)。
+
+## 查核事項與待確認
+
+- `splist.fruiting_ht`：結果高度代碼 A／B 的定義待確認。

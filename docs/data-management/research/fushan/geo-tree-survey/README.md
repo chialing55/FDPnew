@@ -35,9 +35,5 @@
 
 ## 待辦事項
 
-- [ ] 確認[資料字典](data-dictionary.md#查核事項與待確認)中 h1／h2 的定義、單位及 tofix 舊代碼釋義。
-- [ ] 補上比對通過後的核准狀態、正式資料產製及防止未完成資料被匯出的流程。
-- [ ] 補上正式資料產製與回寫福山每木資料的核准流程。
-- [ ] 建立資料下載的完整欄位、格式及比對完成條件。
-- [ ] 將 `census5_part` 物種來源由舊 `fs_base.tree_splist` 改為 `plant.catalog.site_species`。
-- [ ] 為 `census5_part` 建立可重跑、具 transaction 與結果報告的管理流程。
+- [ ] [資料字典](data-dictionary.md#查核事項與待確認)有待確認事項。
+- [ ] [資料處理](data-processing.md#待辦事項)、[資料下載](data-download.md#待辦事項)、[census5_part 產生方式](census5-part.md#待辦事項)有待辦事項。

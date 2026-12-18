@@ -145,3 +145,7 @@ Q20、Q10、Tag、Sp 與前次 DBH 雖為前端唯讀，後端仍須依本次工
 ## 共用介面與程式
 
 雙次輸入流程依[雙次資料輸入與比對共用規格](../../shared/double-entry-comparison.md)。目前死亡率輸入表的 Livewire、欄位設定與前端事件仍為工作項目專屬實作，尚未改用共用 Handsontable Blade 元件。實際程式位置及共用程度見[死亡率調查程式維護對照](technical-maintenance.md)。
+
+## 待辦事項
+
+- [ ] 將資料輸入頁內嵌的 Handsontable 建立、draft、分頁、儲存狀態及錯誤定位程式，改接共用 `data-entry/handsontable` Blade 元件與 `data-entry-grid.js`；保留死亡率專屬的欄位、調查團隊、備註及驗證規則，完成後更新[程式維護對照](technical-maintenance.md)。

@@ -4,7 +4,7 @@
 
 本文件列出福山 GEO-TREES 資料表的欄位、型態、鍵值、關聯、空值、預設值與用途。來源、代碼與核准狀態見[資料說明](data-spec.md)。
 
-依本機 `fs_geo_tree_survey`（connection `fs_geo_tree_survey`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核，並比對現有程式與文件；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，追蹤於 README 待辦，不作為資料修正依據。
+依本機 `fs_geo_tree_survey`（connection `fs_geo_tree_survey`）實際結構整理，2026-12-17 以 `SHOW CREATE TABLE`、索引及外鍵唯讀查核，並比對現有程式與文件；只記錄資料結構，不記錄筆數與值分布，正式環境須另行核對。「空值／預設」欄 NN 為 NOT NULL，N 為可為 NULL；未註明預設者無預設。標示「待確認」者為依據不足，或與規格、程式不符的項目，列於「查核事項與待確認」，不作為資料修正依據。
 
 ## 資料表總覽
 
@@ -70,4 +70,4 @@ census5_part.tag／spcode ──→ fs_tree.base／fs_base.tree_splist  來源�
 - `2026_09_03_000001_create_geo_tree_survey_record_tables.php` 複製來源，再重設 dbh、h2、date、code、confirm、tofix、alternote、updated_at、updated_id、show；h1、pom 與其他背景仍沿用。不可將資料表的預設值誤當成初始化流程的實際寫入值。
 - NN 不表示已輸入：工作表初始化為零日期、DBH=0、Code 空白，這些值可能只是尚未輸入。
 - Status、Code 與比對排除規則見[資料說明](data-spec.md)及[驗證規則](data-entry-validation.md)。
-- h1／h2／tofix 的舊欄位釋義待確認，追蹤於 [README 待辦](README.md#待辦事項)。
+- 待確認：h1／h2 的定義與單位，以及 tofix 舊代碼釋義。

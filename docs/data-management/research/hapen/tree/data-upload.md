@@ -129,3 +129,7 @@ NA2 此次已直接修正本機主要資料，不需重新上傳或執行 migrat
 - 原始表：`2026_12_02_000003_create_hapen_tree_raw_tables.php`，只新增兩張 raw 表，不將既有已修改資料回填為 raw，也不於 migration 自動清空主要表。主機部署若已有主要資料，須先備份並確認重傳安排。
 - connection 為 hapen_tree，migration 從預設連線執行，紀錄保存在中央 ledger。
 - 測試：`tests/Unit/HapenTreeCsvImporterTest.php`。目前不由 migration 自動匯入專案 CSV。
+
+## 待辦事項
+
+- [ ] 管理員確認歷史問題後更新來源資料，並重跑來源驗證。

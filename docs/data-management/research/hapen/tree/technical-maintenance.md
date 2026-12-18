@@ -65,7 +65,7 @@
 
 新增植株刪除仍須由後端核對 scope、選定 recordN 與工作單位、status=-9、source_id=NULL、版本；主幹有分枝時拒絕，不連帶刪除。成功後只重載目前主表並校正頁碼，不影響另一輸入表或歷史資料。
 
-共用規範見[特殊修改](../../../interface-specs/data-editing.md#25-特殊修改)及[表格資料列刪除按鈕](../../../interface-specs/handsontable.md#資料列刪除按鈕)，實作遷移列於 [README 待辦](README.md#待辦事項建立資料頁面時處理)。
+共用規範見[特殊修改](../../../interface-specs/data-editing.md#25-特殊修改)及[表格資料列刪除按鈕](../../../interface-specs/handsontable.md#資料列刪除按鈕)，實作遷移列於[資料輸入待辦](data-entry.md#待辦事項)。
 
 ## 儲存範圍
 

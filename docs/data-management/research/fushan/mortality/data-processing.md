@@ -46,3 +46,6 @@
 
 資料匯入大表及資料修改占位頁的 route、Controller、Livewire、資料表與權限對照見[程式維護對照](technical-maintenance.md)。
 
+## 待辦事項
+
+- [ ] 補上資料匯入大表、資料更正及備註整理的稽核與回復程序。
