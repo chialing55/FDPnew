@@ -1,63 +1,65 @@
-# Research Chart Style
+# 研究成果圖表樣式
 
 > 分類：資料管理系統／研究成果輸出
 
-This note records the current R chart sizes and text scaling used by seed and seedling research outputs. Base R text sizes are relative `cex` values. When a script does not set a value explicitly, base R uses `cex = 1.0`; if `par(cex = ...)` is set, later text is scaled by that base value.
+本文件記錄福山種子雨與小苗研究成果目前使用的 R 圖表尺寸與文字縮放設定。Base R 的 `cex` 為相對縮放值，未指定時通常為 `1.0`；設定 `par(cex = ...)` 後，後續文字亦受該基準值影響。下表列的是程式設定值，不是固定字級。
 
-## Shared Target
+## 共用設定
 
-Use `resources/scripts/research_chart_style.R` for new charts. Script bootstrap helpers live in `resources/scripts/research_chart_runtime.R`.
+新增圖表沿用 `resources/scripts/research_chart_style.R` 的樣式與尺寸；參數讀取、樣式載入及字型初始化等共用方法位於 `resources/scripts/research_chart_runtime.R`。
 
-| Element | Target `cex` |
+| 項目 | 設定值 |
 | --- | ---: |
-| Base text | 0.9 |
-| Axis tick labels | 0.9 |
-| Axis titles | 0.9 |
-| Panel labels, such as `(a)` | 0.9 |
-| Left-aligned panel label x position | 0.06 NDC |
-| Species names | 0.72 |
-| Dense species names | 0.58 |
-| Dense chart axis tick labels | 0.78 |
-| Dense chart axis titles | 0.78 |
-| Legend text | 0.78 |
-| Small-multiple axis labels | 0.9 |
-| Small-multiple outer axis titles | 0.9 |
-| Small-multiple panel species title | 0.9 |
+| 基準文字 | 0.9 |
+| 座標軸刻度文字 | 0.9 |
+| 座標軸標題 | 0.9 |
+| 分圖標記，例如 `(a)` | 0.9 |
+| 靠左分圖標記的水平位置 | 0.06 NDC |
+| 物種名稱 | 0.72 |
+| 密集排列的物種名稱 | 0.58 |
+| 密集圖表的刻度文字 | 0.78 |
+| 密集圖表的座標軸標題 | 0.78 |
+| 圖例文字 | 0.78 |
+| 多分圖的刻度文字 | 0.9 |
+| 多分圖的外側座標軸標題 | 0.9 |
+| 多分圖的物種標題 | 0.9 |
 
-## Device Sizes
+## 輸出尺寸
 
-| Chart | PDF size | PNG size |
+| 圖表 | PDF 尺寸 | PNG 尺寸 |
 | --- | --- | --- |
-| Seeds composition | 5.9 x 8 in | 1770 x 2400 px, 300 dpi |
-| Seeds phenology | 5.9 x 4 in | 1770 x 1200 px, 300 dpi |
-| Seeds spatial distribution | 5.9 x 8 in | 1770 x 2400 px, 300 dpi |
-| Seeds spatial species traps | 5.9 x 8 in | 1770 x 2400 px, 300 dpi |
-| Seedling composition, standard/focus | 8 x 6 in | 8 x 6 in, 180 dpi |
-| Seedling composition, long | 6 x 8 in | 6 x 8 in, 180 dpi |
-| Seedling growth histograms | 8 x dynamic height in | 8 x dynamic height in, 180 dpi |
+| 種子雨植物組成 | 5.9 x 8 in | 1770 x 2400 px, 300 dpi |
+| 種子雨物候 | 5.9 x 4 in | 1770 x 1200 px, 300 dpi |
+| 種子雨空間分布 | 5.9 x 8 in | 1770 x 2400 px, 300 dpi |
+| 種子雨各物種收集網分布 | 5.9 x 8 in | 1770 x 2400 px, 300 dpi |
+| 小苗植物組成（standard／focus-standard） | 8 x 6 in | 8 x 6 in, 180 dpi |
+| 小苗植物組成（long） | 6 x 8 in | 6 x 8 in, 180 dpi |
+| 小苗生長量頻度分布 | 8 x 動態高度 in | 8 x 動態高度 in, 180 dpi |
 
-## Current Text Sizes
+## 各圖表文字設定
 
-| Chart | Base | X axis numbers | X axis title | Y axis numbers/species | Y axis title | Panel label/title | Legend |
+| 圖表 | 基準 | X 軸刻度 | X 軸標題 | Y 軸刻度／物種 | Y 軸標題 | 分圖標記／標題 | 圖例 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Seeds composition | 0.9 | 0.9 | 0.9 | species 0.72 | none | 0.9 | none |
-| Seeds phenology | 0.9 | 0.9 | none | 0.9 | 0.9 via `text()` | none | 0.78 |
-| Seeds spatial distribution | 0.9 | 0.9 | 0.9 | 0.9 | 0.9 | 0.9, left aligned at 0.06 NDC | none |
-| Seeds spatial species traps | 0.9 | dense axis 0.78 | dense axis title 0.78 | dense species 0.58 | none | none | 0.78 |
-| Seedling composition, standard | 0.9 | 0.9 | 0.9 | species 0.72 | none | 0.9 | 0.78 |
-| Seedling composition, focus/long | 0.9 | 0.9 | 0.9 on main panel only | species 0.72 | none | 0.9 when present | 0.78 |
-| Seedling growth histograms | 0.9 | 0.9 | 0.9 outer title | 0.9 | 0.9 outer title | species name 0.9 | none |
+| 種子雨植物組成 | 0.9 | 0.9 | 0.9 | 物種 0.72 | 無 | 0.9 | 無 |
+| 種子雨物候 | 0.9 | 0.9 | 無 | 0.9 | 0.9 使用 `text()` | 無 | 0.78 |
+| 種子雨空間分布 | 0.9 | 0.9 | 0.9 | 0.9 | 0.9 | 0.9, 靠左，水平位置為 0.06 NDC | 無 |
+| 種子雨各物種收集網分布 | 0.9 | 密集刻度 0.78 | 密集軸標題 0.78 | 密集物種 0.58 | 無 | 無 | 0.78 |
+| 小苗植物組成（standard） | 0.9 | 0.9 | 0.9 | 物種 0.72 | 無 | 0.9 | 0.78 |
+| 小苗植物組成（focus／long） | 0.9 | 0.9 | 0.9 僅主圖 | 物種 0.72 | 無 | 0.9 有標記時 | 0.78 |
+| 小苗生長量頻度分布 | 0.9 | 0.9 | 0.9 外側標題 | 0.9 | 0.9 外側標題 | 物種名稱 0.9 | 無 |
 
-## Notes
+小苗生長量頻度分布圖的高度依分圖列數計算：8 列以上為 12 英吋，其餘為 `max(3.2, 列數 × 1.35 + 1.3)` 英吋。
 
-- Seed and seedling research charts now use `research_chart_style.R` for shared text sizes and device sizes.
-- New R research charts should source `research_chart_runtime.R`, read arguments with `research_arg_value()`, load defaults with `research_load_style()`, and initialize fonts with `research_setup_cjk_font()` or `research_setup_msjh_font()`.
-- Seeds spatial distribution panel labels use `panel_label_ndc_x = 0.06` so `(a)` and `(b)` align near the left side of the full device, matching the seedling composition style more closely.
-- For dense horizontal species lists, prefer `species_name_dense = 0.58`; for ordinary species names, prefer `species_name = 0.72`.
+## 使用注意事項
 
-## New Chart Flow
+- 種子雨與小苗圖表均載入共用樣式。種子雨 PNG 解析度採共用的 300 dpi；小苗腳本另指定 180 dpi。小苗 long 版型實際使用寬 6 英吋、高 `portrait_height`（目前 8 英吋），未使用共用設定中的 `long_width`／`long_height`。
+- 新增 R 圖表時，載入 `research_chart_runtime.R`，以 `research_arg_value()` 讀取參數、`research_load_style()` 載入樣式，再以 `research_setup_cjk_font()` 或 `research_setup_msjh_font()` 初始化字型。共用樣式檔的值優先於腳本傳入的預設值。
+- 種子雨空間分布圖使用 `panel_label_ndc_x = 0.06`，讓 `(a)`、`(b)` 靠近整張圖左側，與小苗植物組成圖的標記位置一致。NDC 為繪圖裝置的標準化座標，範圍為 0 至 1；此值不是 `cex`。
+- 密集的水平物種清單採 `species_name_dense = 0.58`；一般物種名稱採 `species_name = 0.72`。
 
-Start new scripts with this shared flow:
+## 新增圖表流程
+
+新腳本沿用以下初始化流程；範例中的腳本名稱需替換為實際檔名：
 
 ```r
 args <- commandArgs(trailingOnly = TRUE)
@@ -79,4 +81,4 @@ research_require_packages(c("jsonlite", "showtext", "sysfonts"))
 axis_text_family <- research_setup_cjk_font(font_path)
 ```
 
-For scripts that use optional Microsoft JhengHei / Times font paths, use `research_setup_msjh_font(font_path, times_path)` instead of `research_setup_cjk_font()`.
+若腳本使用可選的微軟正黑體與 Times 字型路徑，改呼叫 `research_setup_msjh_font(font_path, times_path)`。`research_setup_cjk_font()` 則要求中文字型檔必須存在。
