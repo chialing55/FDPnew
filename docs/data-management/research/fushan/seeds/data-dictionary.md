@@ -168,7 +168,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `sp` | char(10) | NN | | 物種代碼 |
 | `identified` | char(2) | NN | | 是否已鑑定 Y／N |
 | `size` | char(2) | NN | | 種子大小：`B` 大種子、`S` 小種子（影響 seeds／viability 驗證）；歷史資料有 `NA` |
-| `fruiting_ht` | char(1) | N | | 結果高度 A／B。待確認：兩個代碼的定義 |
+| `fruiting_ht` | char(1) | N | | 結果高度，以種子網高度（離地約 75 cm）為界：A＝高於種子網，B＝低於種子網 |
 | `updated_id` | char(20) | NN | | 最後更新者 |
 | `updated_at` | char(100) | NN | | 最後更新時間字串 |
 
@@ -211,7 +211,3 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 
 - `record2`：舊第二次輸入表，現未使用（種子雨為單次輸入）。欄位近似 `record1`，但無 `row_uuid`、`checknote`、`admin_*`；`fragments` 為 int、`sex` 為 char(1)、`updated_at` 為 char(20)，`id` 僅有一般索引。
 - `fulldata_back`、`fulldata_back2`：`fulldata` 的備份資料，不供程式讀寫。兩表結構相同，與現行 `fulldata` 相比無 `row_uuid`、`checknote`，`identified` 為 char(50)，更新者欄名為 `update_id`，`updated_at` 為 char(200)。
-
-## 查核事項與待確認
-
-- `splist.fruiting_ht`：結果高度代碼 A／B 的定義待確認。

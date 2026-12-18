@@ -18,6 +18,7 @@
 - [文件寫作規範](operations/writing-research-documents.md#資料字典公版)新增資料字典公版：固定開頭、分類用詞、關聯寫法與章節順序；字典只記錄資料結構，不記錄筆數與值分布，待確認項目列入各研究 README 待辦。
 - 新增[福山 GEO-TREES](research/fushan/geo-tree-survey/data-dictionary.md)、[福山死亡率調查](research/fushan/mortality/data-dictionary.md)、[福山小苗實驗](research/fushan/seedling-experiment/data-dictionary.md)、[哈盆溪每木](research/hapen/tree/data-dictionary.md)、[南仁山小苗](research/nanjenshan/seedling/data-dictionary.md)資料字典；[福山小苗](research/fushan/seedling/data-dictionary.md)、[福山種子雨](research/fushan/seeds/data-dictionary.md)字典依公版統一格式。
 - 福山死亡率：歷史值超界、量測單位、跨表欄位長度不一致及缺少唯一鍵等結構問題列入 [README 待辦](research/fushan/mortality/README.md#待辦事項)。
+- 福山種子雨：確認 `splist.fruiting_ht` 定義，以種子網高度（離地約 75 cm）為界，A 為上、B 為下，移除該待確認項。見[資料字典](research/fushan/seeds/data-dictionary.md#splist)。
 - 福山小苗實驗：[資料說明](research/fushan/seedling-experiment/data-spec.md#六量測識別值)補記長度（溫室為高度）單位為公分。
 
 ## 2026-12-16
