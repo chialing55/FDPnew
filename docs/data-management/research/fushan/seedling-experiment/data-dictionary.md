@@ -112,7 +112,7 @@ surveys.prepared_by／started_by／completed_by ──→ 中央帳號 id   跨�
 | --- | --- | --- | --- | --- |
 | `id` | bigint unsigned | NN，自動遞增 | PK | 資料列識別碼 |
 | `experiment_id` | bigint unsigned | NN | UNIQUE（experiment_id＋survey_period）、FK | 所屬實驗；第一期不建立批次 |
-| `survey_period` | char(7) | NN | UNIQUE（experiment_id＋survey_period） | 調查期 `YYYY-MM` |
+| `survey_period` | char(7) | NN | UNIQUE（experiment_id＋survey_period） | 調查期 `YYYY-MM`，由調查日期的年月產生 |
 | `default_survey_date` | date | N | | 開始輸入時設定的預設調查日期 |
 | `status` | varchar(255) | NN，預設 `prepared` | 索引 | `prepared` 已建名單、`in_progress` 輸入中、`completed` 已完成本期 |
 | `prepared_by`、`started_by`、`completed_by` | bigint unsigned | N | | 準備／開始／完成者的中央帳號 id（`auth()->id()`），非帳號字串 |
@@ -128,7 +128,7 @@ surveys.prepared_by／started_by／completed_by ──→ 中央帳號 id   跨�
 | `individual_id` | bigint unsigned | NN | 索引、FK | 本期固定名單中的個體 |
 | `previous_record_id` | bigint unsigned | N | 索引、FK | 建立名單時該個體最新一筆正式紀錄，供預帶前期值；紀錄刪除時設為 NULL |
 | `survey_order` | int unsigned | NN | UNIQUE（survey_id＋survey_order） | 本期調查順序，取自 individuals.survey_order |
-| `record_id` | bigint unsigned | N | 索引、FK | 本期已寫入的正式紀錄；NULL 表示尚未輸入，完成本期前須全部有值 |
+| `record_id` | bigint unsigned | N | 索引、FK | 本期已寫入的正式紀錄；NULL 表示尚未輸入（不代表缺漏或死亡），完成本期前須全部有值 |
 | `created_at`、`updated_at` | timestamp | N | | 建立／更新時間 |
 
 ## `groundcover_phase1_raw`／`groundcover_phase2_raw`／`greenhouse_raw`
@@ -158,6 +158,8 @@ surveys.prepared_by／started_by／completed_by ──→ 中央帳號 id   跨�
 ## `groundcover_phase1_cleaned`／`groundcover_phase2_cleaned`／`greenhouse_cleaned`
 
 由全部 raw 重建，套用格式正規化、共用整理規則及人工修正，是歷史正式資料的建立來源；規則見[Raw 產生 cleaned 的共用整理](historical-data-import.md#二raw-產生-cleaned-的共用整理)。欄位差異同 raw。
+
+因清理資料時會刪除重複列、補建漏記列（補建列 `raw_id` 為 NULL），cleaned 與 raw 的列不一定一一對應；各項修正見[第一期](phase1-manual-corrections.md)、[第二期](phase2-manual-corrections.md)人工修正紀錄。
 
 | 欄位 | 型態 | 空值／預設 | 鍵 | 說明 |
 | --- | --- | --- | --- | --- |
@@ -200,8 +202,3 @@ surveys.prepared_by／started_by／completed_by ──→ 中央帳號 id   跨�
 ## 停用、備份及未使用資料表
 
 - `groundcover_phase2_raw_backup_20261030_before_reupload`：2026-10-30 第二期 raw 改為含調查順序的來源檔重新上傳前的備份，來源檔為「地被實驗 2-原.csv」。結構同 `groundcover_phase2_raw`，但無 `survey_order` 欄與其索引。由 migration `2026_11_02_000006_shorten_fs_seedling_experiment_table_names` 自 `seedling_groundcover_phase2_raw_backup_20261030_before_reupload` 改名；建立備份的程式未留存。程式不讀寫。
-
-## 查核事項與待確認
-
-- `survey_period` 由 `survey_date` 年月產生；調查批次為 `in_progress` 時，`survey_individuals.record_id` 為 NULL 表示尚未輸入，不代表缺漏或死亡。
-- cleaned 不一定與 raw 一一對應：第一期 raw 的 [PM006-R／M133 重複列](phase1-manual-corrections.md#pm006-rm133-重複列)未進入 cleaned；第二期 cleaned 有人工補建列，`raw_id` 為 NULL，見[地被實驗第二期](historical-data-import.md#五地被實驗第二期)。

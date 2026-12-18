@@ -51,6 +51,8 @@
 - `resources/views/components/data-entry/handsontable.blade.php`
 - `public/js/data-entry-grid.js`
 
+頁面結構使用[工作區共用版型](../../../interface-specs/workspace.md)的 `workspace-content-panel`、`workspace-content-notice`（由 `<x-data-entry.note>` 輸出）、`workspace-grid-section`、`workspace-grid-toolbar`、`workspace-grid-viewport` 與 `workspace-grid-actions`；地被實驗第二期與溫室實驗的輸入頁是此版型的範本。
+
 小苗實驗專屬前端行為：
 
 - `public/js/seedling-experiment-entry.js`：處理 A／D／G 切換時的量測值自動帶入，不屬於跨研究共用規則。
