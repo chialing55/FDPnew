@@ -5,7 +5,7 @@
 <x-workspace-page-header title="種子雨資料輸入注意事項" />
 <div class="workspace-note">
     <ul class="workspace-notice-list">
-    <li>輸入資料後需按<button class="datasavebutton button--auto-width">儲存</button>才能確實將資料儲存。</li>
+    <li><strong>輸入資料後需按<button class="datasavebutton button--auto-width">儲存</button>才能確實將資料儲存。</strong></li>
     <li>可利用「Tab」鍵和「上下左右」鍵在各輸入欄位間移動。</li>
     
     <li>輸入種子雨收集日期及調查人員後，即可進入資料輸入畫面。</li>
@@ -13,12 +13,12 @@
         <ul>
             <li>從「空白頁面」輸入資料並儲存後，即會在「已輸入資料」頁面看到輸入結果。</li>
             <li>「已輸入資料」頁面可更新或刪除資料。</li>
-            <li>無論正確與否，皆會儲存，但未通過輸入檢查者，會在欄位上顯示錯誤資訊，請依提示修改資料至正確。</li>
+            <li>無論正確與否，皆會儲存，但未通過輸入檢查者，會在欄位上顯示錯誤資訊，<strong>請依提示修改資料至正確</strong>。</li>
             <li>此次資料若未輸入完成，可在下次繼續輸入。</li>
         </ul>
     </li>
 
-    <li>輸入完成後，請按<button class='finishbutton'>輸入完成，進行檢查</button>重新檢查整期資料，依清單上傳必要照片及當週調查紙本掃描檔，再完成送審。送審後即可進行下一週輸入；本期資料須待管理員審核結案後才會匯入正式大表。</li>
+    <li>輸入完成後，請按<button class='finishbutton'>輸入完成，進行檢查</button>重新檢查整期資料，<strong>依清單上傳必要照片及當週調查紙本掃描檔，再完成送審</strong>。送審後即可進行下一週輸入；本期資料須待管理員審核結案後才會匯入正式大表。</li>
     </ul>
 </div>
 

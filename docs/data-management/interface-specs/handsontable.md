@@ -114,7 +114,7 @@ Grid id 是公開的元件關聯鍵，格式統一為 `{research}-{purpose}-{wor
 
 研究頁面可在共用元件外增加日期、調查批次、Plot 導覽或說明文字，但不可複製整份共用表格程式再個別修改。
 
-`<x-data-entry.special-modification>` 只提供特殊修改對話框的共用外框；開啟與關閉由 `HandsontableSpecialModification` 接管。特殊欄位、觸發條件、是否先儲存主表、驗證及寫入仍由研究 adapter 處理。沒有特殊修改的頁面不渲染該元件。 `variant="fields"` 提供欄位／值修改表單版型，使用米白圓角視窗、行內提示與右上「關閉視窗」，不加黃色 note 或分隔線。表單內容使用 `.data-entry-special-fields` 及其 `__row`、`__remove`、`__add`、`__actions` 類別；研究 adapter 只提供欄位、值及操作。預設 variant 保持原有外框，既有工作項目可另排遷移。
+`<x-data-entry.special-modification>` 只提供特殊修改對話框的共用外框；開啟與關閉由 `HandsontableSpecialModification` 接管。特殊欄位、觸發條件、是否先儲存主表、驗證及寫入仍由研究 adapter 處理。沒有特殊修改的頁面不渲染該元件。 `variant="fields"` 提供欄位／值修改表單版型，使用米白圓角視窗、行內提示與右上「X」關閉鈕（可用 `close-label` 自訂），不加黃色 note 或分隔線。表單內容使用 `.data-entry-special-fields` 及其 `__row`、`__remove`、`__add`、`__actions` 類別；研究 adapter 只提供欄位、值及操作。預設 variant 保持原有外框，既有工作項目可另排遷移。
 
 特殊修改操作按鈕使用 `HandsontableSpecialModification.createButton(onClick, options)`：便條圖示 `fa-regular fa-note-sticky`、可存取標籤「特殊修改」，樣式由 `.data-entry-special-button` 定義。主表操作欄使用 `.data-entry-special-cell`，保持唯讀灰底 `#eee`、灰字 `#999`；格內修改內容使用 80% 字級及一般字重，不套用一般資料儲存後的藍色粗體標記，按鈕維持原尺寸；自訂 renderer 須先呼叫 Handsontable 的標準 renderer，再放入按鈕，保留唯讀、選取與錯誤狀態。`options.title` 可說明儲存前置動作，`options.disabled` 用於處理中鎖定。研究端提供開啟、儲存與驗證邏輯，不另做同用途按鈕樣式。
 

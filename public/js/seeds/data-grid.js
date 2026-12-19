@@ -31,7 +31,8 @@
       { data: 'id', readOnly: true },
       { data: 'census', readOnly: !config.showCensus },
       { data: 'trap', type: 'text' },
-      { data: 'csp', type: 'autocomplete', source: config.species || [], strict: true, allowInvalid: false, visibleRows: 10 },
+      // 可輸入名錄外的種類；儲存後由 seedsPage.showUnlistedSpecies 提醒拍照。
+      { data: 'csp', type: 'autocomplete', source: config.species || [], strict: false, allowInvalid: true, visibleRows: 10 },
       { data: 'code', type: 'dropdown', source: ['1', '2', '3', '4', '5', '6'], strict: true },
       { data: 'count', type: 'numeric' },
       { data: 'seeds', type: 'text' },

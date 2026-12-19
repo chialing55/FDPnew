@@ -234,12 +234,12 @@
                 <x-workspace-page-header title="小苗實驗資料輸入注意事項" />
                 <div class="workspace-note">
                     <ul class="workspace-notice-list">
-                        <li>開始輸入前，請先選擇本次實際調查日期。</li>
-                        <li>每個分組輸入後都要按「儲存」，才能確實將資料儲存。</li>
+                        <li>開始輸入前，請先<strong>選擇本次實際調查日期</strong>。</li>
+                        <li><strong>每個分組輸入後都要按「儲存」，才能確實將資料儲存。</strong></li>
                         <li>新一期預設 Status 為 A；前一期為 D 者，長度、葉片數及 Status 預設為 -4、-4、D。</li>
                         <li>經人工確認已為 G 的個體需要恢復追蹤時，可使用「G 復活」加入本期名單。</li>
 
-                        <li>所有個體儲存完成後，請按「確認本月輸入完成」；系統檢查完成後才會建立下一個調查月份。</li>
+                        <li>所有個體儲存完成後，請按<strong>「確認本月輸入完成」</strong>；系統檢查完成後才會建立下一個調查月份。</li>
                     </ul>
                 </div>
 

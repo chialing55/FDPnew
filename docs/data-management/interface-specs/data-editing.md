@@ -100,7 +100,7 @@
 
 - 與一般量測分開，主表不可直接改動識別關聯。
 - 由資料列上的便條圖示按鈕開啟並顯示操作對象；使用共用 `HandsontableSpecialModification.createButton()` 與唯讀灰底操作欄，細節見 [Handsontable 規範](handsontable.md)。
-- 欄位／值表單可採 `<x-data-entry.special-modification variant="fields">`：米白圓角視窗、標題旁的簡短提示、右上「關閉視窗」、欄位選單與輸入框、下方「增加一項」及靠右的儲存操作。共用樣式使用 `.data-entry-special-fields__row`、`__add`、`__actions`；單列不顯示移除鈕，尚無特殊修改時不顯示刪除此資料。
+- 欄位／值表單可採 `<x-data-entry.special-modification variant="fields">`：米白圓角視窗、標題旁的簡短提示、右上「X」關閉鈕、欄位選單與輸入框、下方「增加一項」及靠右的儲存操作。共用樣式使用 `.data-entry-special-fields__row`、`__add`、`__actions`；單列不顯示移除鈕，尚無特殊修改時不顯示刪除此資料。
 - 只填需修改欄位；空白代表不修改。需要清除值時另設明確操作。
 - 主表有未儲存內容時先儲存；主表驗證失敗便不開啟特殊修改。
 - 特殊修改表單須有獨立草稿狀態，未儲存時阻擋關閉、Esc 與切換；送出期間鎖定編輯、儲存及關閉，失敗保留內容。僅使用共用外框或圖示，不代表已完成草稿保護。

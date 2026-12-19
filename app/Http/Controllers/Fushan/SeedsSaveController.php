@@ -76,6 +76,20 @@ class SeedsSaveController extends Controller
         ];
     }
 
+    /**
+     * 不在種子雨名錄的種類：仍可儲存，但沒有 sp 連結、identified 為 N，需提醒拍照。
+     */
+    protected function unlistedSpecies(array $rows, array $spinfo): array
+    {
+        return collect($rows)
+            ->reject(fn ($row) => ! empty($row['admin_deleted']))
+            ->map(fn ($row) => trim((string) ($row['csp'] ?? '')))
+            ->reject(fn (string $csp) => $csp === '' || $csp === 'nothing' || isset($spinfo[$csp]))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
     protected function resolveSeedsPageById(array $rows, $targetId, int $perPage = 29): int
     {
         if (!$targetId || empty($rows)) {
@@ -518,6 +532,8 @@ class SeedsSaveController extends Controller
         return [
             'ok' => true,
             ...$feedback,
+            // 資料輸入以整期工作資料提醒；正式資料修改只提醒本次送出的列。
+            'unlisted_species' => $this->unlistedSpecies($type === 'record' ? $redata : $data, $spinfo),
             'data' => $redata,
             'thispage' => $thispage,
             'inserted_ids' => $insertedIds,
@@ -633,6 +649,7 @@ class SeedsSaveController extends Controller
         return [
             'ok' => true,
             ...$feedback,
+            'unlisted_species' => $this->unlistedSpecies($type === 'record' ? $redata : $data, $spinfo),
             'data' => $redata,
             'emptytable' => $emptytable,
             'inserted_ids' => $insertedIds,

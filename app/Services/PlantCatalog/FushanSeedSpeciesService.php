@@ -5,6 +5,7 @@ namespace App\Services\PlantCatalog;
 use App\Models\FsSeedsSplist;
 use App\Models\PlantCatalog\SiteSpecies;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class FushanSeedSpeciesService
 {
@@ -47,5 +48,35 @@ class FushanSeedSpeciesService
     public function cspList(): array
     {
         return $this->rows()->pluck('csp')->filter()->values()->all();
+    }
+
+    /**
+     * fulldata 或 record1 已使用、但不在名錄的種類（不含空白與 nothing）。
+     * 名錄名稱包含 splist.csp 與植物名錄覆寫後的 csp。
+     */
+    public function unlistedInData(): Collection
+    {
+        $listed = FsSeedsSplist::query()->pluck('csp')
+            ->merge($this->cspList())
+            ->map(fn ($csp) => trim((string) $csp))
+            ->filter()
+            ->flip();
+        $counts = fn (string $table) => DB::connection('mysql2')->table($table)
+            ->select('csp', DB::raw('count(*) as total'))
+            ->groupBy('csp')
+            ->get()
+            ->mapWithKeys(fn ($row) => [trim((string) $row->csp) => (int) $row->total]);
+        $fulldata = $counts('fulldata');
+        $record1 = $counts('record1');
+
+        return $fulldata->keys()->merge($record1->keys())->unique()
+            ->reject(fn (string $csp) => $csp === '' || $csp === 'nothing' || $listed->has($csp))
+            ->sort()
+            ->values()
+            ->map(fn (string $csp) => [
+                'csp' => $csp,
+                'fulldata' => $fulldata->get($csp, 0),
+                'record1' => $record1->get($csp, 0),
+            ]);
     }
 }

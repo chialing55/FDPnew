@@ -1,5 +1,20 @@
 # 資料管理系統更新記錄
 
+## 2026-12-19
+
+### 福山種子雨名錄管理
+
+- 資料處理新增「名錄管理」（限管理員）：列出 `splist` 全部種類（UNK、nothing 排最後），以 sp 對應植物名錄顯示 tai2_code、科名、中名、學名，可篩選、新增、編輯已鑑定／種子大小／結果高度，並顯示資料筆數；僅 `fulldata` 未使用的種類可刪除。見[名錄管理](research/fushan/seeds/data-processing.md#名錄管理)。
+- 新增種類先填中名，即時顯示台灣物種名錄科名、學名或「未收錄」；福山名錄已有此中名時直接帶出 sp，並即時檢查重複。新增後回填 `fulldata` 同名資料的 sp 與 identified，並寫入 `fixlog`。
+- 列出 `fulldata`、`record1` 有但不在名錄的種類，可直接新增到名錄；種子雨工作區的管理員待辦顯示「名錄有新種類」。
+- 資料輸入、資料修改、UNKNOWN 資料修改的種類欄可輸入名錄外種類，照常儲存但無 sp 連結、identified 為 N、研究成果略過；資料輸入於表格上方提醒送審須拍照，其餘兩頁儲存後跳出提醒。見[資料輸入](research/fushan/seeds/data-entry.md)。
+
+### 介面共用樣式
+
+- 文字輸入框與選單統一為 28px 高；單筆新增、編輯表單以對話框開啟，fields 對話框關閉鈕改為「X」。見[工作項目介面規範](interface-specs/workspace.md#標題與訊息)。
+- 提醒清單 `.workspace-notice-list` 全站改為一般字重，只以粗體標出重點；儲存提醒維持整句粗體。見[資料輸入流程與注意事項共用格式](interface-specs/data-entry-notice.md)。
+- 修正未使用的 `<x-tree-entry.comparison>` 編譯錯誤，是否棄用列入[每木共用待辦](research/shared/tree/README.md#待辦事項)。
+
 ## 2026-12-17
 
 ### 福山種子雨正式資料修復

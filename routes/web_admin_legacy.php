@@ -717,6 +717,11 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->middleware('admin')
                 ->defaults('site', 'fushan')
                 ->name('update-back-data');
+
+            Route::get('/splist-manage', [SeedsController::class, 'splistManage'])
+                ->middleware('admin')
+                ->defaults('site', 'fushan')
+                ->name('splist-manage');
         });
     });
 

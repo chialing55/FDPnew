@@ -59,6 +59,25 @@ const seedsPage = {
       target.addClass(`app-feedback-note--${tone}`);
     }
   },
+  // 不在名錄的種類仍可儲存：資料輸入在表格上方提醒（送審時須附物種照片），
+  // 正式資料修改與 UNKNOWN 沒有送審流程，改跳出提醒。
+  showUnlistedSpecies(gridId, species = []) {
+    const list = Array.isArray(species) ? species.filter(Boolean) : [];
+    if (seedsSessionAdapter !== 'seeds-entry') {
+      if (list.length) {
+        alert(`以下種類不在物種名單內，已儲存但沒有 sp 連結（identified 為 N），研究成果會略過；請拍照，並至「名錄管理」新增種類：\n${list.join('、')}`);
+      }
+      return;
+    }
+
+    const anchor = $(`#${gridId}-feedback-top`);
+    let target = $(`#${gridId}-feedback-species`);
+    if (!target.length && anchor.length) {
+      target = $(`<span id="${gridId}-feedback-species" class="app-feedback-note app-feedback-note--error seeds-unlisted-species-note" data-entry-feedback="species"></span>`);
+      anchor.after(target);
+    }
+    target.text(list.length ? `以下種類不在物種名單內，送審時須上傳物種照片：${list.join('、')}` : '');
+  },
   clearNotes() {
     const notes = $('[data-entry-feedback="save"], [data-entry-feedback="completion"]');
     notes.html('');

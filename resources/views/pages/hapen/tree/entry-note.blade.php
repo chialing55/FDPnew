@@ -2,9 +2,9 @@
     <x-workspace-page-header title="福山哈盆溪每木資料輸入注意事項" />
     <div class="workspace-note">
         <ul class="workspace-notice-list">
-            <li>兩次輸入須各自依紙本獨立完成，不參考或複製另一次結果。</li>
-            <li>輸入後須按「儲存」；點特殊修改圖示也會先自動儲存主表，成功才開啟修改表格。</li>
-            <li>日期空白視為未輸入；有日期的列須一起通過本小區檢查，失敗時整個小區不寫入。</li>
+            <li>兩次輸入須<strong>各自依紙本獨立完成</strong>，不參考或複製另一次結果。</li>
+            <li><strong>輸入後須按「儲存」，資料才會寫入。</strong>點特殊修改圖示也會先自動儲存主表，成功才開啟修改表格。</li>
+            <li>日期空白視為未輸入；有日期的列須一起通過本小區檢查，<strong>失敗時整個小區不寫入</strong>。</li>
         </ul>
     </div>
     <div class="workspace-card-grid workspace-card-grid--spaced">

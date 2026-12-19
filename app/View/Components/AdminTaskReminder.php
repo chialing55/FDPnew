@@ -6,6 +6,7 @@ use App\Models\FsSeedsDateinfo;
 use App\Models\FsSeedsRecord1;
 use App\Models\FsSeedsReviewItem;
 use App\Models\User;
+use App\Services\PlantCatalog\FushanSeedSpeciesService;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 use Throwable;
@@ -17,6 +18,8 @@ class AdminTaskReminder extends Component
     public int $seedBatchCount = 0;
 
     public array $seedTasks = [];
+
+    public int $seedUnlistedSpecies = 0;
 
     public string $variant;
 
@@ -102,11 +105,17 @@ class AdminTaskReminder extends Component
             $this->seedBatchCount = 0;
             $this->seedTasks = [];
         }
+
+        try {
+            $this->seedUnlistedSpecies = (new FushanSeedSpeciesService)->unlistedInData()->count();
+        } catch (Throwable) {
+            $this->seedUnlistedSpecies = 0;
+        }
     }
 
     public function total(): int
     {
-        return $this->pendingUsers + ($this->showSeedTasks ? $this->seedBatchCount : 0);
+        return $this->pendingUsers + ($this->showSeedTasks ? $this->seedBatchCount + $this->seedUnlistedSpecies : 0);
     }
 
     public function render(): View

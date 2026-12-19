@@ -14,7 +14,7 @@
 
 ## 頁面公版
 
-共用 Blade：`resources/views/components/data-entry/comparison.blade.php`，使用方式為 `<x-data-entry.comparison>`。GEO-TREES、哈盆溪與小苗共用此版型；每木由 `config/data-comparison.php` 的 tree.displayColumns 指定樣方、小樣區與 stemid，研究仍保留自己的 Livewire adapter 與資料來源。舊 `<x-tree-entry.comparison>` 僅保留參數相容轉接。
+共用 Blade：`resources/views/components/data-entry/comparison.blade.php`，使用方式為 `<x-data-entry.comparison>`。GEO-TREES、哈盆溪與小苗共用此版型；每木由 `config/data-comparison.php` 的 tree.displayColumns 指定樣方、小樣區與 stemid，研究仍保留自己的 Livewire adapter 與資料來源。舊 `<x-tree-entry.comparison>` 僅保留參數相容轉接，目前沒有頁面使用，是否棄用待確認（見 [README 待辦](README.md#待辦事項)）。
 
 頁面結構依序為：
 

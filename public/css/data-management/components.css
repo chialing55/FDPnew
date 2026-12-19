@@ -102,7 +102,12 @@ a.workspace-button-link:active {
 }
 
 .workspace-notice-list {
-	font-weight: 800;
+	font-weight: normal;
+}
+
+/* 提醒清單一般字重，只以 <strong> 標出重點。 */
+.workspace-notice-list strong {
+	font-weight: 700;
 }
 
 .workspace-note {
@@ -268,4 +273,19 @@ a.workspace-button-link:active {
 
 .workspace-action-row--spaced {
 	margin-bottom: 20px;
+}
+
+/* 文字輸入框與選單統一高度（全域 style.css 的 input 只有 20px，過窄）。 */
+input:not([type]),
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="date"],
+input[type="email"],
+input[type="password"],
+input[type="tel"],
+input[type="url"],
+select {
+	box-sizing: border-box;
+	height: 28px;
 }

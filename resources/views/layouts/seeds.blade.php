@@ -57,7 +57,7 @@
             'admin.fushan.seeds.pending-data', 'admin.fushan.seeds.scans',
             'admin.fushan.seeds.reviews', 'admin.fushan.seeds.reviews.edit', 'admin.fushan.seeds.reviews.items',
         ], true) => 'entry',
-        $routeName === 'admin.fushan.seeds.update-back-data' => 'process',
+        in_array($routeName, ['admin.fushan.seeds.update-back-data', 'admin.fushan.seeds.splist-manage'], true) => 'process',
         in_array($routeName, ['admin.fushan.seeds.dataviewer', 'admin.fushan.seeds.showdata', 'admin.fushan.seeds.websplist', 'admin.fushan.seeds.unknown', 'admin.fushan.seeds.unknown.data'], true) => 'viewer',
         str_starts_with((string) $routeName, 'admin.fushan.seeds.download') => 'download',
         str_starts_with((string) $routeName, 'admin.fushan.seeds.research-output') => 'research-output',
@@ -72,6 +72,7 @@
         'admin.fushan.seeds.scans' => 'scans',
         'admin.fushan.seeds.reviews', 'admin.fushan.seeds.reviews.edit', 'admin.fushan.seeds.reviews.items' => 'reviews',
         'admin.fushan.seeds.update-back-data' => 'modify',
+        'admin.fushan.seeds.splist-manage' => 'splist-manage',
         'admin.fushan.seeds.websplist' => 'species',
         'admin.fushan.seeds.dataviewer' => 'data',
         'admin.fushan.seeds.showdata' => 'history',
@@ -90,6 +91,7 @@
         ]],
         ['key' => 'process', 'label' => '資料處理', 'class' => 'list3', 'admin' => true, 'children' => [
             ['key' => 'modify', 'label' => '資料修改', 'class' => 'list31', 'type' => 'update-back-data', 'admin' => true],
+            ['key' => 'splist-manage', 'label' => '名錄管理', 'class' => 'list32', 'type' => 'splist-manage', 'admin' => true],
         ]],
         ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list6', 'clickable' => true, 'children' => [
             ['key' => 'species', 'label' => '物種名錄', 'class' => 'list61', 'type' => 'websplist'],

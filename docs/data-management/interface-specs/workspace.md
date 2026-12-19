@@ -27,6 +27,7 @@
 - 內容頁只有一張主要表格卡片時不必包 `.workspace-card-grid`；直接使用上述 `table-width` 外框。需要兩張以上卡片並排或跨欄時才使用 card grid。
 - `standard` 頁面只有一張一般資訊卡片，且卡片不需要撐滿 1100px 時，可在內容外層加 `.workspace-content-body--single-card`；卡片維持最大 760px 並在 standard 內容區內水平置中，不要為單一頁面另寫 margin 或固定 left。
 - 一般流程、提示或背景說明可使用 `.workspace-note`；該 class 統一淺色背景、邊框與內距，內部標題使用 `h6`，不套用 `.text_box` 也不加 `hr`。
+- `.workspace-note` 內的 `.workspace-notice-list` 使用一般字重，只以 `<strong>` 標出重點，不整段加粗。
 - 不要替 `.text_box` 另加陰影、不同圓角、特殊背景或另一套邊框。若只需控制排版，可增加不改變外觀的功能 class。
 - 各工作項目的 layout 必須在 `@yield` 內容外使用 `.workspace-content-page`；標準工作頁再加 `.workspace-content-page--centered`。頁面不得各自重複設定相同的 `width:100%`、`padding` 與置中規則。
 - 資料輸入頁的標題、注意事項連結、操作者資訊、工作單位導覽及功能卡片共同包在 `.workspace-content-body--table-width`；整個頁面內容單位依最寬內容收合後水平置中，單位內文字與控制項仍靠左。
@@ -114,6 +115,8 @@
 - 非 `.text_box` 的輕量提示區塊可依元件規範使用其他標題層級；例如 `.workspace-note` 使用不加 `hr` 的 `h6`，不可套用到內容卡片。
 - 成功與錯誤訊息分別使用 `.app-feedback-note--success`、`.app-feedback-note--error`，並保留 `.app-feedback-note` 基礎 class。一般 Laravel redirect 的 `session('status')` 與 validation errors 使用 `<x-app-feedback>`，與新增／儲存資料的回饋外觀一致；不得為研究流程另建同用途訊息 partial。
 - 按鈕、輸入欄位與表格優先沿用全站既有樣式；只有功能確實需要時才增加局部排版 CSS。
+- 文字類輸入框（text、search、number、date 等）與 `select` 由 `components.css` 統一為 border-box、高度 28px，文字框不得比選單矮；頁面不另寫同用途高度。篩選或表單欄位名稱放在控制項外的 `<label>`，不寫在選單選項內。
+- 新增、編輯單筆資料的表單以 `<x-data-entry.special-modification variant="fields">` 對話框開在畫面上，避免表單位置離觸發按鈕太遠；Livewire 頁面在元件加上 `wire:ignore.self` 保留開啟狀態。
 - 使用 `<a>` 實作但外觀與用途屬於按鈕的操作，必須加上 `.workspace-button-link`；正常、已造訪、hover、focus 與 active 狀態都不顯示文字底線。一般內文連結不套用此 class，仍保留連結辨識方式。
 
 ## 導覽列

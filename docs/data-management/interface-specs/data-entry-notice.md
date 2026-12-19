@@ -13,7 +13,7 @@
 頁面依下列順序呈現：
 
 1. 頁面標題：`研究名稱＋資料輸入流程` 或 `研究名稱＋資料輸入注意事項`。
-2. 頁首摘要：放入 `.workspace-note`，流程頁簡述整體作業與資料進入正式資料的時機；注意事項頁列出儲存、完成調查及其他可能造成資料遺失的操作。所有摘要內容使用粗體的 `ul > li`。
+2. 頁首摘要：放入 `.workspace-note`，流程頁簡述整體作業與資料進入正式資料的時機；注意事項頁列出儲存、完成調查及其他可能造成資料遺失的操作。摘要內容使用一般字重的 `ul > li`，只以 `<strong>` 標出重點。
 3. 主要內容：流程頁依操作階段或角色分卡；注意事項頁先說明共同操作，再依資料類型或研究分區說明欄位、狀態與特殊驗證。
 4. 對照資料：需要頁面用途或狀態對照表時，放在獨立的跨欄卡片中。
 
@@ -63,7 +63,7 @@
 | --- | --- |
 | `workspace-content-body--standard` | 將整頁限制在 1100px 內並水平置中 |
 | `workspace-note` | 以共用淺色外框在卡片外顯示頁首流程摘要或重要提醒 |
-| `workspace-notice-list` | 將頁首摘要的所有 `li` 統一顯示為粗體，保留清單預設縮排與間距 |
+| `workspace-notice-list` | 頁首摘要清單，一般字重，保留清單預設縮排與間距；重點以 `<strong>` 標示 |
 | `workspace-card-grid` | 以桌面兩欄、窄螢幕單欄排列流程或注意事項卡片 |
 | `workspace-card-grid--spaced` | 在頁首摘要與卡片 grid 之間保留固定間距 |
 | `workspace-card-grid__item--full` | 讓個別卡片跨滿兩欄，其他卡片維持單欄 |
@@ -74,7 +74,7 @@
 
 - 整頁使用 `.workspace-content-body--standard`，不在頁面或卡片另寫固定寬度。
 - 頁面標題使用 `<x-workspace-page-header>` 放在卡片外；頁首流程摘要或重要提醒使用 `.workspace-note`，不放入 `.text_box`、`.text_box2` 或另建研究專屬 note。
-- `.workspace-note` 內文一律使用 `<ul class="workspace-notice-list"><li>…</li></ul>`；不直接放 `p`。單句摘要也使用一個 `li`，所有項目由 `.workspace-notice-list` 統一套用粗體。
+- `.workspace-note` 內文一律使用 `<ul class="workspace-notice-list"><li>…</li></ul>`；不直接放 `p`。單句摘要也使用一個 `li`，項目使用一般字重，只以 `<strong>` 標出重點，不整段加粗。
 - 卡片 grid 預設兩欄；內容較長或屬於全頁共同規則的卡片，可以 `.workspace-card-grid__item--full` 個別設定為跨兩欄。
 - 視窗寬度 800px 以下時，所有卡片回到單欄。
 - 同一區塊只說明一個主題；不同研究、不同資料類型應分成不同區塊。

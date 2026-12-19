@@ -10,7 +10,7 @@
     <div class="workspace-note">
         <ul class="workspace-notice-list">
             <li>植株背景與 1999 調查保留原始資料，整理後寫入主要表；物種清單直接寫入主要表。</li>
-            <li>各資料集獨立上傳，已有資料時不允許覆寫；驗證或寫入失敗不保留本次匯入資料。</li>
+            <li>各資料集獨立上傳，<strong>已有資料時不允許覆寫</strong>；驗證或寫入失敗不保留本次匯入資料。</li>
         </ul>
     </div>
 

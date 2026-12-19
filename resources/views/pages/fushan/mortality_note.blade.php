@@ -70,12 +70,12 @@
     <div>
         <h2>死亡率調查輸入注意事項</h2>
         <div class='note'>
-            <ul style='font-weight: 800;'>
-                <li>輸入資料後需按<button class='datasavebutton' style='width:auto'>儲存</button>才能確實將資料儲存。</li>
+            <ul>
+                <li><strong>輸入資料後需按<button class='datasavebutton' style='width:auto'>儲存</button>才能確實將資料儲存。</strong></li>
                 <li>可利用「Tab」鍵和「上下左右」鍵在各輸入欄位間移動。</li>
-                <li>每個 map 輸入完成後，請再切換到下一個 map，確認沒有遺漏資料。</li>
+                <li>每個 map 輸入完成後，請再切換到下一個 map，<strong>確認沒有遺漏資料</strong>。</li>
                 <li>兩次資料輸入皆完成後，請前往<a href="{{ route('admin.fushan.mortality.compare') }}"
-                        style='color:#1d4ed8; text-decoration:none;'>資料比對</a>檢查兩次輸入是否一致。</li>
+                        style='color:#1d4ed8; text-decoration:none;'>資料比對</a><strong>檢查兩次輸入是否一致</strong>。</li>
             </ul>
 
             <div class='text_outbox flex' style="flex-direction: column;">

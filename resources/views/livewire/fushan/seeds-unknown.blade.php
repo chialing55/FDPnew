@@ -7,7 +7,7 @@
         <ul class="workspace-notice-list">
             <li>可由「種類」篩選 UNKNOWN；點選照片可放大查看，並瀏覽同一 UNKNOWN 的全部照片。</li>
             @if((int) (auth()->user()?->is_admin ?? 0) === 1)
-                <li>管理員可新增 UNKNOWN、編輯說明／照片，或進入「檢視資料」修改相關正式資料。</li>
+                <li>管理員可新增 UNKNOWN、編輯說明／照片，或進入「檢視資料」<strong>修改相關正式資料</strong>。</li>
             @endif
         </ul>
     </div>

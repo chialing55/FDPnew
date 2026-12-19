@@ -4,10 +4,10 @@
     <x-workspace-page-header title="福山小苗資料輸入注意事項" />
     <div class="workspace-note">
         <ul class="workspace-notice-list">
-    <li>輸入資料後需按<button type="button" class="datasavebutton button--auto-width">儲存</button>才能確實將資料儲存。</li>
+    <li><strong>輸入資料後需按<button type="button" class="datasavebutton button--auto-width">儲存</button>才能確實將資料儲存。</strong></li>
     <li>可利用「Tab」鍵和「上下左右」鍵在各輸入欄位間移動。</li>
-    <li>全樣區輸入完成後，請按<button type="button" class="finishbutton">輸入完成</button>來檢查資料是否輸入正確及完整。</li>
-    <li>兩次資料輸入皆完成後，請選擇<a href="{{asset('/fushan/seedling/compare')}}" target="_blank">資料比對</a>來檢查資料，若有不相符的資料請一一改正。最後確定沒問題後，請通知資料管理員。</li>
+    <li>全樣區輸入完成後，請按<button type="button" class="finishbutton">輸入完成</button>來<strong>檢查資料是否輸入正確及完整</strong>。</li>
+    <li>兩次資料輸入皆完成後，請選擇<a href="{{asset('/fushan/seedling/compare')}}" target="_blank">資料比對</a>來檢查資料，<strong>若有不相符的資料請一一改正</strong>。最後確定沒問題後，<strong>請通知資料管理員</strong>。</li>
         </ul>
     </div>
     <div class="workspace-card-grid workspace-card-grid--spaced">

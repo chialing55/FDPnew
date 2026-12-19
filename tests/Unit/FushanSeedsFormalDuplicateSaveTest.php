@@ -103,6 +103,17 @@ class FushanSeedsFormalDuplicateSaveTest extends TestCase
         $this->assertSame($errorKeys, array_keys($result['errors']));
     }
 
+    public function test_species_outside_the_list_are_saved_unlinked_and_reported(): void
+    {
+        $result = $this->save([$this->row(['csp' => '樹絨蘭']), $this->row(['trap' => '077'])]);
+
+        $this->assertTrue($result['ok']);
+        $this->assertSame(['樹絨蘭'], $result['unlisted_species']);
+        $stored = $this->db()->table('fulldata')->where('csp', '樹絨蘭')->first();
+        $this->assertSame('', $stored->sp);
+        $this->assertSame('N', $stored->identified);
+    }
+
     public function test_two_new_rows_with_the_same_key_in_one_save_are_rejected(): void
     {
         $result = $this->save([$this->row(), $this->row(['count' => '234'])]);

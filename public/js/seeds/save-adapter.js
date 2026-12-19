@@ -40,6 +40,7 @@
       const errorGridId = options.resolveErrorGridId?.(result) || options.gridId;
       window.SeedsDataGrid?.setErrors(errorGridId, result.errors || []);
       window.DataEntrySaveState.message(state, result.message || '', result.status || '');
+      window.seedsPage?.showUnlistedSpecies?.(options.gridId, result.unlisted_species || []);
       return result;
     } catch (error) {
       const payload = error?.payload || error?.response || {};

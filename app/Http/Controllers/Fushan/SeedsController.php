@@ -1242,4 +1242,15 @@ class SeedsController extends Controller
 
         ]);
     }
+
+    public function splistManage(Request $request)
+    {
+        $user = $request->user();
+
+        return view('pages/fushan/seeds_splist_manage', [
+            'site' => $request->route('site'),
+            'project' => '種子雨',
+            'user' => $user->account ?? $user->name,
+        ]);
+    }
 }

@@ -12,4 +12,4 @@
 
 ## 待辦事項
 
-目前無待辦事項。
+- [ ] 確認 `resources/views/components/tree-entry/comparison.blade.php`（`<x-tree-entry.comparison>`）是否已棄用：目前沒有頁面使用，GEO-TREES、哈盆溪已改用 `<x-data-entry.comparison>`；確認後刪除元件並更新[資料比對](comparison.md)。

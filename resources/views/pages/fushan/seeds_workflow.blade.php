@@ -6,7 +6,7 @@
 
         <div class="workspace-note">
             <ul class="workspace-notice-list">
-                <li>種子雨採單次輸入。調查者完成一個 census 的基本資料檢查後即可送審並開始下一週；照片與掃描檔可在送審後補上，資料由管理員審核結案後才匯入正式大表。</li>
+                <li>種子雨採單次輸入。調查者完成一個 census 的基本資料檢查後即可送審並開始下一週；照片與掃描檔可在送審後補上，資料<strong>由管理員審核結案後才匯入正式大表</strong>。</li>
             </ul>
         </div>
 

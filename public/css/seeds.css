@@ -906,3 +906,27 @@ border: 1px solid  #A568FF;
 		padding-top: 0;
 	}
 }
+
+/* 名錄外種類提醒：與儲存提醒並列於表格上方，保持間距 */
+.app-feedback-note.seeds-unlisted-species-note {
+	margin: 12px 0;
+}
+
+/* 名錄管理：操作欄依按鈕寬度收合 */
+.splist-actions {
+	width: 1%;
+	white-space: nowrap;
+}
+
+.splist-actions button {
+	display: block;
+	padding: 3px 8px;
+}
+
+.splist-actions button + button {
+	margin-top: 4px;
+}
+
+.splist-nowrap {
+	white-space: nowrap;
+}

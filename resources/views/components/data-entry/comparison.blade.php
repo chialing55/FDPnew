@@ -9,8 +9,8 @@
     <div class="workspace-note">
         <ul class="workspace-notice-list">
             <li>兩次輸入皆須填妥日期；任一次缺日期會顯示未完成原因並停止比對。</li>
-            <li>比對只列出缺漏與差異，不會修改任一次輸入。</li>
-            <li>請依紙本回到對應輸入頁修正並儲存，再重新比對；相符不代表已核准或匯入正式資料。</li>
+            <li>比對只列出缺漏與差異，<strong>不會修改任一次輸入</strong>。</li>
+            <li>請依紙本回到對應輸入頁修正並儲存，再重新比對；<strong>相符不代表已核准或匯入正式資料</strong>。</li>
         </ul>
     </div>
     <div class="workspace-card-grid workspace-card-grid--spaced">

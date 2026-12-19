@@ -20,6 +20,12 @@
                     @endforeach
                 </ul>
             @endif
+            @if($showSeedTasks && $seedUnlistedSpecies > 0)
+                <a href="{{ route('admin.fushan.seeds.splist-manage') }}" class="admin-task-group">
+                    <span><b>種子雨名錄有新種類</b></span>
+                    <span>{{ $seedUnlistedSpecies }} 種</span>
+                </a>
+            @endif
             @if($pendingUsers > 0)
                 <a href="{{ route('admin.users.index') }}" class="admin-task-group">
                     <span><b>待審使用者</b></span>
