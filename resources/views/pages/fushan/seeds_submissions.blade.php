@@ -2,10 +2,7 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
-    <section class="text_box workspace-grid-panel--table-width">
-        <h2>送審資料｜尚未結案批次</h2>
-        <hr>
-
+    <x-workspace-page-header title="送審資料｜尚未結案批次">
         <x-app-feedback />
 
         @if ($inProgress)
@@ -21,7 +18,9 @@
             <span>待補件 {{ $pending->sum('supplement_count') }} 項</span>
             <span>已補件待確認 {{ $pending->sum('responded_count') }} 項</span>
         </div>
+    </x-workspace-page-header>
 
+    <section class="text_box workspace-grid-panel--table-width">
         <div class="data-table-wrap">
             <table class="tablesorter">
                 <thead>

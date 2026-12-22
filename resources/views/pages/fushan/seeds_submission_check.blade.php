@@ -2,16 +2,16 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width workspace-entry-page">
-    <section class="text_box workspace-grid-panel--table-width">
-        <h2>輸入檢查與送審</h2>
-        <hr>
-        <x-app-feedback />
+    <x-workspace-page-header title="輸入檢查與送審">
         <div class="workspace-page-meta">
             <span>第 {{ $dateinfo->census }} 次</span>
             <span>調查日期 {{ $dateinfo->date }}</span>
             <span>共 {{ $validation['count'] }} 筆</span>
         </div>
+        <x-app-feedback />
+    </x-workspace-page-header>
 
+    <section class="text_box workspace-grid-panel--table-width">
         @if ($validation['valid'])
             <p class="app-feedback-note app-feedback-note--success">基本資料檢查通過。</p>
             <p>照片與調查資料掃描檔可於送審後補上，不影響開始下一次資料輸入。</p>

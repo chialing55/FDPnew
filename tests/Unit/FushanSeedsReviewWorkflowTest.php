@@ -142,7 +142,8 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $submissions = file_get_contents(resource_path('views/pages/fushan/seeds_submissions.blade.php'));
         $this->assertStringContainsString('workspace-content-body--table-width', $submissions);
         $this->assertStringContainsString('workspace-grid-panel--table-width', $submissions);
-        $this->assertStringNotContainsString('x-workspace-page-header', $submissions);
+        $this->assertStringContainsString('<x-workspace-page-header title="送審資料｜尚未結案批次">', $submissions);
+        $this->assertStringNotContainsString('<h2>', $submissions);
         $this->assertStringContainsString('workspace-page-meta', $submissions);
         $this->assertStringContainsString('data-table-wrap', $submissions);
         $this->assertStringNotContainsString('seeds-workflow-page', $submissions);
@@ -151,7 +152,8 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $reviews = file_get_contents(resource_path('views/pages/fushan/seeds_reviews.blade.php'));
         $this->assertStringContainsString('workspace-content-body--table-width', $reviews);
         $this->assertStringContainsString('workspace-grid-panel--table-width', $reviews);
-        $this->assertStringContainsString('<h2>資料審核｜待審核批次</h2>', $reviews);
+        $this->assertStringContainsString('<x-workspace-page-header title="資料審核｜待審核批次">', $reviews);
+        $this->assertStringNotContainsString('<h2>', $reviews);
         $this->assertStringContainsString('workspace-page-meta', $reviews);
         $this->assertStringContainsString('data-table-wrap', $reviews);
         $this->assertStringNotContainsString('seeds-page-title', $reviews);
@@ -279,8 +281,8 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $scans = file_get_contents(resource_path('views/pages/fushan/seeds_scans.blade.php'));
         $this->assertStringContainsString('workspace-content-body--table-width', $scans);
         $this->assertStringContainsString('workspace-grid-panel--table-width', $scans);
-        $this->assertStringNotContainsString('x-workspace-page-header', $scans);
-        $this->assertStringContainsString('<h2>調查資料掃描檔清單</h2>', $scans);
+        $this->assertStringContainsString('<x-workspace-page-header title="調查資料掃描檔清單">', $scans);
+        $this->assertStringNotContainsString('<h2>', $scans);
         $this->assertStringContainsString('workspace-form-row data-table-toolbar', $scans);
         $this->assertStringContainsString('x-data-table.pagination', $scans);
         $this->assertStringContainsString('data-table-wrap', $scans);
@@ -316,6 +318,8 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringContainsString('$scan = $this->surveyScan($census);', $workflowController);
         $this->assertStringContainsString('workspace-content-body--table-width workspace-entry-page', $submissionCheck);
         $this->assertStringContainsString('class="workspace-button--primary"', $submissionCheck);
+        $this->assertStringContainsString('<x-workspace-page-header title="輸入檢查與送審">', $submissionCheck);
+        $this->assertStringNotContainsString('<h2>輸入檢查與送審</h2>', $submissionCheck);
         $this->assertLessThan(
             strpos($submissionCheck, '<h2>需要人工確認的資料</h2>'),
             strpos($submissionCheck, '完成並送審')

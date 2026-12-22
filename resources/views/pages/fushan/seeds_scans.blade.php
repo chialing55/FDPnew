@@ -2,11 +2,11 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
-    <section class="text_box workspace-grid-panel--table-width">
-        <h2>調查資料掃描檔清單</h2>
-        <hr>
+    <x-workspace-page-header title="調查資料掃描檔清單">
         <x-app-feedback />
+    </x-workspace-page-header>
 
+    <section class="text_box workspace-grid-panel--table-width">
         <form method="GET" class="workspace-form-row data-table-toolbar">
             <label>Census <input name="census" class="workspace-field--100" value="{{ request('census') }}"></label>
             <select name="scan_status">

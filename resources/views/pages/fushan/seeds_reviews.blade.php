@@ -2,18 +2,17 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
-    <section class="text_box workspace-grid-panel--table-width">
-        <h2>資料審核｜待審核批次</h2>
-        <hr>
+    <x-workspace-page-header title="資料審核｜待審核批次">
         <x-app-feedback />
-
         <div class="workspace-page-meta">
             <span>待審核 {{ $pending->where('status', 'pending_review')->where('review_started', false)->count() }} 期</span>
             <span>審核中 {{ $pending->where('status', 'pending_review')->where('review_started', true)->count() }} 期</span>
             <span>已匯入，待結案 {{ $pending->where('status', 'imported_pending')->count() }} 期</span>
             <span>有新補件 {{ $pending->sum('responded_count') }} 項</span>
         </div>
+    </x-workspace-page-header>
 
+    <section class="text_box workspace-grid-panel--table-width">
         <div class="data-table-wrap">
             <table class="tablesorter">
                 <thead>
