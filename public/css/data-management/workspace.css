@@ -103,6 +103,7 @@
 /* 說明跟隨表格換行，不參與表格頁或卡片的固有寬度計算。 */
 .workspace-content-body--table-width > .data-entry-note,
 .workspace-content-body--table-width > .workspace-card-grid > .data-entry-note,
+.workspace-content-body--table-width > .workspace-page-header > .workspace-note,
 .workspace-grid-panel--table-width > .data-entry-note {
     contain: inline-size;
     min-width: 0;

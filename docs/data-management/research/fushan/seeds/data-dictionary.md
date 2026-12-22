@@ -1,6 +1,6 @@
 # 福山種子雨資料字典
 
-> 文件維護日期：2026-12-16
+> 文件維護日期：2026-12-21
 
 本文件列出福山種子雨各資料表的欄位、型態、鍵值、關聯、空值、預設值與用途。資料流、類別 Code 及工作流程見[資料說明](data-spec.md)。
 
@@ -13,7 +13,7 @@
 | 正式 | `fulldata` | InnoDB | census＋Trap＋csp＋code 分類資料，無該組合唯一鍵 | `FsSeedsFulldata` |
 | 備份 | `fulldata_code78_backup` | InnoDB | 2026-12-17 自 `fulldata` 移出的 code 7、8，結構同 `fulldata`，程式不讀寫 | 無 |
 | 設定 | `dateinfo` | InnoDB | 調查期次；`census` 唯一，無主鍵 | `FsSeedsDateinfo` |
-| 工作 | `record1` | InnoDB | 未結案期次的分類輸入，結案後依 census 刪除 | `FsSeedsRecord1` |
+| 工作 | `record1` | InnoDB | 未結案期次的分類輸入；匯入大表後唯讀保留，結案後依 census 刪除 | `FsSeedsRecord1` |
 | 紀錄 | `review_items` | InnoDB | 人工檢查、補件與審查事件 | `FsSeedsReviewItem` |
 | 紀錄 | `census_files` | InnoDB | 期次掃描檔及審核照片 | `FsSeedsCensusFile` |
 | 設定 | `splist` | MyISAM | 種子雨物種設定 | `FsSeedsSplist` |
@@ -80,7 +80,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `period` | int | NN | | 以 9 月為起點的年度序號 |
 | `note` | char(100) | NN | | 期次備註 |
 | `workers` | varchar(255) | NN | | 調查人員，以逗號加空格分隔 |
-| `status` | char(50) | NN | | `in_progress` 輸入中、`pending_review` 已送審、`imported` 已結案匯入、`not_surveyed` 未調查 |
+| `status` | char(50) | NN | | `in_progress` 輸入中、`pending_review` 已送審、`imported_pending` 已匯入，待結案、`imported` 已結案、`not_surveyed` 未調查 |
 | `review_started` | tinyint(1) | NN，預設 0 | | 是否已開始管理員審核 |
 | `scan_status` | varchar(32) | NN，預設 `missing` | | 掃描檔狀態 `missing`／`uploaded`／`update_required`／`reuploaded`／`confirmed`；歷史已匯入期次多為 `missing` |
 | `scan_uploaded_at` | datetime | N | | 掃描檔上傳時間 |
@@ -130,7 +130,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `viability_outlier` | tinyint(1) | NN，預設 0 | | 週活性率偏離歷史平均 |
 | `description` | text | N | | 檢查原因或事件說明 |
 | `before_data`、`after_data` | json | N | | 管理員異動前、後的列內容 |
-| `status` | varchar(32) | NN，預設 `pending` | 複合索引 | 處理狀態，如 `pending`、`needs_supplement`、`confirmed`；結案前須全部 `confirmed` |
+| `status` | varchar(32) | NN，預設 `pending` | 複合索引 | 處理狀態，如 `pending`、`needs_supplement`、`confirmed`；匯入大表前，標籤照片項目以外須全部 `confirmed`；結案前須全部 `confirmed` |
 | `response` | text | N | | 回覆內容 |
 | `requires_species_photo` | tinyint(1) | NN，預設 0 | | 要求補樣本照片 |
 | `requires_label_photo` | tinyint(1) | NN，預設 0 | | 要求補標籤照片 |

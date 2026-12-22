@@ -1,6 +1,6 @@
 # 福山種子雨程式維護對照
 
-> 文件維護日期：2026-12-18
+> 文件維護日期：2026-12-21
 
 本文件供程式維護使用；使用者操作與資料判讀請回到各功能文件。
 
@@ -33,7 +33,7 @@
 | --- | --- |
 | `SeedsShowentry` | 建立／修正 dateinfo、決定待輸入 census、開啟 record1、略過 census。 |
 | `SeedsSaveController` | record1 與 fulldata 的既有新增、更新、刪除及 UNKNOWN 正式資料修改；舊的直接完成匯入入口已停用。 |
-| `SeedsWorkflowController` | 整期檢查、送審、補件、檔案、送審資料檢視、Handsontable 批次審核儲存、審核明細與交易結案。 |
+| `SeedsWorkflowController` | 整期檢查、送審、補件、檔案、送審資料檢視、Handsontable 批次審核儲存、審核明細、匯入大表（`importData()`）與結案（`close()`）。審核中與待結案期次共用 `openDateinfo()`；完整資料審核、表格儲存與標記刪除仍以 `pendingDateinfo()` 限定 `pending_review`。 |
 | `components/fushan/seeds-review-handsontable.blade.php`、`public/js/seeds-review-grid.js` | 管理員完整資料審核的共用 Handsontable 介面與整表儲存。 |
 | `public/js/seeds/data-grid.js` | 一般資料輸入、正式資料修改與 UNKNOWN 正式資料使用的原生 Handsontable 共用元件。 |
 | `components/fushan/seeds-review-items-table.blade.php` | 輸入完成檢查、調查者補件及管理員人工檢查審核共用表格。 |
@@ -79,7 +79,7 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 「資料審核」不另設卡片外頁面標題；「資料審核｜待審核批次」為 `.text_box` 內的 `h2 + hr`，批次統計使用 `.workspace-page-meta`，清單使用 `.data-table-wrap`。頁面使用 `--table-width` 與 `.workspace-grid-panel--table-width`，讓整張卡片依實際表格寬度收合並置中；回饋訊息放在主卡片標題下方。待審核批次維持全部列出，不因版型整理改變審核順序、操作或權限。掃描檔欄直接提供 PDF 連結；狀態為 `reuploaded` 時同格提供「確認新版」操作，Controller 會一次載入目前批次的掃描檔，不在 Blade 查詢資料庫。
 
-「輸入檢查與送審」、「完整資料審核」及「人工檢查審核」均使用 `table-width` 外框與主卡片；輸入檢查頁另套用既有 `workspace-entry-page` 等寬卡片規則，使基本檢查、人工確認與掃描檔三張卡片依最寬表格等寬。基本檢查通過後，送審操作直接顯示於第一張卡片，照片與掃描檔不作為送審前置條件。四個詳情頁使用卡片外的共用頁首，標題為「所屬入口｜頁面名稱」，期次與日期獨立置於下一行。送審端的「完整資料」「審核結果與補件」，以及管理員的「完整資料審核」「人工檢查審核」，均在列表入口、頁間切換與主卡片標題使用同一名稱。其餘功能卡片標題使用 `h2 + hr`，返回、送審、掃描檔確認及結案操作使用 `.workspace-action-row`。完整資料審核的說明使用 `.workspace-note`。管理員人工檢查審核頁首會顯示具名的調查資料掃描檔連結，若為新版待確認狀態則同列提供確認按鈕；完整資料審核頁也顯示相同格式的掃描檔連結。三頁不再使用 `seeds-workflow-page`、`seeds-page-title`、`seeds-section-title`、Blade 內資料庫查詢或行內排版樣式；研究專屬驗證、Handsontable 審核、照片補件及結案交易維持原流程。
+「輸入檢查與送審」、「完整資料審核」及「人工檢查審核」均使用 `table-width` 外框與主卡片；輸入檢查頁另套用既有 `workspace-entry-page` 等寬卡片規則，使基本檢查、人工確認與掃描檔三張卡片依最寬表格等寬。基本檢查通過後，送審操作直接顯示於第一張卡片，照片與掃描檔不作為送審前置條件。四個詳情頁使用卡片外的共用頁首，標題為「所屬入口｜頁面名稱」，期次與日期獨立置於下一行。送審端的「完整資料」「審核結果與補件」，以及管理員的「完整資料審核」「人工檢查審核」，均在列表入口與頁間切換使用同一名稱，主卡片不另加重複頁面名稱的 `h2 + hr`。其餘功能卡片（如「調查資料掃描檔」「審核內容」）標題使用 `h2 + hr`，返回、送審、掃描檔確認及結案操作使用 `.workspace-action-row`。完整資料審核的說明使用 `.workspace-note`。管理員人工檢查審核頁首會顯示具名的調查資料掃描檔連結，若為新版待確認狀態則同列提供確認按鈕；完整資料審核頁也顯示相同格式的掃描檔連結。三頁不再使用 `seeds-workflow-page`、`seeds-page-title`、`seeds-section-title`、Blade 內資料庫查詢或行內排版樣式；研究專屬驗證、Handsontable 審核、照片補件及結案交易維持原流程。
 
 完整資料審核頁尚未有掃描檔時，頁首原連結位置以共用 `.workspace-text--danger` 顯示紅字「調查資料掃描檔：尚未上傳」；已有檔案時維持 PDF 連結。
 
@@ -93,11 +93,11 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 碎片 3 數量的紀錄制度以 census 404（2010-06-02）為界。census 403 以前的非 Code 3 資料可能保留 `fragments = NA`；儲存歷史正式資料時，`FsSeedsCheck` 不套用現行「空白或 0」限制，也不改寫原值。census 404 起則維持現行規則。Code 3 仍依其專屬碎片數驗證，不受此例外影響；`viability` 規則亦不變。
 
-種子活性人工檢查由 `SeedsReviewService::weeklyViabilityRates()` 與 `isViabilityOutlier()` 處理。程式以 census 與物種分組，彙總 Code 1／2 的數值型 `seeds`、`viability` 後計算每週活性率，再與該物種 `fulldata` 歷史各週活性率的算術平均比較；`seeds <= 0`、非數值及 `NA` 不參與計算，沒有歷史週資料時不建立提醒。差值必須 `> 0.10` 才標記 `viability_outlier`，剛好 10 個百分點不標記。送審前及管理員修改後都會執行 `syncAutomaticItems()`；只有 `uncertain_species`（`UNK` 或不在種類名單）自動要求樣本照片，其他自動項目由管理員決定是否補件。送審不檢查照片或掃描檔，未確認項目與缺少掃描檔則由結案交易擋下。
+種子活性人工檢查由 `SeedsReviewService::weeklyViabilityRates()` 與 `isViabilityOutlier()` 處理。程式以 census 與物種分組，彙總 Code 1／2 的數值型 `seeds`、`viability` 後計算每週活性率，再與該物種 `fulldata` 歷史各週活性率的算術平均比較；`seeds <= 0`、非數值及 `NA` 不參與計算，沒有歷史週資料時不建立提醒。差值必須 `> 0.10` 才標記 `viability_outlier`，剛好 10 個百分點不標記。送審前及管理員修改後都會執行 `syncAutomaticItems()`；只有 `uncertain_species`（`UNK` 或不在種類名單）自動要求樣本照片，其他自動項目由管理員決定是否補件。送審不檢查照片或掃描檔；未確認的資料確認項目由匯入大表擋下，未確認的標籤照片項目與缺少掃描檔由結案擋下。
 
 ## 匯入大表與日期處理
 
-完整欄位轉換、補 nothing、結案交易、防重複匯入，見[匯入正式大表技術說明](data-import.md)；dateinfo 建立／修改後的日期同步與歷史整理 migration，見[調查日期與歸屬算法](survey-date-assignment.md)。
+完整欄位轉換、補 nothing、匯入與結案交易、防重複匯入，見[匯入正式大表技術說明](data-import.md)；dateinfo 建立／修改後的日期同步與歷史整理 migration，見[調查日期與歸屬算法](survey-date-assignment.md)。
 
 ## 資料表與 Model
 
@@ -135,7 +135,7 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 ## 收集網排除規則
 
-- `SeedTrap::isSurveyTrap()` 統一判斷 001–107 且排除 042；`FsSeedsCheck`、結案補 `nothing` 及正式資料刪除後補 `nothing` 共用此判斷。既有 042 清理方式見[資料修復紀錄](data-corrections.md#trap-042)。
+- `SeedTrap::isSurveyTrap()` 統一判斷 001–107 且排除 042；`FsSeedsCheck`、匯入補 `nothing` 及正式資料刪除後補 `nothing` 共用此判斷。既有 042 清理方式見[資料修復紀錄](data-corrections.md#trap-042)。
 
 ## 2026 年 12 月資料整理
 

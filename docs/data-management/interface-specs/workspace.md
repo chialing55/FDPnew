@@ -36,7 +36,7 @@
 - `.workspace-grid-toolbar` 與下方表格 viewport 保留 12px 間距；資料筆數、分頁及導覽操作均放在 toolbar，不緊貼表頭。
 - 資料輸入主卡片加上 `.workspace-grid-panel--table-width` 依實際表格寬度收合；頁面整體置中由外層 `.workspace-content-body--table-width` 負責，卡片內的標題、`p`、note、toolbar 與資料內容仍靠左。
 - `--table-width` 內容外層若直接包含 `.workspace-card-grid`，網格由表格卡片的內容寬度收合，資料卡片沿用 `.workspace-grid-panel--table-width`。不要在研究個別 CSS 重複設定相同的頁寬規則。
-- 表格外層、卡片網格或表格卡片的直屬 `.data-entry-note` 使用 inline-size containment，不參與固有寬度計算，只在表格決定的寬度內換行；窄螢幕以表格容器橫向捲動，不讓整頁溢出。
+- 表格外層、卡片網格或表格卡片的直屬 `.data-entry-note`，以及表格寬度頁面共用頁首內的 `.workspace-note`，使用 inline-size containment，不參與固有寬度計算，只在表格決定的寬度內換行；窄螢幕以表格容器橫向捲動，不讓整頁溢出。
 - 說明區、工具列與資料表 viewport 分層放置，不可讓說明框寬度決定 Handsontable 寬度，也不可把儲存按鈕放進 Handsontable 掛載節點。
 - 新工作項目不得省略這組外框或另建同用途 class；研究確實不需要 toolbar 時可不顯示 toolbar，但其餘層次仍維持相同。
 

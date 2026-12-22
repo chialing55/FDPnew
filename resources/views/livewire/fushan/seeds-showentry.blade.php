@@ -71,7 +71,7 @@
                     <tr wire:key="seed-date-{{ $info['census'] }}">
                         <td>{{ $info['census'] }}</td><td>{{ $info['date'] }}</td><td>{{ $info['workers'] }}</td>
                         <td>
-                            {{ ['in_progress'=>'輸入中','pending_review'=>'送審中','imported'=>'已匯入','not_surveyed'=>'未調查'][$info['status'] ?? ''] ?? ($info['status'] ?? '') }}
+                            {{ \App\Models\FsSeedsDateinfo::STATUS_LABELS[$info['status'] ?? ''] ?? ($info['status'] ?? '') }}
                             @if($info['needs_photo'])<span class="workspace-text--danger">需補照片</span>@endif
                         </td>
                         <td>

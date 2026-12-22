@@ -11,31 +11,20 @@
         <div class="workspace-page-meta">
             <span>管理員已修改 {{ $modifiedCount }} 筆</span>
         </div>
+        @if ($selected->status === 'imported_pending')
+            <div class="workspace-note">
+                <ul class="workspace-notice-list"><li>此為審核完成時的資料；匯入後的修改請見資料修改紀錄。</li></ul>
+            </div>
+        @endif
         @if ($modifiedCount)
             <div class="workspace-note">
-                <p>請依淺藍色資料列更新紙本；紅色刪除線資料不會匯入正式資料。</p>
+                <ul class="workspace-notice-list"><li>請依淺藍色資料列更新紙本；紅色刪除線資料不會匯入正式資料。</li></ul>
             </div>
         @endif
     </x-workspace-page-header>
 
     <section class="text_box workspace-grid-panel--table-width">
-        <h2>完整資料</h2>
-        <hr>
-        <x-data-table.pagination :records="$rows" :total="$activeCount" select-id="pending-data-page" />
-        <div class="data-table-wrap">
-        <table class="tablesorter data-table--min-wide">
-            <thead><tr>@foreach (['Trap','種類','Code','數量','種子數','活性','碎片','性別','鑑定者','備註','檢查'] as $h)<th>{{ $h }}</th>@endforeach</tr></thead>
-            <tbody>
-            @foreach ($rows as $row)
-                <tr class="{{ $row->admin_deleted ? 'data-table-row--deleted' : ($row->admin_modified ? 'data-table-row--modified' : '') }}">
-                    @foreach (['trap','csp','code','count','seeds','viability','fragments','sex','identifier','note','checknote'] as $field)
-                        <td @class(['data-table-cell--note' => in_array($field, ['note', 'checknote'], true)])>{{ $row->{$field} }}</td>
-                    @endforeach
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-        </div>
+        @include('pages.fushan.partials.seeds_record_table', ['rows' => $rows, 'activeCount' => $activeCount])
     </section>
 </div>
 @endsection

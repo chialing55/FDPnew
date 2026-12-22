@@ -650,6 +650,8 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->whereNumber('file')->name('files.photos.destroy');
             Route::post('/scans/{census}/confirm', [SeedsWorkflowController::class, 'confirmScan'])
                 ->middleware('admin')->whereNumber('census')->name('scans.confirm');
+            Route::post('/reviews/{census}/import', [SeedsWorkflowController::class, 'importData'])
+                ->middleware('admin')->whereNumber('census')->name('reviews.import');
             Route::post('/reviews/{census}/close', [SeedsWorkflowController::class, 'close'])
                 ->middleware('admin')->whereNumber('census')->name('reviews.close');
 

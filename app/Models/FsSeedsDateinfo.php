@@ -17,6 +17,22 @@ class FsSeedsDateinfo extends Model
 
     protected $guarded = [];
 
+    /** 送審後尚未結案的期次：審核中，或已匯入大表待結案。 */
+    public const OPEN_STATUSES = ['pending_review', 'imported_pending'];
+
+    public const STATUS_LABELS = [
+        'in_progress' => '輸入中',
+        'pending_review' => '送審中',
+        'imported_pending' => '已匯入，待結案',
+        'imported' => '已結案',
+        'not_surveyed' => '未調查',
+    ];
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
+    }
+
     protected $casts = [
         'review_started' => 'boolean',
         'scan_uploaded_at' => 'datetime',

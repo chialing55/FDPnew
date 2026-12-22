@@ -24,6 +24,23 @@ class FsSeedsReviewItem extends Model
         'after_data' => 'array',
     ];
 
+    /** 修改後確認項目：管理員修改種類或 Code 時自動產生、要求標籤照片的審查事件，可於匯入大表後再處理。 */
+    public function scopePostChange($query)
+    {
+        return $query->where('event_type', 'admin_change')->where('requires_label_photo', true);
+    }
+
+    /** 資料確認項目：修改後確認以外的所有項目，須在匯入大表前確認。 */
+    public function scopeDataConfirm($query)
+    {
+        return $query->where(fn ($q) => $q->where('event_type', '<>', 'admin_change')->orWhere('requires_label_photo', false));
+    }
+
+    public function isPostChange(): bool
+    {
+        return $this->event_type === 'admin_change' && $this->requires_label_photo;
+    }
+
     public function files()
     {
         return $this->hasMany(FsSeedsCensusFile::class, 'review_item_id');

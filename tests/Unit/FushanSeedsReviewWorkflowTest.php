@@ -66,6 +66,7 @@ class FushanSeedsReviewWorkflowTest extends TestCase
             'admin.fushan.seeds.reviews.items',
             'admin.fushan.seeds.reviews.table.save',
             'admin.fushan.seeds.reviews.rows.review',
+            'admin.fushan.seeds.reviews.import',
             'admin.fushan.seeds.reviews.close',
             'admin.fushan.seeds.files.photos.destroy',
         ] as $name) {
@@ -173,13 +174,13 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $workspaceCss = file_get_contents(public_path('css/data-management/workspace.css'));
         $this->assertStringContainsString('x-workspace-page-header title="資料審核｜完整資料審核"', $reviewEdit);
         $this->assertStringContainsString('調查資料掃描檔：{{ $dateinfo->census }}.pdf', $reviewEdit);
-        $this->assertStringContainsString('<h2>完整資料審核</h2>', $reviewEdit);
+        $this->assertStringNotContainsString('<h2>完整資料審核</h2>', $reviewEdit);
         $this->assertStringContainsString('id="seeds-admin-review-hot-review-details"', $reviewEdit);
         $this->assertStringContainsString('class="text_box workspace-grid-panel--table-width seeds-review-detail-list" hidden', $reviewEdit);
         $this->assertStringContainsString('<h2>審核內容</h2>', $reviewEdit);
         $this->assertStringContainsString('x-workspace-page-header title="資料審核｜人工檢查審核"', $reviewItems);
         $this->assertStringContainsString('調查資料掃描檔：{{ $dateinfo->census }}.pdf', $reviewItems);
-        $this->assertStringContainsString('<h2>人工檢查審核</h2>', $reviewItems);
+        $this->assertStringNotContainsString('<h2>人工檢查審核</h2>', $reviewItems);
         $this->assertStringContainsString('確認新版掃描檔', $reviewItems);
         $this->assertStringContainsString('$batch->surveyScanFile', $reviews);
         $this->assertStringContainsString('確認新版', $reviews);
@@ -229,6 +230,10 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringNotContainsString('style="width:', $submissionDetail);
 
         $pendingData = file_get_contents(resource_path('views/pages/fushan/seeds_pending_data.blade.php'));
+        $this->assertStringContainsString("@include('pages.fushan.partials.seeds_record_table'", $pendingData);
+        $this->assertStringContainsString("@include('pages.fushan.partials.seeds_record_table'", $reviewEdit);
+        // 唯讀表格由送審完整資料與匯入後的完整資料審核共用。
+        $pendingData .= file_get_contents(resource_path('views/pages/fushan/partials/seeds_record_table.blade.php'));
         $this->assertStringContainsString('workspace-content-body--table-width', $pendingData);
         $this->assertStringContainsString('workspace-grid-panel--table-width', $pendingData);
         $this->assertStringContainsString('x-workspace-page-header', $pendingData);
@@ -813,6 +818,40 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $workflow = file_get_contents(resource_path('views/pages/fushan/seeds_workflow.blade.php'));
         $this->assertStringContainsString('本週種子活性率', $workflow);
         $this->assertStringContainsString('相差超過 10 個百分點', $workflow);
+    }
+
+    public function test_import_and_close_are_separate_steps(): void
+    {
+        $controller = file_get_contents(app_path('Http/Controllers/Fushan/SeedsWorkflowController.php'));
+        $import = substr($controller, strpos($controller, 'public function importData'));
+        $import = substr($import, 0, strpos($import, 'public function close'));
+        $this->assertStringContainsString('importBlockers($dateinfo)', $import);
+        $importBlockers = substr($controller, strpos($controller, 'private function importBlockers'));
+        $importBlockers = substr($importBlockers, 0, strpos($importBlockers, 'private function closeBlockers'));
+        $this->assertStringContainsString("dataConfirm()->where('status', '<>', 'confirmed')", $importBlockers);
+        $this->assertStringContainsString("'status' => 'imported_pending'", $import);
+        $this->assertStringNotContainsString('->delete()', $import);
+        $this->assertStringNotContainsString('surveyScan', $import);
+
+        $close = substr($controller, strpos($controller, 'public function close'));
+        $close = substr($close, 0, strpos($close, 'private function pendingBatches'));
+        $this->assertStringContainsString('closeBlockers($dateinfo)', $close);
+        $this->assertStringNotContainsString('FsSeedsFulldata', $close);
+
+        $blockers = substr($controller, strpos($controller, 'private function closeBlockers'));
+        $blockers = substr($blockers, 0, strpos($blockers, 'private function openDateinfo'));
+        $this->assertStringContainsString("'imported_pending'", $blockers);
+        $this->assertStringContainsString('surveyScan', $blockers);
+
+        $page = file_get_contents(resource_path('views/pages/fushan/seeds_review_items.blade.php'));
+        $this->assertStringContainsString('@disabled(!$canClose)', $page);
+        $this->assertStringContainsString('@disabled(!$canImport)', $page);
+
+        $this->assertContains('imported_pending', \App\Models\FsSeedsDateinfo::OPEN_STATUSES);
+        $item = new \App\Models\FsSeedsReviewItem(['event_type' => 'admin_change', 'requires_label_photo' => true]);
+        $this->assertTrue($item->isPostChange());
+        $item->event_type = 'automatic_check';
+        $this->assertFalse($item->isPostChange());
     }
 
     private function flowerRow(string $sex): array

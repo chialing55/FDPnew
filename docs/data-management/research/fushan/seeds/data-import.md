@@ -1,25 +1,33 @@
 # 福山種子雨匯入正式大表
 
-> 文件維護日期：2026-12-08
+> 文件維護日期：2026-12-21
 
-本文件依現行程式說明管理員結案時，如何將工作表 `record1` 匯入正式表 `fs_seeds.fulldata`。Laravel 連線名稱為 `mysql2`。
+本文件依現行程式說明管理員按「匯入大表」時，如何將工作表 `record1` 匯入正式表 `fs_seeds.fulldata`，以及之後的結案。匯入與結案為兩個步驟，流程見[送審與審核](review-workflow.md#期次狀態)。Laravel 連線名稱為 `mysql2`。
 
 ## 入口與執行順序
 
-- 管理員由「資料審核」完成結案，呼叫 `SeedsWorkflowController::close()`；不是另設一個直接匯入大表的入口。
+- 管理員由「資料審核｜人工檢查審核」按「資料確認完成，匯入大表」，呼叫 `SeedsWorkflowController::importData()`；匯入後期次為 `imported_pending`。
+- 修改後確認完成後按「修改後確認完成，結案」，呼叫 `SeedsWorkflowController::close()`，只刪除該 census 的 `record1`。
 - 整期基本驗證由 `SeedsReviewService::validateCensus()` 執行，逐列呼叫 `FsSeedsCheck`，並更新工作表的 `checknote`。
 
-## 結案前檢查
+## 匯入前檢查
 
 1. 後端確認操作人員具有管理員身分。
 2. 在 `mysql2` 交易內以 `lockForUpdate()` 鎖定該 census 的 `dateinfo`。
-3. 期次狀態須為 `pending_review`，否則拒絕。
+3. 期次狀態須為 `pending_review`，否則拒絕（409）。
 4. 該 census 不得已有任何 `fulldata`；已有即拒絕，不合併、不覆寫。
 5. 未標記刪除的工作資料至少一筆，且整期基本驗證通過，包括 Trap、種類、Code、數量及重複鍵等既有規則。
-6. 該 census 不得有狀態非 `confirmed` 的審核事項。
-7. 必須已有調查掃描檔紀錄；若工作資料有 `admin_modified = true`，`scan_status` 必須為 `confirmed`。
+6. 資料確認項目（`FsSeedsReviewItem::dataConfirm()`，即修改後確認項目以外的審查事件）不得有狀態非 `confirmed` 者。
 
-第 7 項實際檢查的是附件資料列，不是在結案時重新讀取磁碟確認 PDF 是否存在。照片要求在審核事項確認時檢查，結案檢查其確認狀態。
+第 5、6 項未通過時丟出 `ValidationException`，回原頁一次列出所有原因。掃描檔與標籤照片不在匯入時檢查。
+
+## 結案前檢查
+
+1. 後端確認管理員身分，並在交易內鎖定 `dateinfo`；狀態須為 `imported_pending`。
+2. 該 census 所有審查事件均為 `confirmed`（此時資料確認項目已於匯入前確認，實際檢查的是修改後確認項目 `postChange()`）。
+3. 必須已有調查掃描檔紀錄；若 `record1` 有 `admin_modified = true`，`scan_status` 必須為 `confirmed`。
+
+第 2、3 項未通過時回原頁列出原因。第 3 項檢查的是附件資料列，不是重新讀取磁碟確認 PDF 是否存在。照片要求在審核事項確認時檢查，結案檢查其確認狀態。
 
 ## 欄位轉換
 
@@ -55,14 +63,18 @@
 
 ## 交易與防重複匯入
 
-同一個 `mysql2` 交易內依序執行：鎖定期次、驗證、組合正式資料與 nothing、批次新增 `fulldata`、將 `dateinfo.status` 改為 `imported`、刪除該 census 全部 `record1`（包含標記刪除列）。其他期次不清除。
+匯入：同一個 `mysql2` 交易內依序執行鎖定期次、驗證、組合正式資料與 nothing、批次新增 `fulldata`、將 `dateinfo.status` 改為 `imported_pending`。`record1` 保留，作為審核完成時的唯讀快照；之後的正式資料修正走「資料修改」，不回寫 `record1`。
 
-- 同期結案透過 dateinfo 列鎖序列化；重送時因狀態已為 imported 或已有正式資料而拒絕。
+結案：同一交易內鎖定期次、檢查、將 `dateinfo.status` 改為 `imported`、刪除該 census 全部 `record1`（包含標記刪除列）。其他期次不清除，也不再寫入 `fulldata`。
+
+- 同期匯入與結案透過 dateinfo 列鎖序列化；重送時因狀態不符或已有正式資料而拒絕。
 - 發生例外時由交易回滾，前提是相關資料表支援交易。程式未在結案時檢查各表 engine。
-- 結案不刪除審查事件、照片、掃描檔或 dateinfo，也不刪除其他 census 的工作資料。
+- 匯入與結案都不刪除審查事件、照片、掃描檔或 dateinfo，也不刪除其他 census 的工作資料。
 - 匯入後可從單次 census 資料檢視或下載查閱。
 
 ## 程式對照
 
-- 結案匯入：`app/Http/Controllers/Fushan/SeedsWorkflowController.php::close()`。
+- 匯入大表：`app/Http/Controllers/Fushan/SeedsWorkflowController.php::importData()`。
+- 結案：`app/Http/Controllers/Fushan/SeedsWorkflowController.php::close()`。
+- 項目分類：`app/Models/FsSeedsReviewItem.php` 的 `dataConfirm()`、`postChange()`、`isPostChange()`。
 - 工作資料驗證：`app/Services/Fushan/SeedsReviewService.php::validateCensus()`、`app/Jobs/FsSeedsCheck.php`。

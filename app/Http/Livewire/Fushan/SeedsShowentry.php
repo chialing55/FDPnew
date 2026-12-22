@@ -66,7 +66,7 @@ class SeedsShowentry extends Component
         }
 
         $pendingCensuses = FsSeedsDateinfo::query()
-            ->where('status', 'pending_review')
+            ->whereIn('status', FsSeedsDateinfo::OPEN_STATUSES)
             ->pluck('census');
         $this->photoReminders = FsSeedsReviewItem::query()
             ->whereIn('census', $pendingCensuses)

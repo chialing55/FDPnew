@@ -3,11 +3,14 @@
     'census',
     'mode' => 'check',
     'recordRows' => null,
+    'censusStatus' => null,
 ])
 
 @php($showStatus = in_array($mode, ['supplement', 'admin'], true))
 @php($showUpload = in_array($mode, ['check', 'supplement'], true))
+@php($showRecord = $recordRows !== null)
 @php($recordRows = $recordRows ?? collect())
+@php($recordFields = ['count' => '數量', 'seeds' => '種子數', 'viability' => '活性', 'fragments' => '碎片', 'sex' => '性別', 'note' => '備註'])
 @php($latestDeleteIds = $items->where('event_type', 'admin_delete')->groupBy('row_uuid')->map->max('id'))
 
 @if($items->isEmpty())
@@ -16,7 +19,9 @@
     <div class="data-table-wrap">
         <table class="tablesorter data-table--min-wide seeds-review-photo-table">
             <thead><tr>
-                <th>Trap</th><th>種類</th><th>Code</th><th>原因</th><th>審核結果／修改明細</th><th>照片</th>
+                <th @class(['seeds-review-record-cell' => $showRecord])>Trap</th><th @class(['seeds-review-record-cell' => $showRecord])>種類</th><th @class(['seeds-review-record-cell' => $showRecord])>Code</th>
+                @if($showRecord)@foreach($recordFields as $label)<th class="seeds-review-record-cell">{{ $label }}</th>@endforeach @endif
+                <th @class(['seeds-review-reason-cell' => $showRecord])>原因</th><th>審核結果／修改明細</th><th>照片</th>
                 @if($showStatus)<th>狀態／補件</th>@endif
                 @if($showUpload)<th>上傳</th>@endif
                 @if($mode === 'admin')<th>審核操作</th>@endif
@@ -29,10 +34,15 @@
                 @php($missingRequiredPhoto = ($item->requires_species_photo && !$item->files->contains('file_type', 'species_photo')) || ($item->requires_label_photo && !$item->files->contains('file_type', 'label_photo')))
                 @php($canConfirm = !$missingRequiredPhoto && ($item->status !== 'needs_supplement' || $item->responded_at))
                 <tr>
-                    <td>{{ $item->trap ?: '—' }}</td>
-                    <td>{{ $item->csp ?: '—' }}</td>
-                    <td>{{ $item->code ?: '—' }}</td>
-                    <td><ul class="seeds-review-reasons">@foreach($item->reasonList() as $reason)<li>{{ $reason }}</li>@endforeach</ul></td>
+                    <td @class(['seeds-review-record-cell' => $showRecord])>{{ $item->trap ?: '—' }}</td>
+                    <td @class(['seeds-review-record-cell' => $showRecord])>{{ $item->csp ?: '—' }}</td>
+                    <td @class(['seeds-review-record-cell' => $showRecord])>{{ $item->code ?: '—' }}</td>
+                    @if($showRecord)
+                        @foreach($recordFields as $field => $label)
+                            <td class="seeds-review-record-cell">{{ $recordRow && (string) $recordRow->{$field} !== '' ? $recordRow->{$field} : '—' }}</td>
+                        @endforeach
+                    @endif
+                    <td @class(['seeds-review-reason-cell' => $showRecord])><ul class="seeds-review-reasons">@foreach($item->reasonList() as $reason)<li>{{ $reason }}</li>@endforeach</ul></td>
                     <td>
                         @if($item->changeList())
                             <p><b>{{ $item->event_type === 'admin_delete' ? '管理員已刪除' : ($item->event_type === 'admin_add' ? '管理員已新增' : '管理員已修改') }}</b></p>
@@ -82,7 +92,7 @@
                     @endif
                     @if($mode === 'admin')
                         <td>
-                            @if ($recordRow?->admin_deleted && $item->event_type === 'admin_delete' && $latestDeleteIds->get($item->row_uuid) === $item->id)
+                            @if ($censusStatus === 'pending_review' && $recordRow?->admin_deleted && $item->event_type === 'admin_delete' && $latestDeleteIds->get($item->row_uuid) === $item->id)
                                 <form method="POST" action="{{ route('admin.fushan.seeds.reviews.rows.delete', [$census, $recordRow->id]) }}" onsubmit="return confirm('確定復原這筆資料？');">
                                     @csrf @method('PATCH')
                                     <button type="submit">復原資料</button>
@@ -96,15 +106,12 @@
                                 @else
                                     <p>等待調查者完成補件</p>
                                 @endif
-                                <details class="seeds-review-request-details">
-                                    <summary>要求補件</summary>
+                                @if ($item->isPostChange() || $censusStatus === 'pending_review')
                                     <form method="POST" action="{{ route('admin.fushan.seeds.reviews.items.request', $item) }}" class="seeds-review-request-form">
                                         @csrf
-                                        <label><input type="checkbox" name="requires_species_photo" value="1" @checked($item->requires_species_photo)>補樣本照片</label>
-                                        <label><input type="checkbox" name="requires_label_photo" value="1" @checked($item->requires_label_photo)>補標籤照片</label>
-                                        <button>送出補件要求</button>
+                                        <button>{{ $item->isPostChange() ? '補標籤照片' : '補樣本照片' }}</button>
                                     </form>
-                                </details>
+                                @endif
                             @else － @endif
                         </td>
                     @endif

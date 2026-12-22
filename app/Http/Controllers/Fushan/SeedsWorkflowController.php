@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SeedsWorkflowController extends Controller
@@ -75,11 +76,12 @@ class SeedsWorkflowController extends Controller
 
     public function submissionDetail(Request $request, int $census)
     {
-        $dateinfo = $this->pendingDateinfo($census);
+        $dateinfo = $this->openDateinfo($census);
         $items = FsSeedsReviewItem::query()->where('census', $census)->with('files')->orderBy('trap')->orderBy('id')->get();
+        $recordRows = FsSeedsRecord1::query()->where('census', $census)->get()->keyBy('row_uuid');
         $scan = $this->surveyScan($census);
 
-        return $this->view('pages.fushan.seeds_submission_detail', compact('dateinfo', 'items', 'scan'));
+        return $this->view('pages.fushan.seeds_submission_detail', compact('dateinfo', 'items', 'recordRows', 'scan'));
     }
 
     public function pendingData(Request $request, ?int $census = null)
@@ -88,7 +90,7 @@ class SeedsWorkflowController extends Controller
             return redirect()->route('admin.fushan.seeds.submissions');
         }
 
-        $selected = $this->pendingDateinfo($census);
+        $selected = $this->openDateinfo($census);
         $query = FsSeedsRecord1::query()->where('census', $selected->census);
         $activeCount = (clone $query)->where('admin_deleted', false)->count();
         $modifiedCount = (clone $query)->where('admin_modified', true)->count();
@@ -128,30 +130,44 @@ class SeedsWorkflowController extends Controller
     public function edit(Request $request, int $census)
     {
         $this->admin($request);
-        $dateinfo = $this->pendingDateinfo($census);
+        $dateinfo = $this->openDateinfo($census);
+        $scan = $this->surveyScan($census);
+
+        // 匯入大表後 record1 為審核完成時的快照，只顯示唯讀表格。
+        if ($dateinfo->status === 'imported_pending') {
+            $query = FsSeedsRecord1::query()->where('census', $census);
+            $activeCount = (clone $query)->where('admin_deleted', false)->count();
+            $rows = $query->orderBy('id')->paginate(50)->withQueryString();
+            $readOnly = true;
+
+            return $this->view('pages.fushan.seeds_review_edit', compact('dateinfo', 'rows', 'activeCount', 'scan', 'readOnly'));
+        }
+
         if (! $dateinfo->review_started) {
             $dateinfo->update(['review_started' => true]);
         }
         $rows = FsSeedsRecord1::query()->where('census', $census)->orderBy('id')->get();
         $reviewItems = FsSeedsReviewItem::query()->where('census', $census)->with('files')->orderBy('id')->get();
         $species = (new FushanSeedSpeciesService)->cspList();
-        $scan = $this->surveyScan($census);
+        $readOnly = false;
 
-        return $this->view('pages.fushan.seeds_review_edit', compact('dateinfo', 'rows', 'reviewItems', 'species', 'scan'));
+        return $this->view('pages.fushan.seeds_review_edit', compact('dateinfo', 'rows', 'reviewItems', 'species', 'scan', 'readOnly'));
     }
 
     public function reviewItems(Request $request, int $census)
     {
         $this->admin($request);
-        $dateinfo = $this->pendingDateinfo($census);
+        $dateinfo = $this->openDateinfo($census);
         if (! $dateinfo->review_started) {
             $dateinfo->update(['review_started' => true]);
         }
         $items = FsSeedsReviewItem::query()->where('census', $census)->with('files')->orderBy('trap')->orderBy('id')->get();
         $recordRows = FsSeedsRecord1::query()->where('census', $census)->get()->keyBy('row_uuid');
         $scan = $this->surveyScan($census);
+        $importBlockers = $this->importBlockers($dateinfo);
+        $closeBlockers = $this->closeBlockers($dateinfo);
 
-        return $this->view('pages.fushan.seeds_review_items', compact('dateinfo', 'items', 'recordRows', 'scan'));
+        return $this->view('pages.fushan.seeds_review_items', compact('dateinfo', 'items', 'recordRows', 'scan', 'importBlockers', 'closeBlockers'));
     }
 
     public function saveTable(Request $request, int $census, SeedsReviewService $reviews)
@@ -379,17 +395,14 @@ class SeedsWorkflowController extends Controller
     {
         $this->admin($request);
         $review = FsSeedsReviewItem::query()->findOrFail($item);
-        $this->pendingDateinfo((int) $review->census)->update(['review_started' => true]);
-        $data = $request->validate([
-            'requires_species_photo' => ['nullable', 'boolean'],
-            'requires_label_photo' => ['nullable', 'boolean'],
-        ]);
-        if (! $request->boolean('requires_species_photo') && ! $request->boolean('requires_label_photo')) {
-            return back()->withErrors(['supplement' => '請至少選擇一種要補的照片。']);
-        }
+        $dateinfo = $this->openDateinfo((int) $review->census);
+        abort_if($review->status === 'confirmed', 409, '已確認的項目不可再要求補件。');
+        $postChange = $review->isPostChange();
+        // 資料確認項目只能在匯入大表前要求補樣本照片；修改後確認項目可重新要求補標籤照片。
+        abort_unless($postChange || $dateinfo->status === 'pending_review', 409, '已匯入大表，資料確認項目不可再要求補件。');
+        $dateinfo->update(['review_started' => true]);
         $review->update([
-            'requires_species_photo' => $request->boolean('requires_species_photo'),
-            'requires_label_photo' => $request->boolean('requires_label_photo'),
+            ($postChange ? 'requires_label_photo' : 'requires_species_photo') => true,
             'status' => 'needs_supplement',
             'supplement_requested_at' => now(),
             'responded_at' => null,
@@ -398,7 +411,7 @@ class SeedsWorkflowController extends Controller
             'confirmed_by' => null,
         ]);
 
-        return back()->with('status', '已提出補件要求。');
+        return back()->with('status', $postChange ? '已要求補標籤照片。' : '已要求補樣本照片。');
     }
 
     public function completeSupplement(Request $request, int $item): RedirectResponse
@@ -551,29 +564,33 @@ class SeedsWorkflowController extends Controller
     public function confirmScan(Request $request, int $census): RedirectResponse
     {
         $this->admin($request);
-        $dateinfo = $this->pendingDateinfo($census);
+        $dateinfo = $this->openDateinfo($census);
         abort_unless($dateinfo->scan_status === 'reuploaded', 409);
         $dateinfo->update(['scan_status' => 'confirmed', 'review_started' => true]);
 
         return back()->with('status', '新版掃描檔已確認。');
     }
 
-    public function close(Request $request, int $census, SeedsReviewService $reviews): RedirectResponse
+    /** 資料確認完成後匯入大表；record1 唯讀保留至結案。 */
+    public function importData(Request $request, int $census, SeedsReviewService $reviews): RedirectResponse
     {
         $this->admin($request);
         $actor = $this->actorAccount($request);
 
         DB::connection('mysql2')->transaction(function () use ($census, $reviews, $actor): void {
             $dateinfo = FsSeedsDateinfo::query()->where('census', $census)->lockForUpdate()->firstOrFail();
-            abort_unless($dateinfo->status === 'pending_review', 409, '此期次不是待審核狀態。');
+            abort_unless($dateinfo->status === 'pending_review', 409, '此期次不是審核中狀態。');
             abort_if(FsSeedsFulldata::query()->where('census', $census)->exists(), 409, '此期次已存在正式資料。');
 
-            $validation = $reviews->validateCensus($census);
-            abort_unless($validation['valid'], 422, '基本資料驗證未通過。');
-            abort_if(FsSeedsReviewItem::query()->where('census', $census)->where('status', '<>', 'confirmed')->exists(), 422, '仍有未確認的檢查事項。');
-            abort_unless($this->surveyScan($census), 422, '尚未上傳調查資料掃描檔。');
-            $hasAdminChanges = FsSeedsRecord1::query()->where('census', $census)->where('admin_modified', true)->exists();
-            abort_if($hasAdminChanges && $dateinfo->scan_status !== 'confirmed', 422, '管理員修改資料後的新版掃描檔尚未確認。');
+            // 條件未滿足時回原頁顯示原因，不顯示錯誤頁。
+            $blockers = [];
+            if (! $reviews->validateCensus($census)['valid']) {
+                $blockers[] = '基本資料驗證未通過。';
+            }
+            $blockers = array_merge($blockers, $this->importBlockers($dateinfo));
+            if ($blockers !== []) {
+                throw ValidationException::withMessages(['import' => $blockers]);
+            }
 
             $rows = FsSeedsRecord1::query()->where('census', $census)->where('admin_deleted', false)->get();
             $spinfo = (new FushanSeedSpeciesService)->keyedByCsp();
@@ -605,16 +622,37 @@ class SeedsWorkflowController extends Controller
             }
 
             FsSeedsFulldata::query()->insert($insert);
+            $dateinfo->update(['status' => 'imported_pending']);
+        });
+
+        return redirect()->route('admin.fushan.seeds.reviews.items', $census)
+            ->with('status', "第 {$census} 次已匯入正式資料；待掃描檔與標籤照片確認後結案。");
+    }
+
+    /** 修改後確認完成後結案，只刪除 record1。 */
+    public function close(Request $request, int $census): RedirectResponse
+    {
+        $this->admin($request);
+
+        DB::connection('mysql2')->transaction(function () use ($census): void {
+            $dateinfo = FsSeedsDateinfo::query()->where('census', $census)->lockForUpdate()->firstOrFail();
+            abort_unless($dateinfo->status === 'imported_pending', 409, '此期次尚未匯入大表或已結案。');
+
+            $blockers = $this->closeBlockers($dateinfo);
+            if ($blockers !== []) {
+                throw ValidationException::withMessages(['close' => $blockers]);
+            }
+
             $dateinfo->update(['status' => 'imported']);
             FsSeedsRecord1::query()->where('census', $census)->delete();
         });
 
-        return redirect()->route('admin.fushan.seeds.reviews')->with('status', "第 {$census} 次已結案並匯入正式資料。");
+        return redirect()->route('admin.fushan.seeds.reviews')->with('status', "第 {$census} 次已結案。");
     }
 
     private function pendingBatches()
     {
-        $batches = FsSeedsDateinfo::query()->where('status', 'pending_review')->orderByDesc('census')->get();
+        $batches = FsSeedsDateinfo::query()->whereIn('status', FsSeedsDateinfo::OPEN_STATUSES)->orderByDesc('census')->get();
         $scans = FsSeedsCensusFile::query()
             ->whereIn('census', $batches->pluck('census'))
             ->where('file_type', 'survey_scan')
@@ -632,6 +670,8 @@ class SeedsWorkflowController extends Controller
             $dateinfo->responded_count = (clone $items)->where('status', 'needs_supplement')->whereNotNull('responded_at')->count();
             $dateinfo->confirmed_count = (clone $items)->where('status', 'confirmed')->count();
             $dateinfo->item_count = (clone $items)->count();
+            $dateinfo->data_open_count = (clone $items)->dataConfirm()->where('status', '<>', 'confirmed')->count();
+            $dateinfo->post_change_open_count = (clone $items)->postChange()->where('status', '<>', 'confirmed')->count();
 
             return $dateinfo;
         });
@@ -669,6 +709,50 @@ class SeedsWorkflowController extends Controller
     private function dateinfo(int $census): FsSeedsDateinfo
     {
         return FsSeedsDateinfo::query()->where('census', $census)->firstOrFail();
+    }
+
+    /** 匯入大表的項目條件未滿足的原因（基本資料驗證於按下匯入時另行執行）；空陣列代表可以匯入。 */
+    private function importBlockers(FsSeedsDateinfo $dateinfo): array
+    {
+        if ($dateinfo->status !== 'pending_review') {
+            return ['已匯入大表。'];
+        }
+
+        $open = FsSeedsReviewItem::query()->where('census', $dateinfo->census)
+            ->dataConfirm()->where('status', '<>', 'confirmed')->count();
+
+        return $open > 0 ? ["仍有 {$open} 項資料檢查事項未確認。"] : [];
+    }
+
+    /** 結案條件未滿足的原因；空陣列代表可以結案。 */
+    private function closeBlockers(FsSeedsDateinfo $dateinfo): array
+    {
+        $census = (int) $dateinfo->census;
+        $imported = $dateinfo->status === 'imported_pending';
+        $blockers = $imported ? [] : ['尚未匯入大表。'];
+        // 匯入前資料確認項目由匯入檢查負責，這裡只列標籤照片項目；匯入後檢查全部項目。
+        $items = FsSeedsReviewItem::query()->where('census', $census)->where('status', '<>', 'confirmed');
+        if ($imported ? $items->exists() : $items->postChange()->exists()) {
+            $blockers[] = '仍有未確認的標籤照片項目。';
+        }
+        if (! $this->surveyScan($census)) {
+            $blockers[] = '尚未上傳調查資料掃描檔。';
+        }
+        $hasAdminChanges = FsSeedsRecord1::query()->where('census', $census)->where('admin_modified', true)->exists();
+        if ($hasAdminChanges && $dateinfo->scan_status !== 'confirmed') {
+            $blockers[] = '管理員修改資料後的新版掃描檔尚未確認。';
+        }
+
+        return $blockers;
+    }
+
+    /** 審核中或已匯入待結案的期次（送審端與人工檢查審核可進入）。 */
+    private function openDateinfo(int $census): FsSeedsDateinfo
+    {
+        $dateinfo = $this->dateinfo($census);
+        abort_unless(in_array($dateinfo->status, FsSeedsDateinfo::OPEN_STATUSES, true), 409);
+
+        return $dateinfo;
     }
 
     private function pendingDateinfo(int $census): FsSeedsDateinfo

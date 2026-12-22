@@ -203,6 +203,16 @@ border: 1px solid  #A568FF;
 	padding-left: 20px;
 }
 
+.seeds-review-photo-table td.seeds-review-record-cell {
+	background-color: #fffbe0;
+}
+
+.seeds-review-photo-table .seeds-review-reason-cell {
+	width: 160px;
+	min-width: 140px;
+	font-size: 0.9em;
+}
+
 .seeds-review-reasons li + li {
 	margin-top: 5px;
 }
@@ -392,23 +402,6 @@ border: 1px solid  #A568FF;
 	display: inline-block;
 	min-width: 110px;
 	font-weight: 700;
-}
-
-.seeds-review-request-details {
-	margin-top: 8px;
-}
-
-.seeds-review-request-details summary {
-	display: inline-block;
-	padding: 5px 10px;
-	border: 1px solid #cccccc;
-	border-radius: 5px;
-	background: #ffffff;
-	cursor: pointer;
-}
-
-.seeds-review-request-details[open] summary {
-	margin-bottom: 8px;
 }
 
 .handsontable.listbox td {

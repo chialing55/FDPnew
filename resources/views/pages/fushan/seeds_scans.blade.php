@@ -29,7 +29,7 @@
                     <tr>
                         <td>{{ $batch->census }}</td>
                         <td>{{ $batch->date }}</td>
-                        <td>{{ ['in_progress'=>'輸入中','pending_review'=>'送審中','imported'=>'已匯入','not_surveyed'=>'未調查'][$batch->status] ?? $batch->status }}</td>
+                        <td>{{ $batch->statusLabel() }}</td>
                         <td>@if($batch->status === 'imported') － @elseif($file)<a class="line" href="{{ route('admin.fushan.seeds.files.download',$file) }}" target="_blank" rel="noopener">{{ $batch->census }}.pdf</a>@else 尚未上傳 @endif</td>
                         <td>{{ $batch->status === 'imported' ? '－' : (['missing'=>'尚未上傳','uploaded'=>'已上傳','update_required'=>'需重新上傳','reuploaded'=>'新版待確認','confirmed'=>'新版已確認'][$batch->scan_status] ?? '－') }}</td>
                         <td class="data-table-cell--actions">

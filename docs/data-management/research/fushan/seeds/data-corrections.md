@@ -34,7 +34,7 @@
 
 - 原況：樣區沒有 Trap 042，2026-12-07 本機 `fulldata` 有 102 列，全部為 `nothing`。
 - 處理：刪除所有 `trap = '042'` 的列，不限 `csp`；核對方式為該條件查詢結果 0 列。
-- 防止再產生：輸入、結案補 `nothing`、正式資料刪除後補 `nothing` 統一由 `SeedTrap::isSurveyTrap()` 排除 042。
+- 防止再產生：輸入、匯入補 `nothing`、正式資料刪除後補 `nothing` 統一由 `SeedTrap::isSurveyTrap()` 排除 042。
 - 備份：`storage/app/private/backups/fs-seeds-fulldata-trap-042-*.json`，含完整原始欄位。回填前須確認主鍵與 `row_uuid` 沒有衝突。
 
 ### census 558 整期重複
