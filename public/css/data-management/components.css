@@ -275,16 +275,9 @@ a.workspace-button-link:active {
 	margin-bottom: 20px;
 }
 
-/* 文字輸入框與選單統一高度（全域 style.css 的 input 只有 20px，過窄）。 */
-input:not([type]),
-input[type="text"],
-input[type="search"],
-input[type="number"],
-input[type="date"],
-input[type="email"],
-input[type="password"],
-input[type="tel"],
-input[type="url"],
+/* 文字輸入框與選單統一高度（全域 style.css 的 input 只有 20px，過窄）。
+   以 :where() 壓低優先權到與 style.css 的 input 相同，頁面自訂的 class（如登入頁 .login-input）仍可覆蓋。 */
+input:where(:not([type]), [type="text"], [type="search"], [type="number"], [type="date"], [type="email"], [type="password"], [type="tel"], [type="url"]),
 select {
 	box-sizing: border-box;
 	height: 28px;
