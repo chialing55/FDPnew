@@ -11,10 +11,19 @@
 - 歷史資料改為 2022–2026 全部以原始 CSV 匯入，xlsx 的修改轉為規則或個案修正；新增整株狀態不一致的統一規則，以及整株為 A 時保留主幹（無 b = 0 者以最小編號分枝代替）。見[歷史資料清理規則](research/nanjenshan/mortality/field-definitions.md#歷史資料清理規則20222026)。
 - 記錄紙與輸入表單採哈盆溪每木作法；2026 年回查於匯入後在資料修改處理；2028 年才重新取樣，不影響本次實作。
 - 產生 2022–2025 個案修正清單（xlsx 與原始 CSV 的對照，刪除、補建、改值採 xlsx 值）；xlsx 與規則衝突處以規則為準。清理順序為先套個案、再跑規則。新增整理程式 `case_list.py`。見[歷史資料清理規則](research/nanjenshan/mortality/field-definitions.md#歷史資料清理規則20222026)。
+- 建立 `njs_mortality` 資料表（raw 表、cleaned 與修改追溯表、樣區／植株／分枝／年度記錄）與 Model；新增[資料字典](research/nanjenshan/mortality/data-dictionary.md)。兩個斷點的值（如 2.5/4）斷點高度留空，原值移入備註。
 
 ### 紀錄紙與輸入表單共用流程
 
 - 雙次輸入新增「重新建立輸入表單」：record1、record2 都未輸入（本次調查欄、調查日期、新增列或特殊修改皆無值）時，管理員可依目前來源重建，任一份已輸入即拒絕。見[重新建立輸入表單](research/shared/record-paper-and-entry-preparation.md#重新建立輸入表單)；哈盆溪每木、福山小苗列入資料輸入待辦。
+
+### 哈盆溪每木
+
+- 紀錄紙下載的 qx 也可選整條輸出，須指定 qy，依 10×10 樣區各產生 PDF 打包成 ZIP；qx 與 qy 不可同時選整條。qx 選單取消筆數與頁數計算。見[相關文件](research/hapen/tree/related-documents.md)。
+
+### 資料庫帳號
+
+- 研究資料庫改由 `fushan` 帳號連線（僅研究資料庫權限），網站資料庫 `fdp_web` 改用 `laravel`；環境範本改為參照 `DB_*_FIRST`，不再逐一寫帳密。見[資料庫帳號](operations/research-databases.md#資料庫帳號2026-12-23-決議)。
 
 ## 2026-12-22
 
