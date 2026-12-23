@@ -14,7 +14,7 @@ Python 程式只用標準函式庫，不需安裝套件。
 ## 執行順序
 
 ```bash
-python3 build_base.py <CSV 目錄> <xlsx 目錄> <工作目錄>  # 2022–2025 取 xlsx，2026 取原始 CSV 並套用已確認個案修正
+python3 build_base.py <CSV 目錄> <xlsx 目錄> <工作目錄>  # 2022–2025 取 xlsx，2026 取原始 CSV，各年套用已確認個案修正
 python3 count_issues.py <工作目錄> <counts.json>       # 各類問題筆數
 python3 recheck_list.py <工作目錄> <回查清單.xlsx>      # 2026 年需逐筆回查清單，附前一年資料
 node make_cleaning_doc.js <counts.json> <說明.docx>    # 資料清理分類說明 Word 檔
@@ -27,7 +27,7 @@ node make_cleaning_doc.js <counts.json> <說明.docx>    # 資料清理分類說
 | 檔案 | 用途 |
 | --- | --- |
 | `common.py` | 欄名對照、讀取 CSV／xlsx、輸出 xlsx |
-| `build_base.py` | 建立清理基礎資料；已確認的 2026 年個案修正寫在 `CONFIRMED_2026` |
+| `build_base.py` | 建立清理基礎資料；已確認的個案修正寫在 `CONFIRMED`（含年度），未全部套用時中止 |
 | `count_issues.py` | 依 A 類（可依規則清理）、B 類（需逐筆回查）統計筆數 |
 | `recheck_list.py` | 產生 2026 年需逐筆回查清單 |
 | `make_cleaning_doc.js` | 產生資料清理分類說明 |
