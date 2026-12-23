@@ -63,6 +63,7 @@
 - `ready=true` 時僅呈現預設 slot 的研究輸入介面，不顯示建立卡片。研究也可在自己的未就緒分支使用元件，保留既有頁首及已就緒版型。
 - `action` 指定 POST 網址，元件提供 CSRF 及送出停用；或用 `prepare-method` 指定 Livewire 方法，提供 loading 停用與「建立中」提示。每次只提供其中一種。
 - `entry`、`first-entry-url`、`tables-exist` 由研究提供；標題與說明可透過 `title`／`description` 設定。`message`／`message-status` 顯示標準回饋；`feedback` slot 可放既有 session／驗證回饋元件。
+- 已建立且兩份工作表都尚未輸入時，第一次輸入須提供管理員「重新建立輸入表單」操作，規則見[共用流程](../research/shared/record-paper-and-entry-preparation.md#重新建立輸入表單)。元件目前只處理尚未建立的狀態，重建操作尚未實作。
 - 元件不查資料庫、不建立名單、不變更權限；後端仍須確認管理員與研究存取權限、檢查重複建立及資料完整性。
 
 本元件適用[紀錄紙輸出與輸入表單初始化共用流程](../research/shared/record-paper-and-entry-preparation.md#雙次輸入的未建立已建立畫面)中的雙次輸入入口，不套用每月固定批次的建立流程。
