@@ -10,6 +10,7 @@
 - 新增[資料說明](research/nanjenshan/mortality/data-spec.md)：每個原始檔一張 raw 表、cleaned 與修改追溯表（只用於歷史匯入），正式資料為樣區、植株、分枝、年度記錄；樹種以中文名連結南仁山名錄。
 - 歷史資料改為 2022–2026 全部以原始 CSV 匯入，xlsx 的修改轉為規則或個案修正；新增整株狀態不一致的統一規則，以及整株為 A 時保留主幹（無 b = 0 者以最小編號分枝代替）。見[歷史資料清理規則](research/nanjenshan/mortality/field-definitions.md#歷史資料清理規則20222026)。
 - 記錄紙與輸入表單採哈盆溪每木作法；2026 年回查於匯入後在資料修改處理；2028 年才重新取樣，不影響本次實作。
+- 產生 2022–2025 個案修正清單（xlsx 與原始 CSV 的對照，刪除、補建、改值採 xlsx 值）；xlsx 與規則衝突處以規則為準。清理順序為先套個案、再跑規則。新增整理程式 `case_list.py`。見[歷史資料清理規則](research/nanjenshan/mortality/field-definitions.md#歷史資料清理規則20222026)。
 
 ### 紀錄紙與輸入表單共用流程
 
