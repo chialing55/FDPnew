@@ -102,7 +102,7 @@ class HapenTreeRecordPaperTest extends TestCase
             ['tag' => 'duplicate', 'stemid' => 'duplicate.0', 'branch' => 0, 'dbh' => 1],
             ['tag' => 'duplicate', 'stemid' => 'duplicate.0', 'branch' => 0, 'dbh' => 2],
         ]);
-        $data = (new TreeRecordPaperService)->overview();
+        $data = (new TreeRecordPaperService)->source();
         $this->assertSame(5, $data['source_count']);
         $this->assertCount(1, $data['rows']);
         $this->assertCount(4, $data['excluded']);
@@ -185,5 +185,35 @@ class HapenTreeRecordPaperTest extends TestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    public function test_whole_qx_download_is_zip_with_one_pdf_per_quadrat_for_selected_qy(): void
+    {
+        $this->seedRows(2, 3);
+        DB::connection('hapen_tree')->table('fs2ha_base')->insert(['tag' => 'x1', 'spcode' => 'TEST', 'qx' => 1, 'qy' => 3, 'subqx' => 1, 'subqy' => 1]);
+        DB::connection('hapen_tree')->table('fs2ha_survey1999')->insert(['tag' => 'x1', 'stemid' => 'x1.0', 'branch' => 0, 'dbh' => 1.5]);
+        $this->seedRows(1, 4);
+        $request = \Illuminate\Http\Request::create('/admin/hapen/tree/record-paper', 'GET', ['qy' => 3]);
+        $response = app(\App\Http\Controllers\Hapen\TreeRecordPaperController::class)->download($request, new TreeRecordPaperService);
+        $path = $response->getFile()->getPathname();
+        try {
+            $this->assertStringContainsString('hapen-tree-record-qy03.zip', $response->headers->get('Content-Disposition'));
+            $zip = new \ZipArchive;
+            $this->assertTrue($zip->open($path));
+            $this->assertSame(2, $zip->numFiles);
+            foreach ([0, 1] as $qx) {
+                $this->assertStringStartsWith('%PDF-', $zip->getFromName(sprintf('hapen-plot-%02d_%02d.pdf', $qx, 3)));
+            }
+            $zip->close();
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_whole_qx_and_whole_qy_together_is_rejected(): void
+    {
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $request = \Illuminate\Http\Request::create('/admin/hapen/tree/record-paper', 'GET', []);
+        app(\App\Http\Controllers\Hapen\TreeRecordPaperController::class)->download($request, new TreeRecordPaperService);
     }
 }

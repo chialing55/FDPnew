@@ -60,22 +60,10 @@ class TreeRecordPaperService
         return ['rows' => $rows, 'excluded' => $excluded, 'source_count' => $survey->count()];
     }
 
-    public function overview(): array
+    public function build(?int $qx, ?int $qy = null, ?int $qyEnd = null): array
     {
         $source = $this->source();
-        $lines = [];
-        foreach (collect($source['rows'])->groupBy('qx')->sortKeys() as $qx => $rows) {
-            $pages = $this->pages($rows->all());
-            $lines[] = ['qx' => (int) $qx, 'rows' => $rows->count(), 'quadrats' => $rows->pluck('qy')->unique()->count(), 'pages' => count($pages)];
-        }
-
-        return $source + ['lines' => $lines];
-    }
-
-    public function build(int $qx, ?int $qy = null, ?int $qyEnd = null): array
-    {
-        $source = $this->source();
-        $rows = array_values(array_filter($source['rows'], fn ($row) => $row['qx'] === $qx && ($qy === null || ($row['qy'] >= $qy && $row['qy'] <= ($qyEnd ?? $qy)))));
+        $rows = array_values(array_filter($source['rows'], fn ($row) => ($qx === null || $row['qx'] === $qx) && ($qy === null || ($row['qy'] >= $qy && $row['qy'] <= ($qyEnd ?? $qy)))));
 
         return ['title' => "福山試驗林哈盆溪樣區(2公頃)\n2027 第二次每木調查", 'pages' => $this->pages($rows)];
     }

@@ -32,8 +32,8 @@ base 與 survey1999 使用上傳後產生的主要資料表，保留來源的 `_
 
 ## 輸出操作
 
-1. 選擇 qx（0–9），下拉顯示可輸出筆數與預計頁數。
-2. qy 留空會選取整條，逐一產生各有資料的 10×10 樣區 PDF，再打包成 ZIP 下載；不合併各樣區。指定單一 qy（0–19）則直接輸出 PDF；指定的多 qy 範圍超過 20 頁時，仍依完整樣區分段下載。
+1. 選擇 qx（0–9）或整條輸出，不另計算筆數或頁數；qx 與 qy 擇一選整條時，另一個選單會自動避開整條。
+2. qx 或 qy 可擇一選「整條輸出」：qy 整條為該 qx 的 20 個 qy，qx 整條為該 qy 的 10 個 qx；逐一產生各有資料的 10×10 樣區 PDF，再打包成 ZIP 下載，不合併各樣區。qx 與 qy 不可同時選整條。ZIP 命名：qy 整條為 `hapen-tree-record-{qx}.zip`，qx 整條為 `hapen-tree-record-qyYY.zip`。指定單一 qy（0–19）則直接輸出 PDF；指定的多 qy 範圍超過 20 頁時，仍依完整樣區分段下載。
 3. 每次下載即重新查詢與驗證來源；無資料時返回頁面顯示錯誤。
 4. 每個 10×10 樣區獨立起頁，頁碼自 1 開始，並標示該樣區總頁數；ZIP 內每個 PDF 為一個樣區。
 5. 單一樣區 PDF 命名為 `hapen-plot-XX_YY.pdf`，XX、YY 分別為兩位數 qx、qy，例如 `hapen-plot-04_06.pdf`；指定多個 qy 範圍時，檔名另標結束 qy。
@@ -69,6 +69,6 @@ base 與 survey1999 使用上傳後產生的主要資料表，保留來源的 `_
 - 路由：`admin.hapen.tree.documents`、`admin.hapen.tree.record-paper`，均受登入、帳號核准與 `scope:hapen,tree` 保護。
 - Controller：`app/Http/Controllers/Hapen/TreeRecordPaperController.php`；來源與分頁服務：`app/Services/Hapen/TreeRecordPaperService.php`。
 - 版面：`resources/views/pages/hapen/tree/documents.blade.php`、`record.blade.php`、`record-split.blade.php`。
-- 測試：`tests/Unit/HapenTreeRecordPaperTest.php`，涵蓋來源排除、唯讀查詢、小區分界列加權容量與續頁、獨立頁碼、Note 與分枝灰底、實際 PDF 頁數、分段邊界、ZIP 內容及頁面渲染。
+- 測試：`tests/Unit/HapenTreeRecordPaperTest.php`，涵蓋來源排除、唯讀查詢、小區分界列加權容量與續頁、獨立頁碼、Note 與分枝灰底、實際 PDF 頁數、分段邊界、qy 整條與 qx 整條 ZIP 內容、qx／qy 同時整條的驗證及頁面渲染。
 - 2026-12-02 本機實測整條 qx=0 的 ZIP：20 份樣區 PDF，產生約 16 秒、峰值記憶體約 149 MB。效能依資料與執行環境變動，不代表正式主機效能。
 - 使用者已檢視目前長備註版面，確認尚不需換行；紙本列印與現場可讀性仍待確認。

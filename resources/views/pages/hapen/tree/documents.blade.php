@@ -25,23 +25,24 @@
                 </div>
             @endif
             <p>依 1999 年資料產生紀錄紙，每頁最多 30 筆，每個 10×10 樣區重新起頁及編頁碼。Note 沿用前次內容；分枝 Status 灰底表示不用填寫。</p>
-            <form class="workspace-form-row" method="GET" action="{{ route('admin.hapen.tree.record-paper') }}" target="_blank" rel="noopener">
+            <form class="workspace-form-row" method="GET" action="{{ route('admin.hapen.tree.record-paper') }}" target="_blank" rel="noopener" onsubmit="if (this.qx.value === '' && this.qy.value === '') { alert('qx 與 qy 不可同時選擇整條輸出。'); return false; }">
                 <label for="record-qx">qx</label>
-                <select id="record-qx" name="qx" required>
-                    @foreach ($lines as $line)
-                        <option value="{{ $line['qx'] }}">{{ $line['qx'] }}（{{ $line['rows'] }} 筆／{{ $line['pages'] }} 頁）</option>
-                    @endforeach
+                <select id="record-qx" name="qx" onchange="if (this.value === '' && this.form.qy.value === '') { this.form.qy.value = '0'; }">
+                    @for ($qx = 0; $qx <= 9; $qx++)
+                        <option value="{{ $qx }}">{{ $qx }}</option>
+                    @endfor
+                    <option value="">整條輸出</option>
                 </select>
                 <label for="record-qy">qy</label>
-                <select id="record-qy" name="qy">
+                <select id="record-qy" name="qy" onchange="if (this.value === '' && this.form.qx.value === '') { this.form.qx.selectedIndex = 0; }">
                     <option value="">整條輸出</option>
                     @for ($qy = 0; $qy <= 19; $qy++)
                         <option value="{{ $qy }}">{{ $qy }}</option>
                     @endfor
                 </select>
-                <button type="submit" @disabled($lines === [])>產生紀錄紙</button>
+                <button type="submit" @disabled($rows === [])>產生紀錄紙</button>
             </form>
-            <p>選擇整條輸出時，依每個 10×10 樣區產生 PDF，打包為 ZIP 下載；也可選擇單一 qy 下載 PDF。資料較多時產生 ZIP 可能需要一些時間。</p>
+            <p>qx 或 qy 選擇整條輸出時，依每個 10×10 樣區產生 PDF，打包為 ZIP 下載；qx 與 qy 不可同時選整條。兩者都指定時直接下載單一樣區 PDF。資料較多時產生 ZIP 可能需要一些時間。</p>
         </section>
 </div>
 @endsection
