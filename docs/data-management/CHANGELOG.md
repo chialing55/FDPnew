@@ -23,7 +23,7 @@
 
 ### 資料庫帳號
 
-- 研究資料庫改由 `fushan` 帳號連線（僅研究資料庫權限），網站資料庫 `fdp_web` 改用 `laravel`；環境範本改為參照 `DB_*_FIRST`，不再逐一寫帳密。正式主機已部署，並收回 `fushan` 對 `web`、`laravel` 對研究資料庫的權限。見[資料庫帳號](operations/research-databases.md#資料庫帳號2026-12-23-決議)。
+- 研究資料庫改由 `fushan` 帳號連線（僅研究資料庫權限），網站資料庫 `fdp_web` 改用 `laravel`；環境範本改為參照 `DB_*_FIRST`，不再逐一寫帳密。正式主機已部署，並收回 `fushan` 對 `web`、`laravel` 對研究資料庫的權限；刪除未使用的 `fushan@localhost`。見[資料庫帳號](operations/research-databases.md#資料庫帳號2026-12-23-決議)。
 
 ## 2026-12-22
 
