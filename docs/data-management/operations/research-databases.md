@@ -22,11 +22,10 @@ GRANT ALL PRIVILEGES ON `<資料庫>`.* TO 'fushan'@'%';
 
 - 在此 MySQL 上，`REVOKE ALL PRIVILEGES ON *.*` 會連同資料庫層級權限一起收回；調整全域權限後須重新授權各資料庫。
 - 修改 `.env.production` 後須重新建立 app、scheduler、queue 容器，設定才會生效。
-- 2026-12-23 已於本機與正式主機收回 `fushan` 的全域權限並授權 14 個研究資料庫；主機 `.env.production` 已改為上述寫法（修改前備份 `.env.production.bak-20261223-db-account`），WEB 改用 `laravel` 須待容器重新建立後生效。
+- 2026-12-23 已於本機與正式主機收回 `fushan` 的全域權限並授權 14 個研究資料庫；主機 `.env.production` 已改為上述寫法。同日重新建立正式容器，確認 16 個連線帳號正確後，收回 `fushan` 對 `web` 的暫時權限及 `laravel` 對研究資料庫的權限，並刪除主機 `.env.production.bak-20261223-*` 備份。
 
 ### 待辦事項
 
-- [ ] 正式容器重新建立後，確認各研究頁與前台正常，再收回 `fushan` 對 `web` 的暫時權限，以及 `laravel` 對研究資料庫的權限（`fs_*`、`ss_plot`、`njs_seedling`、`fs_geo_tree_survey` 等）；確認後刪除主機上的 `.env.production.bak-20261223-*` 備份。
 - [ ] `fushan@localhost` 帳號是否仍需要。
 - [ ] `docker/mysql/init/00-create-production-databases.sh` 只授權 `MYSQL_USER`，且缺 `FS_GEO_TREE_SURVEY`、`PTY_TREE`、`PLANT_CATALOG`；改為研究資料庫授權 `fushan`（部署腳本，修改前確認）。
 
