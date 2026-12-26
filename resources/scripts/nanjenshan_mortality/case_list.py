@@ -138,8 +138,10 @@ def normalize(r, y):
     return out
 
 
-def main(src, xdir, out_xlsx, out_json=None):
-    cases = []
+def collect(src, xdir):
+    """回傳 (cases, added)：cases 為 (樣區, 年度, (TAG, b), 欄位, 原始值, xlsx 值, 類型, 規則套用後)；
+    added 為補建列在 xlsx 的整列資料，鍵為 (樣區, 年度, (TAG, b))。"""
+    cases, added = [], {}
     for site in XLSX:
         raw, headers = {}, {}
         for y in YRS:
@@ -162,6 +164,7 @@ def main(src, xdir, out_xlsx, out_json=None):
                 cases.append((site, y, k, '整列', '', '', '刪除列', ''))
             for k in sorted(set(xl[y]) - set(raw[y])):
                 r = xl[y][k]
+                added[(site, y, k)] = r
                 cases.append((site, y, k, '整列', '', f"{r['whole']}/{r['branch']}", '補建列', ''))
             for k in sorted(set(raw[y]) & set(xl[y])):
                 a, b, o = normalize(raw[y][k], y), normalize(xl[y][k], y), orig[y][k]
@@ -187,6 +190,11 @@ def main(src, xdir, out_xlsx, out_json=None):
                     cases.append((site, y, k, NAMES.get(f, f), o.get(f, ''), b.get(f, ''), kind, a.get(f, '')))
                 if o['note'] == '999':
                     cases.append((site, y, k, '備註', '999', xl[y][k]['note'], '999 實際值', ''))
+    return cases, added
+
+
+def main(src, xdir, out_xlsx, out_json=None):
+    cases, _ = collect(src, xdir)
     order = ['刪除列', '補建列', '存活狀態 A 改 D／M', '存活狀態', '999 實際值', '復活補值', '觀察值', '背景資料',
              'xlsx 未依規則（採規則）']
     cases.sort(key=lambda c: (order.index(c[6]), c[0], c[1], c[2]))

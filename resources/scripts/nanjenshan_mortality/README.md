@@ -19,6 +19,7 @@ python3 count_issues.py <工作目錄> <counts.json>       # 各類問題筆數
 python3 recheck_list.py <工作目錄> <回查清單.xlsx>      # 2026 年需逐筆回查清單，附前一年資料
 node make_cleaning_doc.js <counts.json> <說明.docx>    # 資料清理分類說明 Word 檔
 python3 case_list.py <CSV 目錄> <xlsx 目錄> <清單.xlsx> [<清單.json>]  # 2022–2025 個案修正清單（原始 CSV 套規則後與 xlsx 的差異）
+python3 export_cases.py <CSV 目錄> <xlsx 目錄> database/data/njs_mortality_case_corrections.json  # 系統匯入用個案修正資料檔
 ```
 
 `make_cleaning_doc.js` 需要 npm 套件 `docx`，專案未安裝。可在專案外的目錄 `npm install docx`，再以 `NODE_PATH=<該目錄>/node_modules` 執行。
@@ -32,6 +33,7 @@ python3 case_list.py <CSV 目錄> <xlsx 目錄> <清單.xlsx> [<清單.json>]  #
 | `count_issues.py` | 依 A 類（可依規則清理）、B 類（需逐筆回查）統計筆數 |
 | `recheck_list.py` | 產生 2026 年需逐筆回查清單 |
 | `make_cleaning_doc.js` | 產生資料清理分類說明 |
+| `export_cases.py` | 產生系統匯入用的個案修正資料檔（已確認個案＋「個案修正」工作表），見資料上傳文件 |
 | `case_list.py` | 原始 CSV 套用清理規則後與 xlsx 比對，產生 2022–2025 個案修正清單；「參考」工作表列 xlsx 未依規則處理的差異 |
 
-程式只讀取與產生檔案，不修改原始資料，也不連線資料庫。
+程式只讀取與產生檔案，不修改原始資料，也不連線資料庫。`export_cases.py` 的輸出供系統上傳時套用；其餘輸出只供分析與核對。
