@@ -640,6 +640,8 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->whereNumber('item')->name('reviews.items.respond');
             Route::post('/reviews/items/{item}/confirm', [SeedsWorkflowController::class, 'confirmItem'])
                 ->middleware('admin')->whereNumber('item')->name('reviews.items.confirm');
+            Route::post('/reviews/items/{item}/input-error', [SeedsWorkflowController::class, 'markInputError'])
+                ->middleware('admin')->whereNumber('item')->name('reviews.items.input-error');
             Route::post('/files/{census}', [SeedsWorkflowController::class, 'upload'])
                 ->whereNumber('census')->name('files.upload');
             Route::get('/files/download/{file}', [SeedsWorkflowController::class, 'download'])

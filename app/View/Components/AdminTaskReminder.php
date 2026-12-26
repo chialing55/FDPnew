@@ -3,7 +3,6 @@
 namespace App\View\Components;
 
 use App\Models\FsSeedsDateinfo;
-use App\Models\FsSeedsRecord1;
 use App\Models\FsSeedsReviewItem;
 use App\Models\User;
 use App\Services\PlantCatalog\FushanSeedSpeciesService;
@@ -71,10 +70,7 @@ class AdminTaskReminder extends Component
                         && ! (clone $items)->dataConfirm()->where('status', '<>', 'confirmed')->exists();
                     $canClose = false;
                     if (! $importing) {
-                        $hasChanges = FsSeedsRecord1::query()
-                            ->where('census', $batch->census)
-                            ->where('admin_modified', true)
-                            ->exists();
+                        $hasChanges = (clone $items)->requiresPaperUpdate()->exists();
                         $canClose = ! (clone $items)->where('status', '<>', 'confirmed')->exists()
                             && in_array($batch->scan_status, $hasChanges ? ['confirmed'] : ['uploaded', 'confirmed'], true);
                     }

@@ -69,7 +69,7 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 正式資料修改頁已停止引用舊 `.entrytablediv`、`.pages`、`.simplenote` 與 `.fs100` 排版。這些 selector 暫留於舊 CSS 是因其他尚未逐頁驗收的種子介面仍可能使用；待全文搜尋確認所有引用者完成遷移後再刪除，不得讓其覆蓋資料管理公版。
 
-「送審資料」使用通用表格清單頁骨架，不另設卡片外頁面標題；外框與主卡片皆使用 `table-width`，依清單實際寬度收合並置中；調查者「審核結果與補件」也使用 `table-width` 詳情頁骨架，人工檢查與掃描檔分為兩張公版卡片；「送審完整資料」的頁首、說明與主卡片同樣使用 `table-width`，依完整資料表寬度形成同一個置中的內容單位，修改、刪除及備註欄使用共用狀態樣式。完整資料由資料庫依 `id` 排序並每頁顯示 50 筆，使用 `<x-data-table.pagination>`；未刪除筆數與管理員修改筆數皆以整個 census 查詢，不受目前頁限制。照片上傳、補件狀態與管理員操作統一由種子雨共用 `seeds-review-items-table` 元件依 `mode` 控制；其頁面外框與 HTML 表格使用資料管理公版，但研究流程不抽成全站元件。
+「送審資料」使用通用表格清單頁骨架，不另設卡片外頁面標題；外框與主卡片皆使用 `table-width`，依清單實際寬度收合並置中；調查者「審核結果與補件」也使用 `table-width` 詳情頁骨架，人工檢查與掃描檔分為兩張公版卡片；「送審完整資料」的頁首、說明與主卡片同樣使用 `table-width`，依完整資料表寬度形成同一個置中的內容單位，修改、刪除及備註欄使用共用狀態樣式。完整資料由資料庫依 `id` 排序並每頁顯示 29 筆（匯入後管理員完整資料審核的唯讀表格相同），使用 `<x-data-table.pagination>`；未刪除筆數與管理員修改筆數皆以整個 census 查詢，不受目前頁限制。照片上傳、補件狀態與管理員操作統一由種子雨共用 `seeds-review-items-table` 元件依 `mode` 控制；其頁面外框與 HTML 表格使用資料管理公版，但研究流程不抽成全站元件。
 
 送審流程的 redirect 成功訊息與 Laravel validation errors 統一使用全站 `<x-app-feedback>`；不保留種子雨專屬訊息 partial。
 
@@ -83,7 +83,7 @@ Grid id 及儲存關聯已收斂為公版契約：
 
 完整資料審核頁尚未有掃描檔時，頁首原連結位置以共用 `.workspace-text--danger` 顯示紅字「調查資料掃描檔：尚未上傳」；已有檔案時維持 PDF 連結。
 
-管理員完整資料審核使用共用 `<x-data-entry.handsontable>` 結構、上下儲存回饋及 `<x-data-entry.pagination-navigation>`，由 `HandsontablePaginationDraft` 保存完整 draft，每頁顯示 20 筆。表格高度隨該頁列數展開，不建立 Handsontable 內部捲軸；管理員修改、刪除、檢查錯誤與審核數量標記仍由 `SeedsReviewGrid` adapter 處理。換頁前若有未儲存修改，必須先儲存；儲存時送出完整 draft，不得只送目前頁。
+管理員完整資料審核使用共用 `<x-data-entry.handsontable>` 結構、上下儲存回饋及 `<x-data-entry.pagination-navigation>`，由 `HandsontablePaginationDraft` 保存完整 draft，每頁顯示 29 筆。表格高度隨該頁列數展開，不建立 Handsontable 內部捲軸；管理員修改、刪除、檢查錯誤與審核數量標記仍由 `SeedsReviewGrid` adapter 處理。換頁前若有未儲存修改，必須先儲存；儲存時送出完整 draft，不得只送目前頁。
 
 「審核內容」是完整資料卡片之外的獨立 `.text_box`，初始為隱藏；只有點選審核欄的「內容 N」後才顯示對應資料並移至該卡片。卡片內仍使用共用 `.data-table-wrap` 表格結構，照片、補件與確認操作保留種子雨研究 adapter。
 

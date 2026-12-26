@@ -134,6 +134,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `response` | text | N | | 回覆內容 |
 | `requires_species_photo` | tinyint(1) | NN，預設 0 | | 要求補樣本照片 |
 | `requires_label_photo` | tinyint(1) | NN，預設 0 | | 要求補標籤照片 |
+| `requires_paper_update` | tinyint(1) | NN，預設 0 | | 管理員修改需調查者更正紙本並重新上傳掃描檔；管理員新增／修改／刪除事件建立時為 1，標為「輸入錯誤，紙本無需更正」後為 0 |
 | `supplement_requested_at` | datetime | N | | 要求補件時間 |
 | `responded_by`、`responded_at` | varchar(100)、datetime | N | | 補件者與時間 |
 | `created_by` | varchar(100) | N | | 建立者 |

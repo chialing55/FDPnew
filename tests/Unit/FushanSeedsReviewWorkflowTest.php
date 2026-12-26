@@ -211,7 +211,7 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringNotContainsString('seeds-section-title', $reviewGrid);
         $this->assertStringNotContainsString('seeds-section-divider', $reviewGrid);
         $this->assertStringContainsString('HandsontablePaginationDraft.create', $reviewGridJs);
-        $this->assertStringContainsString('const pageSize = 20;', $reviewGridJs);
+        $this->assertStringContainsString('const pageSize = 29;', $reviewGridJs);
         $this->assertStringContainsString('rows: pagination.rows()', $reviewGridJs);
         $this->assertStringContainsString('page: pagination?.page?.() || 1', $reviewGridJs);
         $this->assertStringContainsString('data-data-entry-save', $reviewGridJs);
@@ -280,7 +280,7 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $workflowController = file_get_contents(app_path('Http/Controllers/Fushan/SeedsWorkflowController.php'));
         $pendingDataMethod = substr($workflowController, strpos($workflowController, 'public function pendingData'));
         $pendingDataMethod = substr($pendingDataMethod, 0, strpos($pendingDataMethod, 'public function scans'));
-        $this->assertStringContainsString('->paginate(50)', $pendingDataMethod);
+        $this->assertStringContainsString('->paginate(29)', $pendingDataMethod);
         $this->assertStringContainsString('$activeCount', $pendingDataMethod);
         $this->assertStringContainsString('$modifiedCount', $pendingDataMethod);
         $scansMethod = substr($workflowController, strpos($workflowController, 'public function scans'));
@@ -905,6 +905,8 @@ class FushanSeedsReviewWorkflowTest extends TestCase
 
         $view = file_get_contents(resource_path('views/livewire/fushan/seeds-showentry.blade.php'));
         $this->assertStringContainsString('待前一期送審', $view);
+        // 進入輸入表後隱藏照片待補提示（seeds.js 隱藏 continue 區塊）。
+        $this->assertStringContainsString('app-feedback-note--block-spaced" data-entry-section="continue"', $view);
         $this->assertStringContainsString('<section class="text_box" data-entry-section="date-info">'."\n".'        <h2>新建種子雨收集日期</h2>', $view);
     }
 
@@ -940,6 +942,36 @@ class FushanSeedsReviewWorkflowTest extends TestCase
             file_get_contents(resource_path('views/pages/fushan/seeds_scans.blade.php')));
         $this->assertStringContainsString('FsSeedsDateinfo::labelFor(',
             file_get_contents(resource_path('views/livewire/fushan/seeds-showentry.blade.php')));
+    }
+
+    public function test_admin_changes_can_be_marked_as_input_errors_without_paper_update(): void
+    {
+        $item = new \App\Models\FsSeedsReviewItem([
+            'event_type' => 'admin_change',
+            'before_data' => ['trap' => '63.', 'csp' => '柏拉木', 'code' => '6'],
+            'after_data' => ['trap' => '063', 'csp' => '柏拉木', 'code' => '6'],
+        ]);
+        $this->assertTrue($item->isAdminEvent());
+        $this->assertFalse($item->changesLabel());
+        $item->after_data = ['trap' => '063', 'csp' => '野牡丹', 'code' => '6'];
+        $this->assertTrue($item->changesLabel());
+        $this->assertFalse((new \App\Models\FsSeedsReviewItem(['event_type' => 'automatic_check']))->isAdminEvent());
+
+        $service = file_get_contents(app_path('Services/Fushan/SeedsReviewService.php'));
+        $this->assertStringContainsString("'requires_paper_update' => true,", $service);
+        $this->assertStringContainsString('public function setInputError', $service);
+        $this->assertStringContainsString('public function syncScanRequirement', $service);
+
+        $controller = file_get_contents(app_path('Http/Controllers/Fushan/SeedsWorkflowController.php'));
+        $close = substr($controller, strpos($controller, 'private function closeBlockers'));
+        $close = substr($close, 0, strpos($close, 'private function openDateinfo'));
+        $this->assertStringContainsString('requiresPaperUpdate()->exists()', $close);
+        $this->assertStringNotContainsString("admin_modified', true", $close);
+        $this->assertTrue(Route::has('admin.fushan.seeds.reviews.items.input-error'));
+
+        $table = file_get_contents(resource_path('views/components/fushan/seeds-review-items-table.blade.php'));
+        $this->assertStringContainsString('輸入錯誤已修正，紙本無需更正。', $table);
+        $this->assertStringContainsString("route('admin.fushan.seeds.reviews.items.input-error', \$item)", $table);
     }
 
     public function test_scan_list_shows_dash_for_not_surveyed_censuses(): void

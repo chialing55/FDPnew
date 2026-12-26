@@ -96,7 +96,7 @@ class SeedsWorkflowController extends Controller
         $query = FsSeedsRecord1::query()->where('census', $selected->census);
         $activeCount = (clone $query)->where('admin_deleted', false)->count();
         $modifiedCount = (clone $query)->where('admin_modified', true)->count();
-        $rows = $query->orderBy('id')->paginate(50)->withQueryString();
+        $rows = $query->orderBy('id')->paginate(29)->withQueryString();
 
         return $this->view('pages.fushan.seeds_pending_data', compact(
             'selected', 'rows', 'activeCount', 'modifiedCount'
@@ -140,7 +140,7 @@ class SeedsWorkflowController extends Controller
         if ($dateinfo->status === 'imported_pending') {
             $query = FsSeedsRecord1::query()->where('census', $census);
             $activeCount = (clone $query)->where('admin_deleted', false)->count();
-            $rows = $query->orderBy('id')->paginate(50)->withQueryString();
+            $rows = $query->orderBy('id')->paginate(29)->withQueryString();
             $readOnly = true;
 
             return $this->view('pages.fushan.seeds_review_edit', compact('dateinfo', 'rows', 'activeCount', 'scan', 'readOnly'));
@@ -389,7 +389,13 @@ class SeedsWorkflowController extends Controller
                 $actor
             );
         });
-        $dateinfo->update(['review_started' => true, 'scan_status' => 'update_required']);
+        if ($restoring) {
+            // 復原刪除會移除刪除事件；依剩餘需更正紙本的修改重新判斷掃描檔要求。
+            $dateinfo->update(['review_started' => true]);
+            $reviews->syncScanRequirement($census);
+        } else {
+            $dateinfo->update(['review_started' => true, 'scan_status' => 'update_required']);
+        }
 
         return back()->with('status', $restoring ? '已復原此筆資料，並移除原刪除審核紀錄。' : '已標記刪除。');
     }
@@ -460,6 +466,19 @@ class SeedsWorkflowController extends Controller
         ]);
 
         return back()->with('status', '檢查事項已確認。');
+    }
+
+    /** 管理員修改標為「輸入錯誤，紙本無需更正」或復原；整期掃描檔要求隨之調整。 */
+    public function markInputError(Request $request, int $item, SeedsReviewService $reviews): RedirectResponse
+    {
+        $this->admin($request);
+        $review = FsSeedsReviewItem::query()->findOrFail($item);
+        abort_unless($review->isAdminEvent(), 409, '只有管理員修改的項目可以標記輸入錯誤。');
+        $this->openDateinfo((int) $review->census);
+        $inputError = $request->boolean('input_error');
+        $reviews->setInputError($review, $inputError, $this->actorAccount($request));
+
+        return back()->with('status', $inputError ? '已標記為輸入錯誤，此筆不需更正紙本。' : '已復原為需更正紙本。');
     }
 
     public function upload(Request $request, int $census): RedirectResponse
@@ -670,10 +689,12 @@ class SeedsWorkflowController extends Controller
             $dateinfo->setRelation('surveyScanFile', $scans->get($dateinfo->census));
             $dateinfo->record_count = FsSeedsRecord1::query()->where('census', $dateinfo->census)->where('admin_deleted', false)->count();
             $dateinfo->modified_count = FsSeedsRecord1::query()->where('census', $dateinfo->census)->where('admin_modified', true)->count();
+            $dateinfo->paper_update_count = (clone $items)->requiresPaperUpdate()->count();
             $dateinfo->pending_count = (clone $items)->where('status', 'pending')->count();
             $dateinfo->supplement_count = (clone $items)->where('status', 'needs_supplement')->whereNull('responded_at')->count();
             $dateinfo->responded_count = (clone $items)->where('status', 'needs_supplement')->whereNotNull('responded_at')->count();
             $dateinfo->confirmed_count = (clone $items)->where('status', 'confirmed')->count();
+            $dateinfo->photo_missing_count = (clone $items)->missingRequiredPhoto()->count();
             $dateinfo->item_count = (clone $items)->count();
             $dateinfo->data_open_count = (clone $items)->dataConfirm()->where('status', '<>', 'confirmed')->count();
             $dateinfo->post_change_open_count = (clone $items)->postChange()->where('status', '<>', 'confirmed')->count();
@@ -743,8 +764,9 @@ class SeedsWorkflowController extends Controller
         if (! $this->surveyScan($census)) {
             $blockers[] = '尚未上傳調查資料掃描檔。';
         }
-        $hasAdminChanges = FsSeedsRecord1::query()->where('census', $census)->where('admin_modified', true)->exists();
-        if ($hasAdminChanges && $dateinfo->scan_status !== 'confirmed') {
+        // 標為輸入錯誤的管理員修改不需更正紙本，不要求新版掃描檔。
+        $needsPaperUpdate = FsSeedsReviewItem::query()->where('census', $census)->requiresPaperUpdate()->exists();
+        if ($needsPaperUpdate && $dateinfo->scan_status !== 'confirmed') {
             $blockers[] = '管理員修改資料後的新版掃描檔尚未確認。';
         }
 

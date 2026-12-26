@@ -3,6 +3,7 @@
 namespace App\Services\Fushan;
 
 use App\Jobs\FsSeedsCheck;
+use App\Models\FsSeedsCensusFile;
 use App\Models\FsSeedsDateinfo;
 use App\Models\FsSeedsRecord1;
 use App\Models\FsSeedsReviewItem;
@@ -228,11 +229,74 @@ class SeedsReviewService
             'after_data' => $after ?: null,
             'status' => $labelChanged ? 'needs_supplement' : 'confirmed',
             'requires_label_photo' => $labelChanged,
+            'requires_paper_update' => true,
             'supplement_requested_at' => $labelChanged ? now() : null,
             'created_by' => $actor,
             'confirmed_by' => $labelChanged ? null : $actor,
             'confirmed_at' => $labelChanged ? null : now(),
         ]);
+    }
+
+    /**
+     * 標記（或復原）管理員修改為「輸入錯誤，紙本無需更正」。
+     * 標記時一併取消標籤照片要求並確認此項；復原時恢復紙本更正，種類或 Code 變更另恢復標籤照片要求。
+     */
+    public function setInputError(FsSeedsReviewItem $item, bool $inputError, string $actor): void
+    {
+        DB::connection('mysql2')->transaction(function () use ($item, $inputError, $actor): void {
+            if ($inputError) {
+                $item->update(array_merge(
+                    ['requires_paper_update' => false],
+                    $item->requires_label_photo ? [
+                        'requires_label_photo' => false,
+                        'status' => 'confirmed',
+                        'supplement_requested_at' => null,
+                        'confirmed_by' => $actor,
+                        'confirmed_at' => now(),
+                    ] : []
+                ));
+            } else {
+                $labelChanged = $item->changesLabel();
+                $item->update(array_merge(
+                    ['requires_paper_update' => true],
+                    $labelChanged ? [
+                        'requires_label_photo' => true,
+                        'status' => 'needs_supplement',
+                        'supplement_requested_at' => now(),
+                        'responded_by' => null,
+                        'responded_at' => null,
+                        'confirmed_by' => null,
+                        'confirmed_at' => null,
+                    ] : []
+                ));
+            }
+
+            $this->syncScanRequirement((int) $item->census);
+        });
+    }
+
+    /**
+     * 依各筆管理員修改是否仍需更正紙本，調整整期掃描檔狀態：
+     * 仍有需更正者時要求重新上傳；全部無需更正時還原為已上傳或尚未上傳。
+     */
+    public function syncScanRequirement(int $census): void
+    {
+        $dateinfo = FsSeedsDateinfo::query()->where('census', $census)->firstOrFail();
+        $needsUpdate = FsSeedsReviewItem::query()->where('census', $census)->requiresPaperUpdate()->exists();
+
+        if ($needsUpdate) {
+            if (in_array($dateinfo->scan_status, ['missing', 'uploaded'], true)) {
+                $dateinfo->update(['scan_status' => 'update_required']);
+            }
+
+            return;
+        }
+
+        if (in_array($dateinfo->scan_status, ['update_required', 'reuploaded'], true)) {
+            $hasScan = FsSeedsCensusFile::query()->where('census', $census)
+                ->where('file_type', 'survey_scan')->whereNull('review_item_id')->exists();
+            $dateinfo->update(['scan_status' => $hasScan ? 'uploaded' : 'missing']);
+        }
     }
 
     public function requestSamplePhoto(FsSeedsRecord1 $row, string $actor): FsSeedsReviewItem

@@ -21,7 +21,7 @@
     </x-workspace-page-header>
 
     @if ($photoReminders !== [])
-        <div class="app-feedback-note app-feedback-note--warning app-feedback-note--block-spaced">
+        <div class="app-feedback-note app-feedback-note--warning app-feedback-note--block-spaced" data-entry-section="continue">
             <b>尚有照片待補：</b>
             @foreach ($photoReminders as $reminder)
                 <a class="line" href="{{ route('admin.fushan.seeds.submissions.show', $reminder['census']) }}">第 {{ $reminder['census'] }} 次（{{ $reminder['count'] }} 項）</a>@if(!$loop->last)、@endif
@@ -36,11 +36,11 @@
             <div class="workspace-action-row">
                 @if ($entry == '')
                     <b>輸入第 {{ $census2 }} 次（{{ $census2date['date'] }}）資料</b>
-                    <button type="submit" wire:click="direntry({{ $census2 }})">輸入</button>
+                    <button type="submit" class="workspace-button--primary" wire:click="direntry({{ $census2 }})">輸入</button>
                     @if ($isAdmin)<button type="button" wire:click="skipCurrentCensus" onclick="return confirm('確定要將第 {{ $census2 }} 次標記為未調查嗎？');">略過此周輸入</button>@endif
                 @else
                     <b>第 {{ $thiscensus }} 次（{{ $census2date['date'] }}）調查資料未完成</b>
-                    <button type="submit" wire:click="direntry({{ $thiscensus }})">繼續輸入</button>
+                    <button type="submit" class="workspace-button--primary" wire:click="direntry({{ $thiscensus }})">繼續輸入</button>
                 @endif
                 @if ($skipnote !== '')<span class="app-feedback-note app-feedback-note--warning">{{ $skipnote }}</span>@endif
             </div>

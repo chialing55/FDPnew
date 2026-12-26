@@ -29,7 +29,7 @@
                 <tbody>
                     @forelse ($pending as $batch)
                         @php($canImport = $batch->status === 'pending_review' && $batch->data_open_count === 0)
-                        @php($canClose = $batch->status === 'imported_pending' && $batch->post_change_open_count === 0 && in_array($batch->scan_status, $batch->modified_count ? ['confirmed'] : ['uploaded', 'confirmed'], true))
+                        @php($canClose = $batch->status === 'imported_pending' && $batch->post_change_open_count === 0 && in_array($batch->scan_status, $batch->paper_update_count ? ['confirmed'] : ['uploaded', 'confirmed'], true))
                         <tr>
                             <td>{{ $batch->census }}</td>
                             <td>{{ $batch->date }}</td>
@@ -41,7 +41,10 @@
                                 @endif
                             </td>
                             <td>{{ $batch->record_count }}</td>
-                            <td>待確認 {{ $batch->pending_count }}／待補件 {{ $batch->supplement_count }}／新補件 {{ $batch->responded_count }}</td>
+                            <td>
+                                待確認 {{ $batch->pending_count }}／待補件 {{ $batch->supplement_count }}／新補件 {{ $batch->responded_count }}
+                                @if ($batch->photo_missing_count > 0)<br><span class="workspace-text--danger">照片待上傳 {{ $batch->photo_missing_count }} 項</span>@endif
+                            </td>
                             <td class="data-table-cell--actions">
                                 @if ($batch->surveyScanFile)
                                     <div class="workspace-action-row">

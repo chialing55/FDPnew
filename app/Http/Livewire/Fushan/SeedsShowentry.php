@@ -76,20 +76,7 @@ class SeedsShowentry extends Component
             ->pluck('census');
         $this->photoReminders = FsSeedsReviewItem::query()
             ->whereIn('census', $pendingCensuses)
-            ->where('status', '<>', 'confirmed')
-            ->where(function ($query): void {
-                $query->where(function ($species): void {
-                    $species->where('requires_species_photo', true)
-                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'species_photo')
-                            ->where(fn ($fresh) => $fresh->whereNull('review_items.supplement_requested_at')
-                                ->orWhereColumn('uploaded_at', '>=', 'review_items.supplement_requested_at')));
-                })->orWhere(function ($label): void {
-                    $label->where('requires_label_photo', true)
-                        ->whereDoesntHave('files', fn ($files) => $files->where('file_type', 'label_photo')
-                            ->where(fn ($fresh) => $fresh->whereNull('review_items.supplement_requested_at')
-                                ->orWhereColumn('uploaded_at', '>=', 'review_items.supplement_requested_at')));
-                });
-            })
+            ->missingRequiredPhoto()
             ->get()
             ->groupBy('census')
             ->map(fn ($items, $census): array => [

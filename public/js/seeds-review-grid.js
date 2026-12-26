@@ -137,7 +137,7 @@
         } },
       ];
       const normalizedRows = (config.rows || []).map(normalizeRow);
-      const pageSize = 20;
+      const pageSize = 29;
       const pagination = window.HandsontablePaginationDraft.create({
         rows: normalizedRows,
         page: 1,

@@ -53,15 +53,27 @@
                         @if($item->changeList())
                             <p><b>{{ $item->event_type === 'admin_delete' ? '管理員已刪除' : ($item->event_type === 'admin_add' ? '管理員已新增' : '管理員已修改') }}</b></p>
                             <ul class="seeds-review-reasons">@foreach($item->changeList() as $change)<li>{{ $change['label'] }}：{{ $change['before'] }} → {{ $change['after'] }}</li>@endforeach</ul>
-                            <p>請依修改結果更正調查紙本並重新上傳掃描檔。@if($item->requires_label_photo) 另請更新樣本標籤並上傳標籤照片。@endif</p>
+                            @if($item->isAdminEvent() && !$item->requires_paper_update)
+                                <p>輸入錯誤已修正，紙本無需更正。</p>
+                            @else
+                                <p>請依修改結果更正調查紙本並重新上傳掃描檔。@if($item->requires_label_photo) 另請更新樣本標籤並上傳標籤照片。@endif</p>
+                            @endif
+                            @if($mode === 'admin' && $item->isAdminEvent() && in_array($censusStatus, \App\Models\FsSeedsDateinfo::OPEN_STATUSES, true))
+                                {{-- 輸入錯誤（紙本本身無誤）不需重新上傳掃描檔，也不需標籤照片。 --}}
+                                <form method="POST" action="{{ route('admin.fushan.seeds.reviews.items.input-error', $item) }}"
+                                    onsubmit="return confirm(@js($item->requires_paper_update ? '確定此筆為輸入錯誤、紙本無需更正？'.($item->requires_label_photo ? '將一併取消標籤照片要求。' : '') : '確定復原為需更正紙本？'))">
+                                    @csrf<input type="hidden" name="input_error" value="{{ $item->requires_paper_update ? 1 : 0 }}">
+                                    <button type="submit">{{ $item->requires_paper_update ? '輸入錯誤，紙本無需更正' : '復原為需更正紙本' }}</button>
+                                </form>
+                            @endif
                         @else
                             {{ $item->status === 'confirmed' ? '確認完成' : '等待確認' }}
                         @endif
                     </td>
-                    <td>@if($photos->isNotEmpty()) @include('pages.fushan.partials.seeds_photo_gallery', ['photos' => $photos, 'canDelete' => $item->status !== 'confirmed']) @elseif($requiresPhoto) 尚未上傳 @else － @endif</td>
+                    <td>@if($photos->isNotEmpty()) @include('pages.fushan.partials.seeds_photo_gallery', ['photos' => $photos, 'canDelete' => $item->status !== 'confirmed']) @elseif($requiresPhoto)<span @class(['workspace-text--danger' => $item->status !== 'confirmed'])>尚未上傳</span>@else － @endif</td>
                     @if($showStatus)
                         <td>
-                            <p>{{ $item->status === 'confirmed' ? '已確認' : ($item->status === 'needs_supplement' ? ($item->responded_at ? '已補件，待確認' : '待補件') : '待確認') }}</p>
+                            <p @class(['workspace-text--danger' => $awaitingSupplement])>{{ $item->status === 'confirmed' ? '已確認' : ($item->status === 'needs_supplement' ? ($item->responded_at ? '已補件，待確認' : '待補件') : '待確認') }}</p>
                             @if ($mode === 'supplement' && $item->status === 'needs_supplement' && !$item->responded_at)
                                 <form method="POST" action="{{ route('admin.fushan.seeds.reviews.items.respond', $item) }}">
                                     @csrf<button type="submit">完成補件</button>

@@ -17,6 +17,7 @@
             <span>已匯入，待結案 {{ $pending->where('status', 'imported_pending')->count() }} 期</span>
             <span>待補件 {{ $pending->sum('supplement_count') }} 項</span>
             <span>已補件待確認 {{ $pending->sum('responded_count') }} 項</span>
+            <span @class(['workspace-text--danger' => $pending->sum('photo_missing_count') > 0])>照片待上傳 {{ $pending->sum('photo_missing_count') }} 項</span>
         </div>
     </x-workspace-page-header>
 
@@ -31,7 +32,10 @@
                     <tr>
                         <td>{{ $batch->census }}</td><td>{{ $batch->date }}</td>
                         <td>{{ $batch->status === 'imported_pending' ? $batch->statusLabel() : ($batch->review_started ? '審核中' : '待審核') }}</td>
-                        <td>待確認 {{ $batch->pending_count }}／待補件 {{ $batch->supplement_count }}／已補件 {{ $batch->responded_count }}</td>
+                        <td>
+                            待確認 {{ $batch->pending_count }}／待補件 {{ $batch->supplement_count }}／已補件 {{ $batch->responded_count }}
+                            @if ($batch->photo_missing_count > 0)<br><span class="workspace-text--danger">照片待上傳 {{ $batch->photo_missing_count }} 項</span>@endif
+                        </td>
                         <td>{{ ['uploaded'=>'已上傳','update_required'=>'需重新上傳','reuploaded'=>'新版待確認','confirmed'=>'新版已確認'][$batch->scan_status] ?? '尚未上傳' }}</td>
                         <td class="data-table-cell--actions">
                             <div class="workspace-action-row">
