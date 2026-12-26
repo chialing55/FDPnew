@@ -28,6 +28,14 @@ class FsSeedsDateinfo extends Model
         'not_surveyed' => '未調查',
     ];
 
+    /** 資料須依序輸入：只有最早一個「輸入中」期次可以輸入、送審。 */
+    public static function currentEntryCensus(): ?int
+    {
+        $census = static::query()->where('status', 'in_progress')->min('census');
+
+        return $census === null ? null : (int) $census;
+    }
+
     public function statusLabel(): string
     {
         return self::STATUS_LABELS[$this->status] ?? (string) $this->status;

@@ -47,10 +47,8 @@ class SeedsController extends Controller
         $site = $request->route('site');
         $openCensus = $request->integer('census') ?: null;
         if ($openCensus !== null) {
-            abort_unless(FsSeedsDateinfo::query()
-                ->where('census', $openCensus)
-                ->where('status', 'in_progress')
-                ->exists(), 404);
+            // 資料依序輸入：只能開啟目前輪到的輸入中期次。
+            abort_unless($openCensus === FsSeedsDateinfo::currentEntryCensus(), 404);
         }
 
         return view('pages/fushan/seeds_entry', [

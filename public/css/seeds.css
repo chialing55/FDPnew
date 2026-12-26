@@ -384,6 +384,16 @@ border: 1px solid  #A568FF;
 	border-top: 1px solid #d5d5d5;
 }
 
+/* 修改調查日期資料視窗：加寬讓調查人員兩個選單與文字欄維持一行。 */
+.seeds-date-dialog {
+	width: min(620px, calc(100vw - 32px));
+}
+
+.seeds-date-dialog-workers {
+	flex-wrap: nowrap;
+	white-space: nowrap;
+}
+
 .seeds-review-dialog-actions {
 	display: flex;
 	gap: 10px;

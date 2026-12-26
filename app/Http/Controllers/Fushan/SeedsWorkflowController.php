@@ -35,6 +35,7 @@ class SeedsWorkflowController extends Controller
     {
         $dateinfo = $this->dateinfo($census);
         abort_unless($dateinfo->status === 'in_progress', 409, '只有輸入中的期次可以進行送審檢查。');
+        abort_unless($census === FsSeedsDateinfo::currentEntryCensus(), 409, '請先完成前一期的輸入與送審。');
 
         $validation = $reviews->validateCensus($census);
         $items = $validation['valid']
@@ -49,6 +50,7 @@ class SeedsWorkflowController extends Controller
     {
         $dateinfo = $this->dateinfo($census);
         abort_unless($dateinfo->status === 'in_progress', 409);
+        abort_unless($census === FsSeedsDateinfo::currentEntryCensus(), 409, '請先完成前一期的輸入與送審。');
 
         $validation = $reviews->validateCensus($census);
         if (! $validation['valid']) {

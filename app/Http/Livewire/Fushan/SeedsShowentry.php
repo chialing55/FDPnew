@@ -36,6 +36,8 @@ class SeedsShowentry extends Component
     public $photoReminders = [];
     public int $dateHistoryLimit = 5;
     public bool $hasMoreDates = false;
+    /** 已建立、排在目前輸入期次之後的期次。 */
+    public $queuedDates = [];
 
     public function mount($openCensus = null){
         $this->openCensus = $openCensus ? (int) $openCensus : null;
@@ -56,6 +58,10 @@ class SeedsShowentry extends Component
         $this->census = $maxDateCensus + 1;
 
         $pendingDate = FsSeedsDateinfo::query()->where('status', 'in_progress')->orderBy('census')->first();
+        $this->queuedDates = $pendingDate
+            ? FsSeedsDateinfo::query()->where('status', 'in_progress')->where('census', '>', $pendingDate->census)
+                ->orderBy('census')->get()->toArray()
+            : [];
 
         if ($pendingDate) {
             $this->census2 = (int) $pendingDate->census;
@@ -134,11 +140,7 @@ class SeedsShowentry extends Component
         $user = $this->actorAccount();
         $pass='yes';
 
-        if (FsSeedsDateinfo::query()->where('status', 'in_progress')->exists()) {
-            $this->submitformnote = '目前已有輸入中的期次。';
-            return;
-        }
-
+        // 可預先建立多個調查日期；資料仍依序輸入（見 FsSeedsDateinfo::currentEntryCensus）。
         if ($this->date!=''){
 
             //check
@@ -170,8 +172,10 @@ class SeedsShowentry extends Component
                 $inlist = array_merge($inlist, $additionalData);
                 SeedsDateinfoSyncService::saveDateinfo($inlist);
 
+                $created = $this->census;
+                $this->reset(['date', 'person1', 'person2', 'person3', 'note']);
                 $this->refreshCensusState();
-                $this->createTable($this->census2);
+                $this->submitformnote = '已建立第 '.$created.' 次調查日期。';
             }
 
         }
@@ -240,6 +244,7 @@ class SeedsShowentry extends Component
 
         $dateinfo = FsSeedsDateinfo::query()->where('census', $census)->firstOrFail();
         abort_unless($dateinfo->status === 'in_progress', 409);
+        abort_unless((int) $census === FsSeedsDateinfo::currentEntryCensus(), 409, '請先完成前一期的輸入與送審。');
         $entrytable1=FsSeedsRecord1::query()->where('census', $census)->orderBy('id', 'asc')->get()->toArray();
 
         $ob_table = new SeedsAddButton;
@@ -303,25 +308,33 @@ class SeedsShowentry extends Component
     public $person32;
     public $person33;
     public $note3='';
-    public $note2;
-    public $chcensus;
 
-//檢視調查日期資訊前五筆
-    public function deleteForm(Request $request)
+    /** 修改視窗中的期次是否尚未送審（只有尚未送審可改調查日期）。 */
+    public bool $date3Editable = false;
+    public $datenote = '';
+
+//開啟修改調查日期資料視窗
+    public function editDateinfo($census)
     {
+        $this->resetValidation();
+        $info = FsSeedsDateinfo::query()->where('census', (int) $census)->firstOrFail();
+        $this->census3 = (int) $info->census;
+        $this->date3 = (string) $info->date;
+        $this->note3 = (string) ($info->note ?? '');
+        $this->date3Editable = $info->status === 'in_progress';
 
-        // 更新date資料
-        FsSeedsDateinfo::where('census', 'like', $this->chcensus)->delete();
-        SeedsDateinfoSyncService::sync();
-        $this->note2='已刪除 census'.$this->chcensus.' 資料';
+        // workers 以「, 」分隔；名單內的人放入兩個選單，其餘放文字欄。
+        $people = ['黃小俊', '張楊家豪'];
+        $workers = array_values(array_filter(array_map('trim', explode(',', (string) $info->workers)), fn ($w) => $w !== ''));
+        $selected = array_values(array_filter($workers, fn ($w) => in_array($w, $people, true)));
+        $this->person31 = $selected[0] ?? '';
+        $this->person32 = $selected[1] ?? '';
+        $this->person33 = implode(', ', array_values(array_diff($workers, array_slice($selected, 0, 2))));
 
-        $this->dateinfo=FsSeedsDateinfo::query()->orderBy('census', 'desc')->take(5)->get()->toArray(); //取前五筆檢視
-        $this->chcensus='';
-
-        $this->resetExcept(['user']);
-        $this->mount();
+        $this->dispatch('seeds-date-dialog', open: true);
     }
-//更新調查日期資訊
+
+//更新調查日期資訊：尚未送審可改日期；已送審只改調查人員與 note
     public function submitForm3(Request $request){
         $this->resetValidation();
         $this->validate([
@@ -335,6 +348,24 @@ class SeedsShowentry extends Component
             'date3.required' => '請填寫調查日期。',
             'date3.date_format' => '調查日期格式必須為 YYYY-MM-DD，且為有效日期。',
         ]);
+
+        $info = FsSeedsDateinfo::query()->where('census', (int) $this->census3)->firstOrFail();
+        $dateChanged = $this->date3 !== (string) $info->date;
+        if ($dateChanged && $info->status !== 'in_progress') {
+            $this->addError('date3', '已送審的期次不可修改調查日期，只能修改調查人員與 note。');
+            return;
+        }
+
+        $user = $this->actorAccount();
+        $workers = $this->workers($this->person31, $this->person32, $this->person33);
+        $note = (string) ($this->note3 ?? '');
+
+        if (! $dateChanged) {
+            // 日期未變更時不重算歸屬年月與 period。
+            $info->update(['workers' => $workers, 'note' => $note, 'updated_id' => $user, 'updated_at' => date('Y-m-d H:i:s')]);
+            $this->finishDateinfoEdit();
+            return;
+        }
 
         $date = Carbon::createFromFormat('!Y-m-d', $this->date3);
         $thisyear = (int) date('Y');
@@ -353,28 +384,33 @@ class SeedsShowentry extends Component
             $this->addError('date3', '日期輸入錯誤，調查日期必須晚於前一次 5～10 天。');
             return;
         }
+        $nextDate = FsSeedsDateinfo::query()->where('census', (int) $this->census3 + 1)->value('date');
+        if ($nextDate) {
+            $nextInterval = $date->copy()->startOfDay()->diffInDays(Carbon::parse($nextDate)->startOfDay(), false);
+            if ($nextInterval < 5 || $nextInterval > 10) {
+                $this->addError('date3', '日期輸入錯誤，調查日期必須早於下一次 5～10 天。');
+                return;
+            }
+        }
 
-        $user = $this->actorAccount();
+        SeedsDateinfoSyncService::saveDateinfo([
+            'workers' => $workers,
+            'date' => $this->date3,
+            'census' => $this->census3,
+            'updated_id' => $user,
+            'note' => $note,
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        $this->finishDateinfoEdit();
+    }
 
-
-        if ($this->date3!=''){
-
-            $inlist = ['workers' => $this->workers($this->person31, $this->person32, $this->person33)];
-
-            if (is_null($this->note3)){$this->note3='';}
-
-
-
-            $additionalData=['date'=>$this->date3, 'census'=>$this->census3,  'updated_id' => $user,'note'=>$this->note3 ,'updated_at' => date("Y-m-d H:i:s")];
-
-            $inlist = array_merge($inlist, $additionalData);
-            // dd($inlist);
-            SeedsDateinfoSyncService::saveDateinfo($inlist);
-
-            // $this->createTable($this->census);
-            $this->resetExcept(['user']);
-            $this->mount();
-        }        
+    private function finishDateinfoEdit(): void
+    {
+        $census = $this->census3;
+        $this->reset(['census3', 'date3', 'person31', 'person32', 'person33', 'note3', 'date3Editable']);
+        $this->refreshCensusState();
+        $this->dispatch('seeds-date-dialog', open: false);
+        $this->datenote = '已更新第 '.$census.' 次調查日期資料。';
     }
 
     public $finishnote;

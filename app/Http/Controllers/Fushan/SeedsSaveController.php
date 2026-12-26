@@ -419,6 +419,10 @@ class SeedsSaveController extends Controller
 
         foreach ($data as $item) {
             $item = $this->normalizeSeedInputRow($item);
+            if ($type === 'record') {
+                // 一般輸入一律寫入目前開啟的期次，不採用列上帶的 census。
+                $item['census'] = $requestCensus;
+            }
             $id = $item['id'] ?? null;
             if (!isset($existingRows[$id])) {
                 if (trim((string)($item['trap'] ?? '')) === '') {
@@ -593,6 +597,9 @@ class SeedsSaveController extends Controller
 
         foreach ($data as $row) {
             if (trim((string) ($row['trap'] ?? '')) === '') continue;
+            if ($type === 'record') {
+                $row['census'] = $requestCensus;
+            }
             $inlist = $this->prepareInsertRow($row, $spinfo, $existingSigns, $type, $user, $requestCensus);
 
             $newId = $table::insertGetId($inlist);
@@ -774,6 +781,7 @@ class SeedsSaveController extends Controller
         $status = FsSeedsDateinfo::query()->where('census', $census)->value('status');
         $isAdmin = (bool) (auth()->user()?->is_admin ?? false);
         abort_unless($status === 'in_progress' || ($isAdmin && $status === 'pending_review'), 409, '此期次目前不可修改。');
+        abort_if($status === 'in_progress' && (int) $census !== FsSeedsDateinfo::currentEntryCensus(), 409, '請先完成前一期的輸入與送審。');
     }
 
     public function saveUnknownData(Request $request, string $unk, string $type)

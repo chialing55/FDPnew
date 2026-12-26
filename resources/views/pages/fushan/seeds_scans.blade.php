@@ -30,8 +30,8 @@
                         <td>{{ $batch->census }}</td>
                         <td>{{ $batch->date }}</td>
                         <td>{{ $batch->statusLabel() }}</td>
-                        <td>@if($batch->status === 'imported') － @elseif($file)<a class="line" href="{{ route('admin.fushan.seeds.files.download',$file) }}" target="_blank" rel="noopener">{{ $batch->census }}.pdf</a>@else 尚未上傳 @endif</td>
-                        <td>{{ $batch->status === 'imported' ? '－' : (['missing'=>'尚未上傳','uploaded'=>'已上傳','update_required'=>'需重新上傳','reuploaded'=>'新版待確認','confirmed'=>'新版已確認'][$batch->scan_status] ?? '－') }}</td>
+                        <td>@if(in_array($batch->status, ['imported','not_surveyed'])) － @elseif($file)<a class="line" href="{{ route('admin.fushan.seeds.files.download',$file) }}" target="_blank" rel="noopener">{{ $batch->census }}.pdf</a>@else 尚未上傳 @endif</td>
+                        <td>{{ in_array($batch->status, ['imported','not_surveyed']) ? '－' : (['missing'=>'尚未上傳','uploaded'=>'已上傳','update_required'=>'需重新上傳','reuploaded'=>'新版待確認','confirmed'=>'新版已確認'][$batch->scan_status] ?? '－') }}</td>
                         <td class="data-table-cell--actions">
                             @if (!in_array($batch->status, ['imported','not_surveyed']))
                                 <form class="seeds-scan-upload" method="POST" enctype="multipart/form-data" action="{{ route('admin.fushan.seeds.files.upload',$batch->census) }}">

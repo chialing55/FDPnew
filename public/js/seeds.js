@@ -98,6 +98,17 @@ const seedsPage = {
 
 window.seedsPage = seedsPage;
 
+// 修改調查日期資料視窗：由 Livewire SeedsShowentry 以 seeds-date-dialog 事件開關。
+window.addEventListener('seeds-date-dialog', (event) => {
+  const dialog = document.getElementById('seeds-date-dialog');
+  if (!dialog) return;
+  if (event.detail?.open) {
+    if (!dialog.open) dialog.showModal();
+  } else if (dialog.open) {
+    dialog.close();
+  }
+});
+
 function setSeedsEntrySection(name, visible) {
   $(`[data-entry-section="${name}"]`).prop('hidden', !visible);
 }

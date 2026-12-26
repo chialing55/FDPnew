@@ -22,7 +22,7 @@
         <div class="workspace-page-meta"><span>狀態：{{ $dateinfo->statusLabel() }}</span></div>
         <div class="workspace-note">
             <ul class="workspace-notice-list">
-                <li><strong>匯入大表：</strong>所有資料檢查項目確認完成（要求補的樣本照片須已補齊並確認）且基本資料驗證通過，即可按「資料確認完成，匯入大表」。匯入後不可再透過資料審核修改此期資料，需修正時請使用資料修改。</li>
+                <li><strong>匯入大表：</strong>所有資料檢查項目確認完成（未補樣本照片的項目，管理員可確認免補）且基本資料驗證通過，即可按「資料確認完成，匯入大表」。匯入後不可再透過資料審核修改此期資料，需修正時請使用資料修改。</li>
                 <li><strong>結案：</strong>匯入大表後，須已上傳調查資料掃描檔；管理員曾修改資料時，新版掃描檔須確認，修改種類或 Code 產生的標籤照片項目也須確認。條件都完成後才能按「修改後確認完成，結案」。</li>
             </ul>
         </div>

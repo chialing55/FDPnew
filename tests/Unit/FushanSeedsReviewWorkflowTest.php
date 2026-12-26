@@ -886,6 +886,56 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringContainsString('尚未上傳樣本照片，確定確認完成？', $table);
     }
 
+    public function test_survey_dates_can_be_created_ahead_but_entry_follows_census_order(): void
+    {
+        $component = file_get_contents(app_path('Http/Livewire/Fushan/SeedsShowentry.php'));
+        $submit = substr($component, strpos($component, 'public function submitForm('));
+        $submit = substr($submit, 0, strpos($submit, 'public function skipCurrentCensus'));
+        $this->assertStringNotContainsString('目前已有輸入中的期次', $submit);
+        $this->assertStringNotContainsString('createTable', $submit);
+        $this->assertStringContainsString("FsSeedsDateinfo::currentEntryCensus(), 409", $component);
+
+        $this->assertStringContainsString('$openCensus === FsSeedsDateinfo::currentEntryCensus()',
+            file_get_contents(app_path('Http/Controllers/Fushan/SeedsController.php')));
+        $save = file_get_contents(app_path('Http/Controllers/Fushan/SeedsSaveController.php'));
+        $this->assertStringContainsString("\$status === 'in_progress' && (int) \$census !== FsSeedsDateinfo::currentEntryCensus()", $save);
+        $this->assertSame(2, substr_count($save, "['census'] = \$requestCensus;"));
+        $workflow = file_get_contents(app_path('Http/Controllers/Fushan/SeedsWorkflowController.php'));
+        $this->assertSame(2, substr_count($workflow, '$census === FsSeedsDateinfo::currentEntryCensus()'));
+
+        $view = file_get_contents(resource_path('views/livewire/fushan/seeds-showentry.blade.php'));
+        $this->assertStringContainsString('待前一期送審', $view);
+        $this->assertStringContainsString('<section class="text_box" data-entry-section="date-info">'."\n".'        <h2>新建種子雨收集日期</h2>', $view);
+    }
+
+    public function test_survey_dates_are_edited_in_a_dialog_and_dates_lock_after_submission(): void
+    {
+        $component = file_get_contents(app_path('Http/Livewire/Fushan/SeedsShowentry.php'));
+        $this->assertStringNotContainsString('function deleteForm', $component);
+        $this->assertStringNotContainsString('deleteLastCensus', $component);
+        $this->assertStringContainsString("\$this->date3Editable = \$info->status === 'in_progress';", $component);
+
+        $submit = substr($component, strpos($component, 'public function submitForm3'));
+        $submit = substr($submit, 0, strpos($submit, 'private function finishDateinfoEdit'));
+        $this->assertStringContainsString("\$dateChanged && \$info->status !== 'in_progress'", $submit);
+        $this->assertLessThan(strpos($submit, 'SeedsDateinfoSyncService::saveDateinfo'), strpos($submit, 'if (! $dateChanged)'));
+        $this->assertStringContainsString('調查日期必須早於下一次 5～10 天', $submit);
+
+        $view = file_get_contents(resource_path('views/livewire/fushan/seeds-showentry.blade.php'));
+        $this->assertStringNotContainsString('<h2>修改調查日期資料</h2>', $view);
+        $this->assertStringContainsString('wire:click="editDateinfo({{ $info[\'census\'] }})"', $view);
+        $this->assertStringContainsString('<dialog id="seeds-date-dialog" class="seeds-review-dialog seeds-date-dialog" wire:ignore.self>', $view);
+        $this->assertStringContainsString('@disabled(!$date3Editable)', $view);
+        $this->assertStringContainsString("addEventListener('seeds-date-dialog'", file_get_contents(public_path('js/seeds.js')));
+    }
+
+    public function test_scan_list_shows_dash_for_not_surveyed_censuses(): void
+    {
+        $view = file_get_contents(resource_path('views/pages/fushan/seeds_scans.blade.php'));
+        $this->assertStringContainsString("@if(in_array(\$batch->status, ['imported','not_surveyed'])) － @elseif(\$file)", $view);
+        $this->assertStringContainsString("{{ in_array(\$batch->status, ['imported','not_surveyed']) ? '－' :", $view);
+    }
+
     private function flowerRow(string $sex): array
     {
         return [
