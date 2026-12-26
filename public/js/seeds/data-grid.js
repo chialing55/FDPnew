@@ -30,7 +30,8 @@
     const result = [
       { data: 'id', readOnly: true },
       { data: 'census', readOnly: !config.showCensus },
-      { data: 'trap', type: 'text' },
+      // 只接受 1–3 位數字；不合格標紅，後端檢查仍會寫入 checknote。
+      { data: 'trap', type: 'text', validator: /^\s*\d{1,3}\s*$|^$/ },
       // 可輸入名錄外的種類；儲存後由 seedsPage.showUnlistedSpecies 提醒拍照。
       { data: 'csp', type: 'autocomplete', source: config.species || [], strict: false, allowInvalid: true, visibleRows: 10 },
       { data: 'code', type: 'dropdown', source: ['1', '2', '3', '4', '5', '6'], strict: true },

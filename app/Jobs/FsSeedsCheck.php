@@ -15,8 +15,8 @@ class FsSeedsCheck
         $record = $this->normalizeAutomaticZeros($record);
 
         if (trim((string) ($record['census'] ?? '')) === '') return $this->fail($record, 'census 不得為 空白。');
-        $trap = intval($record['trap']);
-        if (!SeedTrap::isSurveyTrap($trap)) return $this->fail($record, 'Trap 不正確');
+        // 檢查原值，不先 intval，避免 "63." 這類值被轉成 63 而通過。
+        if (!SeedTrap::isSurveyTrap($record['trap'] ?? '')) return $this->fail($record, 'Trap 不正確');
         if ($record['csp'] == 'nothing') return $this->pass($record);
         if ($record['count'] == 0) return $this->fail($record, '數量 不得為 0。');
         if ($record['csp'] == '') return $this->fail($record, '種類 不得為 空白。');

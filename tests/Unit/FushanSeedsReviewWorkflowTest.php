@@ -45,6 +45,19 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertCount(106, array_filter(range(1, 107), fn ($trap) => SeedTrap::isSurveyTrap($trap)));
     }
 
+    public function test_seed_check_rejects_non_numeric_trap_text(): void
+    {
+        $checker = new FsSeedsCheck;
+
+        foreach (['63.', '6 3', '63a', '63.0'] as $trap) {
+            $result = $checker->check(['census' => '1177', 'trap' => $trap, 'csp' => 'nothing'], []);
+            $this->assertSame('Trap 不正確', $result['checknote'], "{$trap} should be rejected");
+        }
+
+        $valid = $checker->check(['census' => '1177', 'trap' => '063', 'csp' => 'nothing'], []);
+        $this->assertSame('', $valid['checknote']);
+    }
+
     public function test_dateinfo_uses_census_as_its_primary_key(): void
     {
         $dateinfo = new FsSeedsDateinfo;
