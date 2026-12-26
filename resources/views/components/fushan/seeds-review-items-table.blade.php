@@ -67,7 +67,14 @@
                                 </form>
                             @endif
                         @else
-                            {{ $item->status === 'confirmed' ? '確認完成' : '等待確認' }}
+                            @if($item->status === 'confirmed')
+                                確認完成
+                            @elseif($item->status === 'needs_supplement')
+                                {{-- 管理員按「補樣本照片」後，向調查者說明需提供照片。 --}}
+                                {{ $item->responded_at ? '已補件，待審核者確認' : '審核者要求提供樣本照片' }}
+                            @else
+                                等待確認
+                            @endif
                         @endif
                     </td>
                     <td>@if($photos->isNotEmpty()) @include('pages.fushan.partials.seeds_photo_gallery', ['photos' => $photos, 'canDelete' => $item->status !== 'confirmed']) @elseif($requiresPhoto)<span @class(['workspace-text--danger' => $item->status !== 'confirmed'])>尚未上傳</span>@else － @endif</td>
