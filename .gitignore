@@ -38,3 +38,4 @@ composer.lock
 backups/*.sql
 
 
+__pycache__/
