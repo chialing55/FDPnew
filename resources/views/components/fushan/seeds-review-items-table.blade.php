@@ -71,7 +71,7 @@
                                 確認完成
                             @elseif($item->status === 'needs_supplement')
                                 {{-- 管理員按「補樣本照片」後，向調查者說明需提供照片。 --}}
-                                {{ $item->responded_at ? '已補件，待審核者確認' : '審核者要求提供樣本照片' }}
+                                {{ $item->responded_at ? '已補件，待管理員確認' : '管理員要求提供樣本照片' }}
                             @else
                                 等待確認
                             @endif
