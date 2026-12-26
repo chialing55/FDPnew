@@ -439,13 +439,15 @@ class SeedsWorkflowController extends Controller
     {
         $this->admin($request);
         $review = FsSeedsReviewItem::query()->with('files')->findOrFail($item);
-        if ($review->requires_species_photo && ! $review->files->contains('file_type', 'species_photo')) {
-            return back()->withErrors(['review' => '此項目尚未上傳必要的樣本照片。']);
-        }
+        // 樣本照片可由管理員確認免補（例如穩定的 UNK）；標籤照片仍為結案前必要條件。
+        $skipSpeciesPhoto = $request->boolean('skip_species_photo') && ! $review->isPostChange();
         if ($review->requires_label_photo && ! $review->files->contains('file_type', 'label_photo')) {
             return back()->withErrors(['review' => '此項目尚未上傳必要的樣本標籤照片。']);
         }
-        if ($review->status === 'needs_supplement' && ! $review->responded_at) {
+        if (! $skipSpeciesPhoto && $review->requires_species_photo && ! $review->files->contains('file_type', 'species_photo')) {
+            return back()->withErrors(['review' => '此項目尚未上傳樣本照片。']);
+        }
+        if (! $skipSpeciesPhoto && $review->status === 'needs_supplement' && ! $review->responded_at) {
             return back()->withErrors(['review' => '調查者尚未完成補件送出。']);
         }
         $review->update([

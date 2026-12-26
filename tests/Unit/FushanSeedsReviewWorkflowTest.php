@@ -871,6 +871,21 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertFalse($item->isPostChange());
     }
 
+    public function test_admin_can_confirm_data_items_without_species_photo_but_not_label_photo(): void
+    {
+        $controller = file_get_contents(app_path('Http/Controllers/Fushan/SeedsWorkflowController.php'));
+        $confirm = substr($controller, strpos($controller, 'public function confirmItem'));
+        $confirm = substr($confirm, 0, strpos($confirm, 'public function upload'));
+        $this->assertStringContainsString("\$request->boolean('skip_species_photo') && ! \$review->isPostChange()", $confirm);
+        $this->assertStringContainsString("if (\$review->requires_label_photo && ! \$review->files->contains('file_type', 'label_photo'))", $confirm);
+        $this->assertStringContainsString('! $skipSpeciesPhoto && $review->requires_species_photo', $confirm);
+
+        $table = file_get_contents(resource_path('views/components/fushan/seeds-review-items-table.blade.php'));
+        $this->assertStringContainsString('$canSkipSpeciesPhoto = !$canConfirm && !$item->isPostChange() && !$missingLabelPhoto', $table);
+        $this->assertStringContainsString('name="skip_species_photo" value="1"', $table);
+        $this->assertStringContainsString('尚未上傳樣本照片，確定確認完成？', $table);
+    }
+
     private function flowerRow(string $sex): array
     {
         return [
