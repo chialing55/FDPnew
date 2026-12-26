@@ -16,6 +16,7 @@ use App\Http\Controllers\Fushan\GeoTreeSurveyController;
 use App\Http\Controllers\Fushan\GeoTreeSurveyRecordPaperController;
 use App\Http\Controllers\PlantCatalog\PlantCatalogController;
 use App\Http\Controllers\Nanjenshan\SeedlingController as NanjenshanSeedlingController;
+use App\Http\Controllers\Nanjenshan\MortalityUploadController as NanjenshanMortalityUploadController;
 
 use App\Http\Controllers\Shoushan\PlotController;
 
@@ -140,7 +141,8 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
     Route::prefix('nanjenshan/mortality')->middleware('scope:nanjenshan,mortality')->name('nanjenshan.mortality.')->group(function () {
         Route::redirect('/', '/admin/nanjenshan/mortality/documents')->name('index');
         Route::get('/documents', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'documents')->name('documents');
-        Route::get('/upload', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'upload')->middleware('admin')->name('upload');
+        Route::get('/upload', [NanjenshanMortalityUploadController::class, 'show'])->middleware('admin')->name('upload');
+        Route::post('/upload', [NanjenshanMortalityUploadController::class, 'store'])->middleware('admin')->name('upload.store');
         Route::get('/entry', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'entry')->name('entry');
         Route::get('/process', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'process')->middleware('admin')->name('process');
         Route::get('/viewer', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'viewer')->name('viewer');
