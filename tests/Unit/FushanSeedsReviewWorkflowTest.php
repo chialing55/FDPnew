@@ -929,6 +929,19 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringContainsString("addEventListener('seeds-date-dialog'", file_get_contents(public_path('js/seeds.js')));
     }
 
+    public function test_only_the_current_entry_census_is_labelled_in_progress(): void
+    {
+        $this->assertSame('輸入中', FsSeedsDateinfo::labelFor('in_progress', 1253, 1253));
+        $this->assertSame('待輸入', FsSeedsDateinfo::labelFor('in_progress', 1254, 1253));
+        $this->assertSame('送審中', FsSeedsDateinfo::labelFor('pending_review', 1252, 1253));
+        $this->assertSame('輸入中', FsSeedsDateinfo::labelFor('in_progress', 1254, null));
+
+        $this->assertStringContainsString('$batch->statusLabel($currentEntryCensus)',
+            file_get_contents(resource_path('views/pages/fushan/seeds_scans.blade.php')));
+        $this->assertStringContainsString('FsSeedsDateinfo::labelFor(',
+            file_get_contents(resource_path('views/livewire/fushan/seeds-showentry.blade.php')));
+    }
+
     public function test_scan_list_shows_dash_for_not_surveyed_censuses(): void
     {
         $view = file_get_contents(resource_path('views/pages/fushan/seeds_scans.blade.php'));

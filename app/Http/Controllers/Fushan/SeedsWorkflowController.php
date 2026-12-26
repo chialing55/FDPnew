@@ -117,8 +117,9 @@ class SeedsWorkflowController extends Controller
             ->whereIn('census', $batches->pluck('census'))
             ->where('file_type', 'survey_scan')
             ->get()->keyBy('census');
+        $currentEntryCensus = FsSeedsDateinfo::currentEntryCensus();
 
-        return $this->view('pages.fushan.seeds_scans', compact('batches', 'files'));
+        return $this->view('pages.fushan.seeds_scans', compact('batches', 'files', 'currentEntryCensus'));
     }
 
     public function reviews(Request $request)

@@ -80,7 +80,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `period` | int | NN | | 以 9 月為起點的年度序號 |
 | `note` | char(100) | NN | | 期次備註 |
 | `workers` | varchar(255) | NN | | 調查人員，以逗號加空格分隔 |
-| `status` | char(50) | NN | | `in_progress` 輸入中、`pending_review` 已送審、`imported_pending` 已匯入，待結案、`imported` 已結案、`not_surveyed` 未調查 |
+| `status` | char(50) | NN | | `in_progress` 輸入中（排在目前輸入期次之後者畫面顯示「待輸入」）、`pending_review` 已送審、`imported_pending` 已匯入，待結案、`imported` 已結案、`not_surveyed` 未調查 |
 | `review_started` | tinyint(1) | NN，預設 0 | | 是否已開始管理員審核 |
 | `scan_status` | varchar(32) | NN，預設 `missing` | | 掃描檔狀態 `missing`／`uploaded`／`update_required`／`reuploaded`／`confirmed`；歷史已匯入期次多為 `missing` |
 | `scan_uploaded_at` | datetime | N | | 掃描檔上傳時間 |

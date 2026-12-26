@@ -95,7 +95,7 @@
                     <tr wire:key="seed-date-{{ $info['census'] }}">
                         <td>{{ $info['census'] }}</td><td>{{ $info['date'] }}</td><td>{{ $info['workers'] }}</td>
                         <td>
-                            {{ \App\Models\FsSeedsDateinfo::STATUS_LABELS[$info['status'] ?? ''] ?? ($info['status'] ?? '') }}
+                            {{ \App\Models\FsSeedsDateinfo::labelFor($info['status'] ?? '', (int) $info['census'], $census > $census2 ? (int) $census2 : null) }}
                             @if($info['needs_photo'])<span class="workspace-text--danger">需補照片</span>@endif
                         </td>
                         <td>

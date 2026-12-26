@@ -36,9 +36,21 @@ class FsSeedsDateinfo extends Model
         return $census === null ? null : (int) $census;
     }
 
-    public function statusLabel(): string
+    /** 已建立、排在目前輸入期次之後的期次，畫面顯示用（資料庫仍為 in_progress）。 */
+    public const QUEUED_LABEL = '待輸入';
+
+    public static function labelFor(?string $status, int $census, ?int $currentEntryCensus): string
     {
-        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
+        if ($status === 'in_progress' && $currentEntryCensus !== null && $census > $currentEntryCensus) {
+            return self::QUEUED_LABEL;
+        }
+
+        return self::STATUS_LABELS[$status] ?? (string) $status;
+    }
+
+    public function statusLabel(?int $currentEntryCensus = null): string
+    {
+        return self::labelFor($this->status, (int) $this->census, $currentEntryCensus);
     }
 
     protected $casts = [
