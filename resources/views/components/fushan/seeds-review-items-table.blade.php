@@ -14,7 +14,7 @@
 @php($latestDeleteIds = $items->where('event_type', 'admin_delete')->groupBy('row_uuid')->map->max('id'))
 
 @if($items->isEmpty())
-    <p>本期沒有需要人工確認的資料。</p>
+    <p>本期沒有需要確認的檢查事項。</p>
 @else
     <div class="data-table-wrap">
         <table class="tablesorter data-table--min-wide seeds-review-photo-table">

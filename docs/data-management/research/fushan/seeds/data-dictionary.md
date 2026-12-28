@@ -14,7 +14,7 @@
 | 備份 | `fulldata_code78_backup` | InnoDB | 2026-12-17 自 `fulldata` 移出的 code 7、8，結構同 `fulldata`，程式不讀寫 | 無 |
 | 設定 | `dateinfo` | InnoDB | 調查期次；`census` 唯一，無主鍵 | `FsSeedsDateinfo` |
 | 工作 | `record1` | InnoDB | 未結案期次的分類輸入；匯入大表後唯讀保留，結案後依 census 刪除 | `FsSeedsRecord1` |
-| 紀錄 | `review_items` | InnoDB | 人工檢查、補件與審查事件 | `FsSeedsReviewItem` |
+| 紀錄 | `review_items` | InnoDB | 檢查事項、補件與審查事件 | `FsSeedsReviewItem` |
 | 紀錄 | `census_files` | InnoDB | 期次掃描檔及審核照片 | `FsSeedsCensusFile` |
 | 設定 | `splist` | MyISAM | 種子雨物種設定 | `FsSeedsSplist` |
 | 紀錄 | `fixlog` | MyISAM | 正式資料簡要異動紀錄 | `FsSeedsFixlog` |
@@ -141,7 +141,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `confirmed_by`、`confirmed_at` | varchar(100)、datetime | N | | 確認者與時間 |
 | `created_at`、`updated_at` | timestamp | N | | 建立／更新時間 |
 
-檢查條件見[人工檢查](review-workflow.md#人工檢查)。
+檢查條件見[自動檢查事項](review-workflow.md#自動檢查事項)。
 
 ## `census_files`
 

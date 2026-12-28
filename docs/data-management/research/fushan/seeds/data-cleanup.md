@@ -38,7 +38,7 @@
 | --- | --- |
 | 相關文件、輸入流程、輸入注意事項 | 各頁面文件及既有內容來源，未引用舊表 |
 | 輸入、正式資料修改、UNKNOWN 正式資料 | record1／fulldata、splist 與 FushanSeedSpeciesService |
-| 基本驗證、送審、人工檢查、結案匯入 | FsSeedsCheck、SeedsReviewService、SeedsWorkflowController；名錄透過 FushanSeedSpeciesService |
+| 基本驗證、送審、檢查事項、結案匯入 | FsSeedsCheck、SeedsReviewService、SeedsWorkflowController；名錄透過 FushanSeedSpeciesService |
 | 單次 census 及歷年資料檢視 | fulldata、dateinfo |
 | UNKNOWN 目錄與照片 | unknown、unkphoto 及正式資料；物種選項透過 FushanSeedSpeciesService |
 | 物種名錄 | 公開 /splist 的植物名錄流程；未引用舊表 |

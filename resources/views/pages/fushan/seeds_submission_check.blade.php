@@ -39,7 +39,7 @@
 
     @if ($validation['valid'])
         <section class="text_box workspace-grid-panel--table-width">
-            <h2>需要人工確認的資料</h2>
+            <h2>需要確認的檢查事項</h2>
             <hr>
             <x-fushan.seeds-review-items-table :items="$items" :census="$dateinfo->census" mode="check" />
         </section>

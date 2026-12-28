@@ -25,7 +25,7 @@
         <div class="data-table-wrap">
             <table class="tablesorter">
                 <thead>
-                    <tr><th>Census</th><th>日期</th><th>狀態</th><th>人工檢查</th><th>掃描檔</th><th>操作</th></tr>
+                    <tr><th>Census</th><th>日期</th><th>狀態</th><th>檢查事項</th><th>掃描檔</th><th>操作</th></tr>
                 </thead>
                 <tbody>
                 @forelse ($pending as $batch)

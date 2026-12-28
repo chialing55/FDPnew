@@ -343,7 +343,7 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringContainsString('<x-workspace-page-header title="輸入檢查與送審">', $submissionCheck);
         $this->assertStringNotContainsString('<h2>輸入檢查與送審</h2>', $submissionCheck);
         $this->assertLessThan(
-            strpos($submissionCheck, '<h2>需要人工確認的資料</h2>'),
+            strpos($submissionCheck, '<h2>需要確認的檢查事項</h2>'),
             strpos($submissionCheck, '完成並送審')
         );
 

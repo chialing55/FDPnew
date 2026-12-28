@@ -349,7 +349,7 @@ class SeedsReviewService
             'code' => $row->code,
             'source' => 'admin',
             'event_type' => 'admin_review',
-            'description' => '管理員指定人工審核',
+            'description' => '管理員指定審核',
             'status' => 'pending',
             'created_by' => $actor,
         ]);

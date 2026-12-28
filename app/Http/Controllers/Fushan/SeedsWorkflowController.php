@@ -354,7 +354,7 @@ class SeedsWorkflowController extends Controller
             $reviews->syncAutomaticItems($census, $actor);
         }
 
-        return response()->json(['message' => '人工審核已新增。']);
+        return response()->json(['message' => '管理員審核已新增。']);
     }
 
     public function toggleDelete(Request $request, int $census, int $id, SeedsReviewService $reviews): RedirectResponse
