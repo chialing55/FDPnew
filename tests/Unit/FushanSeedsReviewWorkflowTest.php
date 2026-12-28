@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Jobs\FsSeedsCheck;
 use App\Models\FsSeedsDateinfo;
+use App\Models\FsSeedsReviewItem;
 use App\Services\Fushan\SeedsReviewService;
 use App\Support\Fushan\SeedTrap;
 use Illuminate\Support\Collection;
@@ -187,16 +188,24 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $reviewEdit = file_get_contents(resource_path('views/pages/fushan/seeds_review_edit.blade.php'));
         $reviewItems = file_get_contents(resource_path('views/pages/fushan/seeds_review_items.blade.php'));
         $workspaceCss = file_get_contents(public_path('css/data-management/workspace.css'));
-        $this->assertStringContainsString('x-workspace-page-header title="資料審核｜完整資料審核"', $reviewEdit);
+        $this->assertStringContainsString('x-workspace-page-header title="資料審核｜完整資料檢查"', $reviewEdit);
         $this->assertStringContainsString('調查資料掃描檔：{{ $dateinfo->census }}.pdf', $reviewEdit);
-        $this->assertStringNotContainsString('<h2>完整資料審核</h2>', $reviewEdit);
+        $this->assertStringNotContainsString('<h2>完整資料檢查</h2>', $reviewEdit);
         $this->assertStringContainsString('id="seeds-admin-review-hot-review-details"', $reviewEdit);
         $this->assertStringContainsString('class="text_box workspace-grid-panel--table-width seeds-review-detail-list" hidden', $reviewEdit);
         $this->assertStringContainsString('<h2>審核內容</h2>', $reviewEdit);
-        $this->assertStringContainsString('x-workspace-page-header title="資料審核｜人工檢查審核"', $reviewItems);
+        $this->assertStringContainsString('x-workspace-page-header title="資料審核｜管理員審核"', $reviewItems);
         $this->assertStringContainsString('調查資料掃描檔：{{ $dateinfo->census }}.pdf', $reviewItems);
-        $this->assertStringNotContainsString('<h2>人工檢查審核</h2>', $reviewItems);
+        $this->assertStringNotContainsString('<h2>管理員審核</h2>', $reviewItems);
         $this->assertStringContainsString('確認新版掃描檔', $reviewItems);
+        // 管理員審核可切換上一週／下一週，送出表內按鈕後保留捲動位置。
+        $this->assertStringContainsString('上一週（第 {{ $previousCensus }} 次）', $reviewItems);
+        $this->assertStringContainsString('下一週（第 {{ $nextCensus }} 次）', $reviewItems);
+        $this->assertStringContainsString("sessionStorage.setItem(key, String(window.scrollY))", $reviewItems);
+        // 完整資料檢查的表格上下皆有分頁。
+        $this->assertStringContainsString("'bottomPagination' => true", $reviewEdit);
+        $this->assertStringContainsString('suffix="-bottom"', file_get_contents(resource_path('views/components/fushan/seeds-review-handsontable.blade.php')));
+        $this->assertStringContainsString("['', '-bottom']", file_get_contents(public_path('js/handsontable-entry-pagination.js')));
         $this->assertStringContainsString('$batch->surveyScanFile', $reviews);
         $this->assertStringContainsString('確認新版', $reviews);
         $this->assertStringContainsString('.workspace-page-header > * + *', $workspaceCss);
@@ -247,7 +256,7 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $pendingData = file_get_contents(resource_path('views/pages/fushan/seeds_pending_data.blade.php'));
         $this->assertStringContainsString("@include('pages.fushan.partials.seeds_record_table'", $pendingData);
         $this->assertStringContainsString("@include('pages.fushan.partials.seeds_record_table'", $reviewEdit);
-        // 唯讀表格由送審完整資料與匯入後的完整資料審核共用。
+        // 唯讀表格由送審完整資料與匯入後的完整資料檢查共用。
         $pendingData .= file_get_contents(resource_path('views/pages/fushan/partials/seeds_record_table.blade.php'));
         $this->assertStringContainsString('workspace-content-body--table-width', $pendingData);
         $this->assertStringContainsString('workspace-grid-panel--table-width', $pendingData);
@@ -817,24 +826,61 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringContainsString('String(error.recordKey)', $pagination);
     }
 
-    public function test_weekly_viability_review_uses_a_strict_ten_percentage_point_threshold(): void
+    public function test_row_viability_review_uses_weighted_history_and_fifteen_point_threshold(): void
     {
         $service = new SeedsReviewService;
-        $rates = new ReflectionMethod($service, 'weeklyViabilityRates');
+        $history = new ReflectionMethod($service, 'historicViabilityRates');
+        $rowRate = new ReflectionMethod($service, 'rowViabilityRate');
         $outlier = new ReflectionMethod($service, 'isViabilityOutlier');
-        $weekly = $rates->invoke($service, new Collection([
-            (object) ['census' => 1, 'csp' => '測試種', 'seeds' => 4, 'viability' => 2],
-            (object) ['census' => 1, 'csp' => '測試種', 'seeds' => 6, 'viability' => 4],
-        ]));
 
-        $this->assertSame(0.6, $weekly->first()['rate']);
-        $this->assertFalse($outlier->invoke($service, 0.50, 0.60));
-        $this->assertTrue($outlier->invoke($service, 0.499, 0.60));
-        $this->assertTrue($outlier->invoke($service, 0.701, 0.60));
+        // 加權：(2 + 49) ÷ (2 + 98)，不是兩週活性率直接平均的 75%。
+        $rates = $history->invoke($service, new Collection([
+            (object) ['csp' => '測試種', 'seeds' => 2, 'viability' => 2],
+            (object) ['csp' => '測試種', 'seeds' => 98, 'viability' => 49],
+            (object) ['csp' => '測試種', 'seeds' => 'NA', 'viability' => 1],
+        ]));
+        $this->assertEqualsWithDelta(0.51, $rates->get('測試種'), 1e-9);
+
+        // 種子數 ≥ 10 的 Code 1／2 才逐筆計算。
+        $this->assertSame(0.5, $rowRate->invoke($service, (object) ['code' => '1', 'seeds' => 10, 'viability' => 5]));
+        $this->assertNull($rowRate->invoke($service, (object) ['code' => '2', 'seeds' => 9, 'viability' => 9]));
+        $this->assertNull($rowRate->invoke($service, (object) ['code' => '6', 'seeds' => 20, 'viability' => 10]));
+        $this->assertNull($rowRate->invoke($service, (object) ['code' => '1', 'seeds' => 20, 'viability' => 'NA']));
+
+        $this->assertFalse($outlier->invoke($service, 0.45, 0.60));
+        $this->assertTrue($outlier->invoke($service, 0.449, 0.60));
+        $this->assertTrue($outlier->invoke($service, 0.751, 0.60));
 
         $workflow = file_get_contents(resource_path('views/pages/fushan/seeds_workflow.blade.php'));
-        $this->assertStringContainsString('本週種子活性率', $workflow);
-        $this->assertStringContainsString('相差超過 10 個百分點', $workflow);
+        $this->assertStringContainsString('種子數 10 以上', $workflow);
+        $this->assertStringContainsString('相差超過 15 個百分點', $workflow);
+    }
+
+    public function test_admin_changes_auto_confirm_items_whose_conditions_no_longer_hold(): void
+    {
+        $service = file_get_contents(app_path('Services/Fushan/SeedsReviewService.php'));
+        $controller = file_get_contents(app_path('Http/Controllers/Fushan/SeedsWorkflowController.php'));
+        $table = file_get_contents(resource_path('views/components/fushan/seeds-review-items-table.blade.php'));
+
+        // 只對管理員異動過的資料自動確認，條件再成立時只重開系統自動確認的項目。
+        $this->assertStringContainsString("where('admin_modified', true)->orWhere('admin_deleted', true)", $service);
+        $this->assertStringContainsString("'confirmed_by' => FsSeedsReviewItem::AUTO_CONFIRMER", $service);
+        $this->assertStringContainsString('if ($item->isAutoConfirmed())', $service);
+        $this->assertStringContainsString('已改名為「{$csp}」', $service);
+
+        $toggleDelete = substr($controller, strpos($controller, 'public function toggleDelete'));
+        $toggleDelete = substr($toggleDelete, 0, strpos($toggleDelete, 'public function requestSupplement'));
+        $this->assertStringContainsString('syncAutomaticItems($census, $actor)', $toggleDelete);
+        $createRowReview = substr($controller, strpos($controller, 'public function createRowReview'));
+        $createRowReview = substr($createRowReview, 0, strpos($createRowReview, 'public function toggleDelete'));
+        $this->assertStringContainsString('syncAutomaticItems($census, $actor)', $createRowReview);
+
+        $this->assertStringContainsString('原檢查條件不再成立（系統自動確認）', $table);
+
+        $item = new FsSeedsReviewItem(['status' => 'confirmed', 'confirmed_by' => FsSeedsReviewItem::AUTO_CONFIRMER]);
+        $this->assertTrue($item->isAutoConfirmed());
+        $item->confirmed_by = 'admin';
+        $this->assertFalse($item->isAutoConfirmed());
     }
 
     public function test_import_and_close_are_separate_steps(): void

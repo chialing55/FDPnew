@@ -169,8 +169,14 @@ class SeedsWorkflowController extends Controller
         $scan = $this->surveyScan($census);
         $importBlockers = $this->importBlockers($dateinfo);
         $closeBlockers = $this->closeBlockers($dateinfo);
+        // 上一週／下一週僅在尚未結案的期次間切換。
+        $openCensuses = FsSeedsDateinfo::query()->whereIn('status', FsSeedsDateinfo::OPEN_STATUSES);
+        $previousCensus = (clone $openCensuses)->where('census', '<', $census)->max('census');
+        $nextCensus = (clone $openCensuses)->where('census', '>', $census)->min('census');
 
-        return $this->view('pages.fushan.seeds_review_items', compact('dateinfo', 'items', 'recordRows', 'scan', 'importBlockers', 'closeBlockers'));
+        return $this->view('pages.fushan.seeds_review_items', compact(
+            'dateinfo', 'items', 'recordRows', 'scan', 'importBlockers', 'closeBlockers', 'previousCensus', 'nextCensus'
+        ));
     }
 
     public function saveTable(Request $request, int $census, SeedsReviewService $reviews)
@@ -343,6 +349,10 @@ class SeedsWorkflowController extends Controller
 
             $dateinfo->update(['review_started' => true]);
         });
+        if ((bool) ($data['delete_record'] ?? false)) {
+            // 刪除後原自動檢查條件不再成立者由系統自動確認。
+            $reviews->syncAutomaticItems($census, $actor);
+        }
 
         return response()->json(['message' => '人工審核已新增。']);
     }
@@ -389,6 +399,8 @@ class SeedsWorkflowController extends Controller
                 $actor
             );
         });
+        // 刪除時自動確認不再成立的檢查；復原時條件再度成立者改回待確認。
+        $reviews->syncAutomaticItems($census, $actor);
         if ($restoring) {
             // 復原刪除會移除刪除事件；依剩餘需更正紙本的修改重新判斷掃描檔要求。
             $dateinfo->update(['review_started' => true]);
@@ -773,7 +785,7 @@ class SeedsWorkflowController extends Controller
         return $blockers;
     }
 
-    /** 審核中或已匯入待結案的期次（送審端與人工檢查審核可進入）。 */
+    /** 審核中或已匯入待結案的期次（送審端與管理員審核可進入）。 */
     private function openDateinfo(int $census): FsSeedsDateinfo
     {
         $dateinfo = $this->dateinfo($census);

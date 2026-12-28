@@ -6,7 +6,7 @@
 
 ## 入口與執行順序
 
-- 管理員由「資料審核｜人工檢查審核」按「資料確認完成，匯入大表」，呼叫 `SeedsWorkflowController::importData()`；匯入後期次為 `imported_pending`。
+- 管理員由「資料審核｜管理員審核」按「資料確認完成，匯入大表」，呼叫 `SeedsWorkflowController::importData()`；匯入後期次為 `imported_pending`。
 - 修改後確認完成後按「修改後確認完成，結案」，呼叫 `SeedsWorkflowController::close()`，只刪除該 census 的 `record1`。
 - 整期基本驗證由 `SeedsReviewService::validateCensus()` 執行，逐列呼叫 `FsSeedsCheck`，並更新工作表的 `checknote`。
 

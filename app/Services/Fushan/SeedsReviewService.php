@@ -15,7 +15,11 @@ use App\Support\Fushan\SeedTrap;
 
 class SeedsReviewService
 {
-    private const VIABILITY_RATE_TOLERANCE = 0.10;
+    /** 逐筆活性率與歷史加權活性率相差超過 15 個百分點才提醒。 */
+    private const VIABILITY_RATE_TOLERANCE = 0.15;
+
+    /** 種子數未達此值的資料不檢查活性，避免少量種子造成的誤差。 */
+    private const VIABILITY_MIN_SEEDS = 10;
 
     public function validateCensus(int $census, ?array $spinfo = null): array
     {
@@ -89,35 +93,20 @@ class SeedsReviewService
             ->pluck('f.csp')
             ->mapWithKeys(fn ($csp): array => [(string) $csp => true]);
 
-        $historicViability = $this->weeklyViabilityRates(
+        $historicViability = $this->historicViabilityRates(
             DB::connection('mysql2')->table('fulldata')
                 ->whereIn('code', ['1', '2'])
                 ->whereNotIn('csp', ['', 'nothing'])
-                ->get(['census', 'csp', 'seeds', 'viability'])
-        )->groupBy('csp')->map(fn (Collection $rates): float => (float) $rates->avg('rate'));
-
-        $currentViability = $this->weeklyViabilityRates(
-            $rows->whereIn('code', [1, 2, '1', '2'])
-                ->map(fn ($row): object => (object) [
-                    'census' => $row->census,
-                    'csp' => $row->csp,
-                    'seeds' => $row->seeds,
-                    'viability' => $row->viability,
-                ])
-        )->keyBy('csp');
-        $viabilityReviewRows = $currentViability
-            ->filter(fn (array $current, string $csp): bool => $historicViability->has($csp)
-                && $this->isViabilityOutlier($current['rate'], $historicViability->get($csp)))
-            ->mapWithKeys(function (array $current, string $csp) use ($rows): array {
-                $row = $rows->first(fn ($row): bool => trim((string) $row->csp) === $csp
-                    && in_array((string) $row->code, ['1', '2'], true)
-                    && is_numeric($row->seeds) && (float) $row->seeds > 0
-                    && is_numeric($row->viability));
-
-                return $row ? [(int) $row->id => true] : [];
-            });
+                ->get(['csp', 'seeds', 'viability'])
+        );
 
         $activeRecordIds = [];
+        $activeRowUuids = [];
+        $existingItems = FsSeedsReviewItem::query()
+            ->where('census', $census)
+            ->where('source', 'automatic')
+            ->get()
+            ->keyBy('row_uuid');
 
         foreach ($rows as $row) {
             $csp = trim((string) $row->csp);
@@ -130,13 +119,18 @@ class SeedsReviewService
                 || (in_array((string) $row->code, ['1', '2'], true) && ! $historicFruit->has($csp));
             $upperCsp = mb_strtoupper($csp);
             $uncertain = str_starts_with($upperCsp, 'UNK') || ! $species->has($csp);
-            $viabilityOutlier = $viabilityReviewRows->has((int) $row->id);
+            $rowViabilityRate = $this->rowViabilityRate($row);
+            $viabilityOutlier = $rowViabilityRate !== null
+                && $historicViability->has($csp)
+                && $this->isViabilityOutlier($rowViabilityRate, $historicViability->get($csp));
 
             if (! $newToTrap && ! $outOfSeason && ! $uncertain && ! $viabilityOutlier) {
                 continue;
             }
 
             $activeRecordIds[] = (int) $row->id;
+            $activeRowUuids[] = (string) $row->row_uuid;
+            $existing = $existingItems->get($row->row_uuid);
             $reasons = [];
             if ($newToTrap) {
                 $reasons[] = '該物種過去未曾出現在此 Trap';
@@ -148,14 +142,17 @@ class SeedsReviewService
             }
             if ($uncertain) {
                 $reasons[] = 'UNK 或不在種子雨種類名單';
+            } elseif ($renamedFrom = $this->renamedFromUncertain($existing)) {
+                // 原為 UNK／名單外，管理員改名後仍有其他原因：保留改名說明，不再要求樣本照片。
+                $reasons[] = "原種類「{$renamedFrom}」為 UNK 或不在種子雨種類名單，已改名為「{$csp}」";
             }
             if ($viabilityOutlier) {
-                $currentRate = $currentViability->get($csp)['rate'];
-                $historicRate = $historicViability->get($csp);
                 $reasons[] = sprintf(
-                    '本週成熟種子活性率 %.1f%%，與歷史每週平均 %.1f%% 相差超過 10 個百分點',
-                    $currentRate * 100,
-                    $historicRate * 100
+                    '此筆種子活性率 %.1f%%（活性 %s／種子數 %s），與該物種歷史活性率 %.1f%% 相差超過 15 個百分點',
+                    $rowViabilityRate * 100,
+                    $row->viability,
+                    $row->seeds,
+                    $historicViability->get($csp) * 100
                 );
             }
 
@@ -176,9 +173,34 @@ class SeedsReviewService
                     'created_by' => $actor,
                 ]
             );
+            if ($item->isAutoConfirmed()) {
+                // 復原刪除或再次修改後條件又成立：系統自動確認的項目改回待確認。
+                $item->update(['status' => 'pending', 'confirmed_by' => null, 'confirmed_at' => null]);
+            }
             if ($item->wasRecentlyCreated || $item->status === 'pending') {
                 $item->update(['requires_species_photo' => $uncertain]);
             }
+        }
+
+        if ($dateinfo->status === 'pending_review') {
+            // 送審後管理員修改或刪除資料，使原檢查條件全部不成立：系統自動確認，保留項目與照片。
+            // 只限管理員實際異動過的資料，避免歷史資料變動造成未異動資料被自動確認。
+            $adminChangedRowUuids = FsSeedsRecord1::query()
+                ->where('census', $census)
+                ->where(fn ($query) => $query->where('admin_modified', true)->orWhere('admin_deleted', true))
+                ->pluck('row_uuid')
+                ->map(fn ($uuid): string => (string) $uuid)
+                ->all();
+            $existingItems
+                ->filter(fn (FsSeedsReviewItem $item): bool => $item->status !== 'confirmed'
+                    && in_array((string) $item->row_uuid, $adminChangedRowUuids, true)
+                    && ! in_array((string) $item->row_uuid, $activeRowUuids, true))
+                ->each(fn (FsSeedsReviewItem $item) => $item->update([
+                    'status' => 'confirmed',
+                    'requires_species_photo' => false,
+                    'confirmed_by' => FsSeedsReviewItem::AUTO_CONFIRMER,
+                    'confirmed_at' => now(),
+                ]));
         }
 
         if ($dateinfo->status === 'in_progress') {
@@ -358,22 +380,43 @@ class SeedsReviewService
         return SeedTrap::normalize($trap).'|'.trim((string) $csp);
     }
 
-    private function weeklyViabilityRates(Collection $rows): Collection
+    /** 原為 UNK／名單外而已被管理員改名的原種類名稱；沒有改名時回傳 null。 */
+    private function renamedFromUncertain(?FsSeedsReviewItem $item): ?string
+    {
+        if (! $item) {
+            return null;
+        }
+        foreach ($item->reasonList() as $reason) {
+            if (preg_match('/^原種類「(.+?)」為 UNK/u', $reason, $match)) {
+                return $match[1];
+            }
+        }
+
+        return $item->uncertain_species ? (string) $item->csp : null;
+    }
+
+    /** 各物種歷史加權活性率：總 viability ÷ 總 seeds，種子數多的資料影響較大。 */
+    private function historicViabilityRates(Collection $rows): Collection
     {
         return $rows
             ->filter(fn ($row): bool => trim((string) $row->csp) !== ''
                 && is_numeric($row->seeds) && (float) $row->seeds > 0
                 && is_numeric($row->viability))
-            ->groupBy(fn ($row): string => (string) $row->census.'|'.trim((string) $row->csp))
-            ->map(function (Collection $group): array {
-                $seeds = (float) $group->sum(fn ($row): float => (float) $row->seeds);
-                $viability = (float) $group->sum(fn ($row): float => (float) $row->viability);
+            ->groupBy(fn ($row): string => trim((string) $row->csp))
+            ->map(fn (Collection $group): float => (float) $group->sum(fn ($row): float => (float) $row->viability)
+                / (float) $group->sum(fn ($row): float => (float) $row->seeds));
+    }
 
-                return [
-                    'csp' => trim((string) $group->first()->csp),
-                    'rate' => $viability / $seeds,
-                ];
-            })->values();
+    /** Code 1／2 且種子數 ≥ 10、活性為數值的資料才計算逐筆活性率。 */
+    private function rowViabilityRate($row): ?float
+    {
+        if (! in_array((string) $row->code, ['1', '2'], true)
+            || ! is_numeric($row->seeds) || (float) $row->seeds < self::VIABILITY_MIN_SEEDS
+            || ! is_numeric($row->viability)) {
+            return null;
+        }
+
+        return (float) $row->viability / (float) $row->seeds;
     }
 
     private function isViabilityOutlier(float $currentRate, float $historicRate): bool

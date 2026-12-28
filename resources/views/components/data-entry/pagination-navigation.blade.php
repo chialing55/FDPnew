@@ -4,15 +4,16 @@
     'nextLabel' => '下一頁',
     'previousClass' => '',
     'nextClass' => '',
+    'suffix' => '',
 ])
 
-<span id="{{ $id }}-page" class="pagenote" data-handsontable-pagination-label></span>
+<span id="{{ $id }}-page{{ $suffix }}" class="pagenote" data-handsontable-pagination-label></span>
 <span class="workspace-unit-navigation workspace-grid-pagination-navigation"
     data-handsontable-pagination-navigation>
-    <button id="{{ $id }}-previous" type="button"
+    <button id="{{ $id }}-previous{{ $suffix }}" type="button"
         @class(['workspace-unit-navigation-item', 'workspace-unit-navigation-control', $previousClass])
         data-handsontable-pagination-previous>{{ $previousLabel }}</button>
-    <button id="{{ $id }}-next" type="button"
+    <button id="{{ $id }}-next{{ $suffix }}" type="button"
         @class(['workspace-unit-navigation-item', 'workspace-unit-navigation-control', $nextClass])
         data-handsontable-pagination-next>{{ $nextLabel }}</button>
 </span>

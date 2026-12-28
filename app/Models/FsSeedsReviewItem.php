@@ -10,6 +10,9 @@ class FsSeedsReviewItem extends Model
     protected $table = 'review_items';
     protected $guarded = [];
 
+    /** 管理員修改或刪除後原檢查條件不再成立，由系統自動確認的 confirmed_by 標記。 */
+    public const AUTO_CONFIRMER = 'system';
+
     protected $casts = [
         'new_to_trap' => 'boolean',
         'out_of_season' => 'boolean',
@@ -88,6 +91,11 @@ class FsSeedsReviewItem extends Model
     public function scopeDataConfirm($query)
     {
         return $query->where(fn ($q) => $q->where('event_type', '<>', 'admin_change')->orWhere('requires_label_photo', false));
+    }
+
+    public function isAutoConfirmed(): bool
+    {
+        return $this->status === 'confirmed' && $this->confirmed_by === self::AUTO_CONFIRMER;
     }
 
     public function isPostChange(): bool

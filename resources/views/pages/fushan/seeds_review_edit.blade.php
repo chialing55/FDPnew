@@ -2,11 +2,11 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
-    <x-workspace-page-header title="資料審核｜完整資料審核">
+    <x-workspace-page-header title="資料審核｜完整資料檢查">
         <div class="workspace-page-meta">第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）</div>
         <div class="workspace-action-row">
             <a class="line" href="{{ route('admin.fushan.seeds.reviews') }}">返回資料審核列表</a>
-            <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $dateinfo->census) }}">人工檢查審核</a>
+            <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $dateinfo->census) }}">管理員審核</a>
             @if ($scan)
                 <a class="line" href="{{ route('admin.fushan.seeds.files.download', $scan) }}" target="_blank" rel="noopener">調查資料掃描檔：{{ $dateinfo->census }}.pdf</a>
             @else
@@ -29,7 +29,7 @@
 
     @if ($readOnly)
         <section class="text_box workspace-grid-panel--table-width">
-            @include('pages.fushan.partials.seeds_record_table', ['rows' => $rows, 'activeCount' => $activeCount, 'selectId' => 'review-edit-page'])
+            @include('pages.fushan.partials.seeds_record_table', ['rows' => $rows, 'activeCount' => $activeCount, 'selectId' => 'review-edit-page', 'bottomPagination' => true])
         </section>
     @else
         <section class="text_box workspace-content-panel workspace-grid-panel--table-width">

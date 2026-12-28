@@ -14,3 +14,6 @@
             </tbody>
         </table>
         </div>
+        @if ($bottomPagination ?? false)
+            <x-data-table.pagination :records="$rows" :total="$activeCount" select-id="{{ ($selectId ?? 'pending-data-page').'-bottom' }}" />
+        @endif

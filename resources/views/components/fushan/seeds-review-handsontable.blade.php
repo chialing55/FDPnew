@@ -15,6 +15,9 @@
     <x-slot:toolbar>
         <x-data-entry.pagination-navigation :id="$id" />
     </x-slot:toolbar>
+    <x-slot:bottomToolbar>
+        <x-data-entry.pagination-navigation :id="$id" suffix="-bottom" />
+    </x-slot:bottomToolbar>
 </x-data-entry.handsontable>
 
 <dialog id="{{ $id }}-new-review-dialog" class="seeds-review-dialog">

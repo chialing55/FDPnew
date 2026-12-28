@@ -67,7 +67,9 @@
                                 </form>
                             @endif
                         @else
-                            @if($item->status === 'confirmed')
+                            @if($item->isAutoConfirmed())
+                                {{ $recordRow?->admin_deleted ? '管理員已刪除此筆' : '管理員已修改此筆' }}，原檢查條件不再成立（系統自動確認）
+                            @elseif($item->status === 'confirmed')
                                 確認完成
                             @elseif($item->status === 'needs_supplement')
                                 {{-- 管理員按「補樣本照片」後，向調查者說明需提供照片。 --}}
@@ -80,7 +82,7 @@
                     <td>@if($photos->isNotEmpty()) @include('pages.fushan.partials.seeds_photo_gallery', ['photos' => $photos, 'canDelete' => $item->status !== 'confirmed']) @elseif($requiresPhoto)<span @class(['workspace-text--danger' => $item->status !== 'confirmed'])>尚未上傳</span>@else － @endif</td>
                     @if($showStatus)
                         <td>
-                            <p @class(['workspace-text--danger' => $awaitingSupplement])>{{ $item->status === 'confirmed' ? '已確認' : ($item->status === 'needs_supplement' ? ($item->responded_at ? '已補件，待確認' : '待補件') : '待確認') }}</p>
+                            <p @class(['workspace-text--danger' => $awaitingSupplement])>{{ $item->status === 'confirmed' ? ($item->isAutoConfirmed() ? '系統自動確認' : '已確認') : ($item->status === 'needs_supplement' ? ($item->responded_at ? '已補件，待確認' : '待補件') : '待確認') }}</p>
                             @if ($mode === 'supplement' && $item->status === 'needs_supplement' && !$item->responded_at)
                                 <form method="POST" action="{{ route('admin.fushan.seeds.reviews.items.respond', $item) }}">
                                     @csrf<button type="submit">完成補件</button>

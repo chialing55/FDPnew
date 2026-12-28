@@ -2,11 +2,25 @@
 
 @section('workspace')
 <div class="workspace-content-body workspace-content-body--table-width">
-    <x-workspace-page-header title="資料審核｜人工檢查審核">
-        <div class="workspace-page-meta">第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）</div>
+    <x-workspace-page-header title="資料審核｜管理員審核">
+        <div class="workspace-action-row">
+            <span class="workspace-page-meta">第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）</span>
+            <span class="workspace-unit-navigation">
+                @if ($previousCensus)
+                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control" href="{{ route('admin.fushan.seeds.reviews.items', $previousCensus) }}">上一週（第 {{ $previousCensus }} 次）</a>
+                @else
+                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">上一週</span>
+                @endif
+                @if ($nextCensus)
+                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control" href="{{ route('admin.fushan.seeds.reviews.items', $nextCensus) }}">下一週（第 {{ $nextCensus }} 次）</a>
+                @else
+                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">下一週</span>
+                @endif
+            </span>
+        </div>
         <div class="workspace-action-row">
             <a class="line" href="{{ route('admin.fushan.seeds.reviews') }}">返回資料審核列表</a>
-            <a class="line" href="{{ route('admin.fushan.seeds.reviews.edit', $dateinfo->census) }}">完整資料審核</a>
+            <a class="line" href="{{ route('admin.fushan.seeds.reviews.edit', $dateinfo->census) }}">完整資料檢查</a>
             @if ($scan)
                 <a class="line" href="{{ route('admin.fushan.seeds.files.download', $scan) }}" target="_blank" rel="noopener">調查資料掃描檔：{{ $dateinfo->census }}.pdf</a>
             @else
@@ -55,4 +69,20 @@
         </div>
     </section>
 </div>
+<script>
+// 審核表內按鈕送出後回到原捲動位置，避免審核項目多時每次跳回頁首。
+(function () {
+    const key = 'seeds-review-items-scroll:' + window.location.pathname;
+    const saved = sessionStorage.getItem(key);
+    if (saved !== null) {
+        sessionStorage.removeItem(key);
+        window.addEventListener('load', () => window.scrollTo({ top: Number(saved) || 0, behavior: 'auto' }), { once: true });
+    }
+    document.addEventListener('submit', (event) => {
+        if (event.target.closest('.seeds-review-photo-table') && !event.defaultPrevented) {
+            sessionStorage.setItem(key, String(window.scrollY));
+        }
+    });
+})();
+</script>
 @endsection

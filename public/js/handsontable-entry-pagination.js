@@ -78,10 +78,16 @@
       },
       bindNavigation(navigationOptions = {}) {
         const id = navigationOptions.id;
-        const pageElement = document.getElementById(`${id}-page`);
-        const previousButton = document.getElementById(`${id}-previous`);
-        const nextButton = document.getElementById(`${id}-next`);
-        const navigationElement = previousButton?.closest('[data-handsontable-pagination-navigation]') || null;
+        // 主要分頁之外，另支援表格下方的 `-bottom` 分頁（存在時同步更新）。
+        const controls = ['', '-bottom'].map((suffix) => {
+          const previousButton = document.getElementById(`${id}-previous${suffix}`);
+          return {
+            pageElement: document.getElementById(`${id}-page${suffix}`),
+            previousButton,
+            nextButton: document.getElementById(`${id}-next${suffix}`),
+            navigationElement: previousButton?.closest('[data-handsontable-pagination-navigation]') || null,
+          };
+        });
 
         const navigation = {
           render(requestedPage, renderOptions = {}) {
@@ -104,23 +110,27 @@
             };
 
             navigationOptions.render?.(visibleRows, metadata);
-            if (pageElement) {
-              pageElement.textContent = typeof navigationOptions.label === 'function'
-                ? navigationOptions.label(metadata)
-                : `第 ${page} / ${pageCount} 頁`;
-            }
-            if (previousButton) previousButton.disabled = page <= 1;
-            if (nextButton) nextButton.disabled = page >= pageCount;
-            if (navigationOptions.hideWhenSinglePage) {
-              if (pageElement) pageElement.hidden = pageCount <= 1;
-              if (navigationElement) navigationElement.hidden = pageCount <= 1;
-            }
+            controls.forEach(({ pageElement, previousButton, nextButton, navigationElement }) => {
+              if (pageElement) {
+                pageElement.textContent = typeof navigationOptions.label === 'function'
+                  ? navigationOptions.label(metadata)
+                  : `第 ${page} / ${pageCount} 頁`;
+              }
+              if (previousButton) previousButton.disabled = page <= 1;
+              if (nextButton) nextButton.disabled = page >= pageCount;
+              if (navigationOptions.hideWhenSinglePage) {
+                if (pageElement) pageElement.hidden = pageCount <= 1;
+                if (navigationElement) navigationElement.hidden = pageCount <= 1;
+              }
+            });
             return true;
           },
         };
 
-        if (previousButton) previousButton.onclick = () => navigation.render(page - 1);
-        if (nextButton) nextButton.onclick = () => navigation.render(page + 1);
+        controls.forEach(({ previousButton, nextButton }) => {
+          if (previousButton) previousButton.onclick = () => navigation.render(page - 1);
+          if (nextButton) nextButton.onclick = () => navigation.render(page + 1);
+        });
         return navigation;
       },
     };

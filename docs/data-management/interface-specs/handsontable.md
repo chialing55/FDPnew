@@ -110,7 +110,7 @@ HandsontableEntrySession（所有可儲存表格）
 
 Grid id 是公開的元件關聯鍵，格式統一為 `{research}-{purpose}-{work-unit}-grid`，須在當頁唯一、可預測且在 Livewire 重新 render 後保持相同語意。不得再使用 `datatable123`、`hot` 等無語意名稱。總筆數節點固定為 `{gridId}-total`，只能由該 grid scope 更新，不得以全域 `.totalnum` 同時改寫多張表。
 
-`<x-data-entry.pagination-navigation>` 是表格分頁的共用導覽外框；頁面不得自行拼接頁碼、上一頁與下一頁。按鈕綁定、固定佔位、邊界停用、dirty guard 及頁次狀態由 `HandsontablePaginationDraft.bindNavigation()` 統一處理；研究 adapter 只能提供頁碼說明文字與顯示資料的 callback。
+`<x-data-entry.pagination-navigation>` 是表格分頁的共用導覽外框；頁面不得自行拼接頁碼、上一頁與下一頁。按鈕綁定、固定佔位、邊界停用、dirty guard 及頁次狀態由 `HandsontablePaginationDraft.bindNavigation()` 統一處理；研究 adapter 只能提供頁碼說明文字與顯示資料的 callback。表格下方需要第二組分頁時，於 `<x-data-entry.handsontable>` 的 `bottomToolbar` slot 放 `<x-data-entry.pagination-navigation suffix="-bottom">`；`bindNavigation()` 會自動同步 `{id}-previous-bottom` 等元素。
 
 研究頁面可在共用元件外增加日期、調查批次、Plot 導覽或說明文字，但不可複製整份共用表格程式再個別修改。
 

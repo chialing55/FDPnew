@@ -64,8 +64,8 @@
                             </td>
                             <td class="data-table-cell--actions">
                                 <div class="workspace-action-row">
-                                    <a class="line" href="{{ route('admin.fushan.seeds.reviews.edit', $batch->census) }}">完整資料審核</a>
-                                    <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $batch->census) }}">人工檢查審核</a>
+                                    <a class="line" href="{{ route('admin.fushan.seeds.reviews.edit', $batch->census) }}">完整資料檢查</a>
+                                    <a class="line" href="{{ route('admin.fushan.seeds.reviews.items', $batch->census) }}">管理員審核</a>
                                 </div>
                             </td>
                         </tr>
