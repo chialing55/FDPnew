@@ -7,14 +7,14 @@
             <span class="workspace-page-meta">第 {{ $dateinfo->census }} 次（{{ $dateinfo->date }}）</span>
             <span class="workspace-unit-navigation">
                 @if ($previousCensus)
-                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control" href="{{ route('admin.fushan.seeds.reviews.items', $previousCensus) }}">上一週（第 {{ $previousCensus }} 次）</a>
+                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control workspace-unit-navigation-previous" href="{{ route('admin.fushan.seeds.reviews.items', $previousCensus) }}">上一週（第 {{ $previousCensus }} 次）</a>
                 @else
-                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">上一週</span>
+                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder workspace-unit-navigation-previous">上一週</span>
                 @endif
                 @if ($nextCensus)
-                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control" href="{{ route('admin.fushan.seeds.reviews.items', $nextCensus) }}">下一週（第 {{ $nextCensus }} 次）</a>
+                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control workspace-unit-navigation-next" href="{{ route('admin.fushan.seeds.reviews.items', $nextCensus) }}">下一週（第 {{ $nextCensus }} 次）</a>
                 @else
-                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">下一週</span>
+                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder workspace-unit-navigation-next">下一週</span>
                 @endif
             </span>
         </div>

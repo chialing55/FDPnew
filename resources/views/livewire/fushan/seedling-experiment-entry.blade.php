@@ -66,17 +66,17 @@
 
                     <span class="workspace-unit-navigation">
                         @if ($currentPlotIndex > 0)
-                            <a class="workspace-unit-navigation-item workspace-unit-navigation-control"
+                            <a class="workspace-unit-navigation-item workspace-unit-navigation-control workspace-unit-navigation-previous"
                                 onclick="WorkUnitNavigator.navigate('{{ $gridId }}', {{ $currentPlotIndex - 1 }})">{{ $previousLabel }}</a>
                         @else
-                            <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">{{ $previousLabel }}</span>
+                            <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder workspace-unit-navigation-previous">{{ $previousLabel }}</span>
                         @endif
 
                         @if ($currentPlotIndex < count($plots) - 1)
-                            <a class="workspace-unit-navigation-item workspace-unit-navigation-control"
+                            <a class="workspace-unit-navigation-item workspace-unit-navigation-control workspace-unit-navigation-next"
                                 onclick="WorkUnitNavigator.navigate('{{ $gridId }}', {{ $currentPlotIndex + 1 }})">{{ $nextLabel }}</a>
                         @else
-                            <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">{{ $nextLabel }}</span>
+                            <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder workspace-unit-navigation-next">{{ $nextLabel }}</span>
                         @endif
                     </span>
                 </p>

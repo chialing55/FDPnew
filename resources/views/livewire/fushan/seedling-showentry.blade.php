@@ -24,9 +24,9 @@
             @endforeach
         </select>
         <span class="workspace-unit-navigation">
-            <button type="button" @class(['workspace-unit-navigation-item', 'workspace-unit-navigation-control', 'is-placeholder' => $previousTrap === null])
+            <button type="button" @class(['workspace-unit-navigation-item', 'workspace-unit-navigation-control', 'workspace-unit-navigation-previous', 'is-placeholder' => $previousTrap === null])
                 @disabled($previousTrap === null) onclick="SeedlingEntry.navigate(@js($previousTrap))">上一個</button>
-            <button type="button" @class(['workspace-unit-navigation-item', 'workspace-unit-navigation-control', 'is-placeholder' => $nextTrap === null])
+            <button type="button" @class(['workspace-unit-navigation-item', 'workspace-unit-navigation-control', 'workspace-unit-navigation-next', 'is-placeholder' => $nextTrap === null])
                 @disabled($nextTrap === null) onclick="SeedlingEntry.navigate(@js($nextTrap))">下一個</button>
         </span>
         @if (!$record)<span class="workspace-form-hint">{{ $entrynote }}</span>@endif

@@ -39,17 +39,17 @@
 
             <span class="workspace-unit-navigation">
                 @if ($selectedIndex !== false && $selectedIndex > 0)
-                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control"
+                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control workspace-unit-navigation-previous"
                         onclick="WorkUnitNavigator.navigate('{{ $gridId }}', '{{ $censuslist[$selectedIndex - 1] }}', { method: 'searchCensus', message: '目前 census 有尚未儲存的修改，請先按儲存再切換。' })">上一個</a>
                 @else
-                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">上一個</span>
+                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder workspace-unit-navigation-previous">上一個</span>
                 @endif
 
                 @if ($selectedIndex !== false && $selectedIndex < count($censuslist) - 1)
-                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control"
+                    <a class="workspace-unit-navigation-item workspace-unit-navigation-control workspace-unit-navigation-next"
                         onclick="WorkUnitNavigator.navigate('{{ $gridId }}', '{{ $censuslist[$selectedIndex + 1] }}', { method: 'searchCensus', message: '目前 census 有尚未儲存的修改，請先按儲存再切換。' })">下一個</a>
                 @else
-                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder">下一個</span>
+                    <span class="workspace-unit-navigation-item workspace-unit-navigation-placeholder workspace-unit-navigation-next">下一個</span>
                 @endif
             </span>
         </p>

@@ -137,7 +137,7 @@
 
 頁面標題、注意事項連結、操作者資訊、工作單位導覽及下方功能卡片統一包在 `.workspace-content-body--table-width`；整個頁面內容單位依最寬的表格卡片水平置中，內部文字與控制項維持靠左。
 
-共用排版 class 使用以下名稱：資料輸入整頁卡片排列為 `.workspace-entry-page`，操作者與日期為 `.workspace-page-meta`，表單橫列為 `.workspace-form-row`，一般橫向操作列為 `.workspace-action-row`，表單送出回饋為 `.workspace-form-feedback`，開始條件卡片為 `.workspace-entry-start`，補充文字為 `.workspace-form-hint`，工作單位選擇與前後導覽為 `.workspace-unit-selector`、`.workspace-unit-navigation`，主表卡片為 `.workspace-entry-table-panel`。帶有提示框外觀的輔助操作與完成操作分別使用 `.workspace-inline-action`、`.workspace-completion-actions`；不得以研究名稱另建同用途 class。
+共用排版 class 使用以下名稱：資料輸入整頁卡片排列為 `.workspace-entry-page`，操作者與日期為 `.workspace-page-meta`，表單橫列為 `.workspace-form-row`，一般橫向操作列為 `.workspace-action-row`，表單送出回饋為 `.workspace-form-feedback`，開始條件卡片為 `.workspace-entry-start`，補充文字為 `.workspace-form-hint`，工作單位選擇與前後導覽為 `.workspace-unit-selector`、`.workspace-unit-navigation`（上一個／下一個分別加 `.workspace-unit-navigation-previous`、`.workspace-unit-navigation-next`，由共用 CSS 顯示 `<`、`>`；可點擊的 `.workspace-unit-navigation-control` hover 時加粗），主表卡片為 `.workspace-entry-table-panel`。帶有提示框外觀的輔助操作與完成操作分別使用 `.workspace-inline-action`、`.workspace-completion-actions`；不得以研究名稱另建同用途 class。
 
 一般表單欄寬使用 `.workspace-field--80`、`--100`、`--120`、`--150`、`--180`、`--220` 或 `--fill` 固定級距；日期欄標準為 120px，人員等短選單優先使用 100px。各級距均包含 `box-sizing: border-box` 與 `max-width: 100%`，不得為相同寬度另建研究名稱 class 或行內 `width`。
 

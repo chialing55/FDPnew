@@ -76,8 +76,8 @@
             @endisset
             <div class="workspace-unit-navigation workspace-action-row tree-entry-current-unit">
                 <h2>({{ $sqx }}, {{ $sqy }})</h2>
-                <span class="workspace-unit-navigation-item"><button type="button" class="workspace-unit-navigation-control" @disabled($previousUnit === null) onclick="TreeEntryInput.navigate(@js($gridId), @js($previousUnit), this)">上一個小區</button></span>
-                <span class="workspace-unit-navigation-item"><button type="button" class="workspace-unit-navigation-control" @disabled($nextUnit === null) onclick="TreeEntryInput.navigate(@js($gridId), @js($nextUnit), this)">下一個小區</button></span>
+                <span class="workspace-unit-navigation-item"><button type="button" class="workspace-unit-navigation-control workspace-unit-navigation-previous" @disabled($previousUnit === null) onclick="TreeEntryInput.navigate(@js($gridId), @js($previousUnit), this)">上一個</button></span>
+                <span class="workspace-unit-navigation-item"><button type="button" class="workspace-unit-navigation-control workspace-unit-navigation-next" @disabled($nextUnit === null) onclick="TreeEntryInput.navigate(@js($gridId), @js($nextUnit), this)">下一個</button></span>
             </div>
             @if ($recordCount > 0)
                 <x-data-entry.handsontable :id="$gridId" save-label="儲存" :record-count="$recordCount">

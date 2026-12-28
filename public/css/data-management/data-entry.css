@@ -86,6 +86,21 @@
 	cursor: pointer;
 }
 
+/* 前後導覽一律以 < > 標示方向；hover 加粗。 */
+.workspace-unit-navigation-previous::before {
+	content: "<";
+	margin-right: 0.3em;
+}
+
+.workspace-unit-navigation-next::after {
+	content: ">";
+	margin-left: 0.3em;
+}
+
+.workspace-unit-navigation-control:hover:not(:disabled) {
+	font-weight: bold;
+}
+
 .workspace-unit-navigation-placeholder,
 .workspace-unit-navigation-control:disabled {
 	visibility: hidden;
