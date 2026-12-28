@@ -148,10 +148,8 @@ class SeedsReviewService
             }
             if ($viabilityOutlier) {
                 $reasons[] = sprintf(
-                    '此筆種子活性率 %.1f%%（活性 %s／種子數 %s），與該物種歷史活性率 %.1f%% 相差超過 15 個百分點',
+                    '此筆種子活性率 %.1f%%，與該物種歷史活性率 %.1f%% 相差超過 15 個百分點',
                     $rowViabilityRate * 100,
-                    $row->viability,
-                    $row->seeds,
                     $historicViability->get($csp) * 100
                 );
             }
