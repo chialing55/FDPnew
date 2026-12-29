@@ -12,6 +12,7 @@ beforeEach(function () {
     config(['database.connections.njs_mortality' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]]);
     DB::purge('njs_mortality');
     (require database_path('migrations/2026_12_23_000001_create_njs_mortality_tables.php'))->up();
+    (require database_path('migrations/2026_12_29_000002_create_njs_mortality_edit_tables.php'))->up();
 });
 
 afterEach(fn () => DB::purge('njs_mortality'));
@@ -111,6 +112,15 @@ it('summarises cleaning counts with deleted and inserted rows', function () {
         ->and($summary['inserted'][0])->toMatchArray(['stem' => '96122-0', 'branch' => 'D2', 'note' => '見綁標無牌'])
         ->and($summary['inserted'][0]['reason'])->toContain('2023 年原始檔沒有此編號')
         ->and($summary['inserted'][0]['method'])->toContain('狀態補為 D2');
+});
+
+it('shows the entry notes under the entry tab', function () {
+    $this->view('pages.nanjenshan.mortality.entry-note')
+        ->assertSee('南仁山樹木健康資料輸入注意事項')
+        ->assertSee('整株與分枝的 D、M 不必一致')
+        ->assertSee('A&lt;1', false);
+    expect(file_get_contents(resource_path('views/pages/nanjenshan/mortality/workspace.blade.php')))
+        ->toContain("'label' => '輸入注意事項'", 'pages.nanjenshan.mortality.entry-note');
 });
 
 it('limits the cleaning page to administrators and the viewer to project members', function () {

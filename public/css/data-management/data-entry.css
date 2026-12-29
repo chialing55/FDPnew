@@ -224,6 +224,44 @@
 	max-width: 100%;
 }
 
+.handsontable td.data-entry-readonly-cell {
+	background: #f0f0f0;
+	color: #555;
+}
+
+/* 待處理問題的格子。 */
+.handsontable td.data-entry-flag-cell {
+	background: #fff3b0;
+}
+
+/* 同一表格內不同分枝（群組）的起始列。 */
+.handsontable td.data-entry-group-start-cell {
+	border-top: 2px solid #7d941b !important;
+}
+
+/* 資料修改頁的修改方式卡片；載入資料表後寬度由表格決定，說明文字不撐寬頁面；使用中者以底色標示。 */
+.workspace-content-body--table-width .data-entry-mode-card {
+	contain: inline-size;
+	min-width: 0;
+}
+
+.data-entry-mode-card {
+	border: 1px solid #e3e7d0;
+	transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+
+.data-entry-mode-card:hover {
+	background: #eef6d1;
+	border-color: #a9bf45;
+	box-shadow: 0 0 0 2px rgba(169, 191, 69, .18);
+}
+
+.data-entry-mode-card.data-entry-mode-card--active {
+	background: #dfeaa1;
+	border-color: #7d941b;
+	box-shadow: 0 0 0 2px rgba(125, 148, 27, .25);
+}
+
 .handsontable td.data-entry-error-cell {
 	background: #ffd9d9 !important;
 	color: #9b1c1c !important;

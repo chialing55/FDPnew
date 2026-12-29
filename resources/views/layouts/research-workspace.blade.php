@@ -8,7 +8,7 @@
         ['key' => 'documents', 'label' => '相關文件', 'class' => 'list1', 'url' => route($routeBase . '.documents')],
         ['key' => 'upload', 'label' => '資料上傳', 'class' => 'list2', 'url' => route($routeBase . '.upload'), 'admin' => true, 'children' => $uploadNavItems ?? []],
         ['key' => 'entry', 'label' => '資料輸入', 'class' => 'list3', 'url' => route($routeBase . '.entry'), 'children' => $entryNavItems ?? []],
-        ['key' => 'process', 'label' => '資料處理', 'class' => 'list4', 'url' => route($routeBase . '.process'), 'admin' => true],
+        ['key' => 'process', 'label' => '資料處理', 'class' => 'list4', 'url' => route($routeBase . '.process'), 'admin' => true, 'children' => $processNavItems ?? []],
         ['key' => 'viewer', 'label' => '資料檢視', 'class' => 'list5', 'url' => route($routeBase . '.viewer')],
         ['key' => 'download', 'label' => '資料下載', 'class' => 'list6', 'url' => route($routeBase . '.download'),
             'featureAccess' => ['site' => $site, 'module' => $module, 'feature' => 'download']],
@@ -20,7 +20,7 @@
 @endsection
 
 @section('headerListinner')
-    <x-workspace-navigation :items="$navItems" :active="$page" :active-child="(['entry' => $entryPage ?? null, 'upload' => $uploadPage ?? null][$page] ?? null)" part="secondary" />
+    <x-workspace-navigation :items="$navItems" :active="$page" :active-child="(['entry' => $entryPage ?? null, 'upload' => $uploadPage ?? null, 'process' => $processPage ?? null][$page] ?? null)" part="secondary" />
 @endsection
 
 @section('content')

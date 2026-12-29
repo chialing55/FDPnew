@@ -8,6 +8,9 @@
 - 資料上傳頁的筆數表改為清理前後並列；新增「清理規則說明」頁（限管理員），列出處理原則與依據檔案、各規則處理筆數，以及刪除與補上的資料列及其原因。見[資料上傳](research/nanjenshan/mortality/data-upload.md#清理規則說明頁)。
 - 新增資料檢視：以樣區分頁籤檢視清理後資料，可依年度、編號、座標等篩選，也可只看單一年度或單一編號。見[資料檢視](research/nanjenshan/mortality/data-viewer.md)。
 - 清理規則調整：死亡分枝改看整列判斷，沒有實際記錄者整列改為空白，有記錄者整列保留；2022 年主軸形態 S 的斷點記 0 且歷年無斷折者改為空白；以後一年資料補值的列，備註註明「以 YYYY 年資料補」。D 與 M 視為相同，整株與分枝的 D、M 不必一致。需重新上傳歷史資料才會套用。見[調查欄位說明](research/nanjenshan/mortality/field-definitions.md#歷史資料清理規則20222026)。
+- 新增資料修改（資料處理 → 資料修改，限管理員）：依錯誤清單逐筆檢查前期資料，或以編號查詢修改；存活狀態只需填 A、D、M，次數自動計算，並保留修改紀錄（需執行 migration）。已有修改或勾選完成後，不能再重新上傳歷史資料。見[資料處理](research/nanjenshan/mortality/data-processing.md)。
+- 資料輸入新增「輸入注意事項」頁，說明存活狀態、整株與分枝的對應、觀察欄填法及備註寫法；輸入表單尚未建置。見[資料輸入](research/nanjenshan/mortality/data-entry.md)。
+- 新增給資料管理員的[資料清理規則與人工判斷說明](research/nanjenshan/mortality/data-manager-guide.md)。
 
 ### 福山死亡率
 
@@ -16,6 +19,11 @@
 ### 資料檢視共用介面
 
 - 新增直排縮小欄名、短文字不折行樣式，數值篩選可改為上下兩排，供欄位多的資料表縮小欄寬。見[資料檢視介面規範](interface-specs/data-viewer.md)。
+
+### 資料上傳與資料修改共用介面
+
+- 新增上傳處理中提示元件：送出後顯示轉圈與文字，並停用按鈕避免重複送出；目前用於南仁山樹木健康。見[資料上傳介面規範](interface-specs/data-upload.md)。
+- 修改方式卡片加入 hover 變色，並訂定待處理清單的共用操作與問題格標示。見[資料修改介面規格](interface-specs/data-editing.md)。
 
 ## 2026-12-28
 

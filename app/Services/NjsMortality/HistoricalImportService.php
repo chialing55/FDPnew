@@ -118,11 +118,12 @@ class HistoricalImportService
     {
         $blocked = $db->table('stem_records')
             ->where(fn ($query) => $query->where('survey_year', '>', max(self::YEARS))->orWhereNotNull('updated_by'))
-            ->exists();
+            ->exists()
+            || $db->table('review_items')->whereNotNull('completed_at')->exists();
 
         if ($blocked) {
             throw ValidationException::withMessages([
-                'files' => '正式資料已有修改紀錄或 2027 年起的調查記錄，不能再以歷史資料重建。',
+                'files' => '正式資料已有修改紀錄、已完成的資料修改項目或 2027 年起的調查記錄，不能再以歷史資料重建。',
             ]);
         }
     }

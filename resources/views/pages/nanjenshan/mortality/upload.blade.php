@@ -28,12 +28,13 @@
 
     <div class="workspace-upload-grid">
         <form class="text_box" method="POST" action="{{ route('admin.nanjenshan.mortality.upload.store') }}"
-            enctype="multipart/form-data">
+            enctype="multipart/form-data" data-form-loading>
             @csrf
             <h2>歷史原始資料</h2>
             <hr>
             <input type="file" name="files[]" accept=".csv" multiple required>
-            <button type="submit" onclick="this.disabled=true; this.form.submit();">上傳、整理並匯入正式資料</button>
+            <button type="submit">上傳、整理並匯入正式資料</button>
+            <x-form-loading>資料上傳與處理中，請稍候，勿關閉或重新整理頁面。</x-form-loading>
         </form>
 
         <section class="text_box">

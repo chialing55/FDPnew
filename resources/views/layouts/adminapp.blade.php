@@ -87,6 +87,17 @@
             });
     }
 
+    // 一般表單送出（通過瀏覽器檢查）後顯示處理中遮罩並停用送出鈕；由上一頁返回時還原。
+    $(document).on('submit', 'form[data-form-loading]', function() {
+        $(this).find('[type="submit"]').prop('disabled', true);
+        $(this).find('.loading-container').addClass('visible');
+    });
+    $(window).on('pageshow', function(event) {
+        if (!event.originalEvent.persisted) return;
+        $('form[data-form-loading]').find('[type="submit"]').prop('disabled', false)
+            .end().find('.loading-container').removeClass('visible');
+    });
+
     $(document).ajaxStart(function() {
         $('.loading-container').addClass('visible');
     });

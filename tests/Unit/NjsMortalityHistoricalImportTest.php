@@ -15,6 +15,7 @@ beforeEach(function () {
         DB::purge($connection);
     }
     (require database_path('migrations/2026_12_23_000001_create_njs_mortality_tables.php'))->up();
+    (require database_path('migrations/2026_12_29_000002_create_njs_mortality_edit_tables.php'))->up();
 
     $schema = DB::connection('plant_catalog')->getSchemaBuilder();
     $schema->create('site_species', function ($table) {

@@ -284,7 +284,14 @@
         behaviors.set(name, behavior);
     }
 
-    window.DataEntryGrid = { mount, navigate, registerBehavior, save: (id, options) => instances.get(id)?.save(options) };
+    window.DataEntryGrid = {
+        mount, navigate, registerBehavior,
+        save: (id, options) => instances.get(id)?.save(options),
+        render: (id) => {
+            const hot = instances.get(id)?.hot;
+            if (hot && !hot.isDestroyed) hot.render();
+        },
+    };
 
     document.addEventListener('livewire:init', () => {
         Livewire.on('data-entry-grid-data', (payload) => {

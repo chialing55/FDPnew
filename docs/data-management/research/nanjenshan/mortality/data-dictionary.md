@@ -15,6 +15,8 @@
 | 正式 | `trees` | `Tree` | 植株（TAG） |
 | 正式 | `stems` | `Stem` | 分枝（TAG-b） |
 | 正式 | `stem_records` | `StemRecord` | 分枝年度記錄 |
+| 修改 | `review_items` | `ReviewItem` | 資料修改的待處理問題 |
+| 修改 | `record_changes` | `RecordChange` | 正式年度記錄的修改紀錄 |
 
 ## 關聯
 
@@ -22,6 +24,8 @@
 plots.id   1 ─── n trees.plot_id         FK
 trees.id   1 ─── n stems.tree_id         FK
 stems.id   1 ─── n stem_records.stem_id  FK
+stem_records.id 1 ─── n review_items.stem_record_id    FK（ON DELETE CASCADE）
+stem_records.id 1 ─── n record_changes.stem_record_id  FK
 cleaned_rows.id 1 ─── n cleaning_changes.cleaned_row_id  FK（ON DELETE CASCADE；刪除列為 NULL）
 raw_*（raw_table＋raw_id）──→ cleaned_rows、cleaning_changes  無 FK
 trees.spcode ──→ plant_catalog.site_species（site = nanjenshan）  跨資料庫，無 FK
@@ -139,6 +143,14 @@ NanI 2026 的「Note2025」是預印的前次備註，存入 `previous_note`，�
 | `surveyor`、`recorder`、`photographer` | varchar(100) | |
 
 觀察欄位全部 nullable；NULL 表示未調查或不適用，不等於 0。
+
+## `review_items`
+
+`id`（PK）、`stem_record_id`（FK）、`issue`（varchar(40)，問題代碼；UNIQUE stem_record_id＋issue）、`fields`（varchar(255)，相關欄位，逗號分隔）、`detail`（text，N，例：原記值）、`completed_at`（timestamp，N；有值表示已處理）、`completed_by`（bigint unsigned，N，中央使用者 id，無 FK）、timestamps。整株層級的問題記在該年度主幹。檢核項目見[資料處理](data-processing.md#檢核項目)。
+
+## `record_changes`
+
+每格修改一列：`id`（PK）、`stem_record_id`（FK）、`field`（varchar(50)）、`old_value`／`new_value`（text，N）、`source`（varchar(20)：`historical` 前期資料、`tag` 個別編號）、`is_auto`（boolean，存活狀態自動計算的連動修改）、`changed_by`（bigint unsigned，N，中央使用者 id，無 FK）、timestamps。
 
 ## 查核事項與待確認
 
