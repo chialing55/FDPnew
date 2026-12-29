@@ -433,3 +433,26 @@
 	line-height: 15px;
 	font-style: normal;
 }
+
+/* 資料修改頁：有未儲存修改時的確認視窗。 */
+.data-entry-unsaved-dialog {
+	box-sizing: border-box;
+	width: min(520px, calc(100vw - 32px));
+	max-height: calc(100vh - 32px);
+	margin: auto;
+	padding: 20px 24px;
+	overflow: auto;
+	border: 1px solid #b6c2bf;
+	border-radius: 8px;
+	background: #fff;
+}
+.data-entry-unsaved-dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.data-entry-unsaved-dialog h2 { margin: 0; }
+.data-entry-unsaved-dialog ul { margin: 12px 0; padding-left: 20px; line-height: 1.8; overflow-wrap: anywhere; }
+.data-entry-unsaved-dialog__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-top: 16px;
+}

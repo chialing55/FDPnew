@@ -86,6 +86,7 @@
         }
         return state.draft;
       },
+      baselineRows() { return copyRows(state.baseline); },
       rows() {
         this.sync();
         return copyRows(state.draft);

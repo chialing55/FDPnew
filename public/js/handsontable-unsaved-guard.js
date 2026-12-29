@@ -40,5 +40,52 @@
     return true;
   }
 
-  window.HandsontableUnsavedGuard = { allow, run, show, defaultMessage };
+  /**
+   * 資料修改頁：有未儲存修改時跳出視窗，列出修改內容並由使用者選擇。
+   * changes 為 [{ label, before, after }]；回傳 'save'、'discard' 或 'cancel'（含按 Esc）；
+   * allowDiscard 為 false 時不提供「不儲存」。
+   */
+  function choose({ changes = [], proceed = '前往', allowDiscard = true } = {}) {
+    if (document.querySelector('dialog.data-entry-unsaved-dialog')) return Promise.resolve('cancel');
+    const element = (tag, text, className) => {
+      const node = document.createElement(tag);
+      if (text) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    };
+    const dialog = element('dialog', '', 'data-entry-unsaved-dialog');
+    dialog.setAttribute('aria-label', '尚未儲存的修改');
+    dialog.append(element('h2', '有尚未儲存的修改'), element('hr'));
+
+    const limit = 10;
+    const list = element('ul');
+    const shown = (value) => (value === '' ? '空白' : value);
+    changes.slice(0, limit).forEach(({ label, before, after }) => {
+      const item = element('li', `${label}：`);
+      item.append(element('del', shown(before)), ' → ', element('strong', shown(after)));
+      list.append(item);
+    });
+    if (changes.length > limit) list.append(element('li', `……共 ${changes.length} 格`));
+    dialog.append(list);
+
+    const actions = element('div', '', 'data-entry-unsaved-dialog__actions');
+    [['save', `儲存並${proceed}`], ['discard', `不儲存，直接${proceed}`], ['cancel', '取消']].filter(([value]) => value !== 'discard' || allowDiscard).forEach(([value, text]) => {
+      const button = element('button', text);
+      button.type = 'button';
+      button.onclick = () => dialog.close(value);
+      actions.append(button);
+    });
+    dialog.append(actions);
+    document.body.append(dialog);
+
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        resolve(dialog.returnValue || 'cancel');
+      }, { once: true });
+      dialog.showModal();
+    });
+  }
+
+  window.HandsontableUnsavedGuard = { allow, run, show, choose, defaultMessage };
 })();

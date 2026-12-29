@@ -180,19 +180,19 @@
             save = async (options = {}) => {
                 if (!component) {
                     showFeedback('找不到輸入元件：輸入內容仍保留，請重新整理後再試。', 'error');
-                    return;
+                    return false;
                 }
 
-                if (session.isSaving()) return;
+                if (session.isSaving()) return false;
                 for (const id of payload.saveGuardGridIds || []) {
                     if (instances.get(id)?.isSaving() || !window.HandsontableUnsavedGuard.allow(id)) {
                         showFeedback('請先完成主表儲存，再儲存新增植株；新增內容仍保留。', 'warning');
-                        return;
+                        return false;
                     }
                 }
                 if (!options.force && !session.isDirty()) {
                     showFeedback('沒有資料異動。', 'info');
-                    return;
+                    return false;
                 }
 
                 const saveState = {
@@ -209,6 +209,7 @@
                         ? pagination.rows()
                         : hot.getSourceData().map((row) => ({ ...row }));
                     await component.call(options.method || payload.saveMethod || 'saveRows', rows, ...(options.args || []));
+                    return true;
                 } catch (error) {
                     window.DataEntrySaveState.fail(
                         saveState,
@@ -216,13 +217,51 @@
                         '儲存失敗：輸入內容仍保留在畫面上，請稍後再試。'
                     );
                     window.DataEntrySaveState.finish(saveState);
+                    finishWaiting(false);
+                    return false;
                 }
             };
             saveButtons.forEach((button) => { button.onclick = () => save(); });
         }
 
+        // 等待儲存結果的呼叫者；需要使用者再確認（awaitingConfirm）時繼續等待。
+        let settleSave = null;
+        const finishWaiting = (ok) => {
+            const settle = settleSave;
+            settleSave = null;
+            settle?.(ok);
+        };
+
+        const comparable = (value) => (value === null || value === undefined ? '' : String(value).trim());
         const state = {
             hot,
+            saveAndWait(options) {
+                return new Promise((resolve) => {
+                    settleSave = resolve;
+                    Promise.resolve(save?.(options)).then((sent) => { if (!sent) finishWaiting(false); });
+                });
+            },
+            cancelSave: () => finishWaiting(false),
+            /** 與最後一次載入或儲存的資料相比，實際不同的格子。 */
+            changes() {
+                const baseline = session.baselineRows();
+                const rows = pagination ? pagination.rows() : hot.getSourceData();
+                return rows.flatMap((record, row) => definitions
+                    .filter(({ data, readOnly }) => data && !readOnly && comparable(baseline[row]?.[data]) !== comparable(record[data]))
+                    .map(({ data, header }) => ({
+                        label: `${behavior?.describeRecord?.(record) || `第 ${row + 1} 列`} ${String(header || data).replace(/<[^>]*>/g, '')}`,
+                        before: comparable(baseline[row]?.[data]),
+                        after: comparable(record[data]),
+                    })));
+            },
+            /** 放棄修改，回復為最後一次載入或儲存的資料。 */
+            discard() {
+                window.HandsontableEntrySession.applyServerRows({
+                    session, pagination, hot, rows: session.baselineRows(),
+                    page: pagination?.page(), pageSize: pagination?.pageSize(), render: renderGridRows,
+                });
+                showFeedback('', 'info');
+            },
             save: (options) => save?.(options),
             isDirty: () => session.isDirty(),
             isSaving: () => session.isSaving(),
@@ -267,6 +306,7 @@
                 }
                 hot.render();
                 window.DataEntrySaveState.finish(saveState);
+                if (result.ok || !result.awaitingConfirm) finishWaiting(Boolean(result.ok));
             },
         };
 
@@ -279,13 +319,32 @@
         });
     }
 
+    /**
+     * 資料修改頁離開目前資料前呼叫：沒有實際修改時直接放行；有修改時由使用者選擇
+     * 儲存、不儲存或取消。回傳是否可以繼續；儲存失敗時留在原處。
+     */
+    async function confirmLeave(containerId, { proceed, allowDiscard } = {}) {
+        const state = instances.get(containerId);
+        const session = window.HandsontableEntrySession.get(containerId);
+        if (!state || !session?.isCurrent()) return true;
+        if (state.isSaving()) return false;
+        if (!state.isDirty()) return true;
+        const changes = state.changes();
+        const choice = changes.length === 0 ? 'discard' : await window.HandsontableUnsavedGuard.choose({ changes, proceed, allowDiscard });
+        if (choice === 'save') return state.saveAndWait();
+        if (choice === 'discard') state.discard();
+
+        return choice === 'discard';
+    }
+
     function registerBehavior(name, behavior) {
         if (!name || !behavior) return;
         behaviors.set(name, behavior);
     }
 
     window.DataEntryGrid = {
-        mount, navigate, registerBehavior,
+        mount, navigate, confirmLeave, registerBehavior,
+        cancelSave: (id) => instances.get(id)?.cancelSave(),
         save: (id, options) => instances.get(id)?.save(options),
         render: (id) => {
             const hot = instances.get(id)?.hot;

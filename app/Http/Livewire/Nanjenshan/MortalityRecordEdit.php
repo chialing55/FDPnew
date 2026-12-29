@@ -114,6 +114,7 @@ class MortalityRecordEdit extends Component
         $result = $service->save($this->treeId, $rows, $this->version, $this->mode, $confirmed, auth()->id());
 
         $payload = ['containerId' => self::GRID_ID, 'ok' => $result['ok'], 'message' => $result['message'], 'errors' => $result['errors'] ?? [],
+            'awaitingConfirm' => isset($result['cascades']),
             'status' => isset($result['cascades']) ? 'warning' : ($result['ok'] ? 'success' : 'error')];
         if ($result['ok']) {
             $fresh = $service->rows($this->treeId);

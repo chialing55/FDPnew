@@ -10,14 +10,10 @@
         return root ? window.Livewire.find(root.getAttribute('wire:id')) : null;
     }
 
-    function allowed() {
-        const session = window.HandsontableEntrySession.get(gridId);
-        if (!session?.isCurrent()) return true;
-        if (session.isSaving()) return false;
-        return window.HandsontableUnsavedGuard.allow(gridId, { message: '目前有尚未儲存的修改，請先按儲存。' });
-    }
+    const allowed = (proceed, allowDiscard = true) => window.DataEntryGrid.confirmLeave(gridId, { proceed, allowDiscard });
 
     window.DataEntryGrid.registerBehavior('njs-mortality-edit', {
+        describeRecord: (record) => `${record.survey_year} 年分枝 ${record.branch_no}`,
         cells({ record, field, definition, payload }) {
             const classes = [];
             if (definition.readOnly) classes.push('data-entry-readonly-cell');
@@ -29,16 +25,18 @@
     });
 
     window.NjsMortalityEdit = {
-        call(method, ...args) {
-            if (allowed()) component()?.call(method, ...args);
+        async call(method, ...args) {
+            if (await allowed('前往')) component()?.call(method, ...args);
         },
-        select(element, current) {
-            if (allowed()) component()?.call('selectTree', Number(element.value));
+        async select(element, current) {
+            const target = Number(element.value);
+            if (await allowed('前往')) component()?.call('selectTree', target);
             else element.value = String(current);
         },
-        toggle(element, itemId) {
-            if (allowed()) component()?.call('toggleItem', itemId, element.checked);
-            else element.checked = !element.checked;
+        async toggle(element, itemId) {
+            const completed = element.checked;
+            if (await allowed(completed ? '勾選完成' : '取消完成', false)) component()?.call('toggleItem', itemId, completed);
+            else element.checked = !completed;
         },
     };
 
@@ -54,6 +52,8 @@
                 const more = cascades.length > 15 ? `\n……共 ${cascades.length} 格` : '';
                 if (window.confirm(`存活狀態會連動修改下列資料，確定儲存？\n\n${shown}${more}`)) {
                     window.DataEntryGrid.save(gridId, { force: true, args: [true] });
+                } else {
+                    window.DataEntryGrid.cancelSave(gridId);
                 }
             }, 100);
         });
