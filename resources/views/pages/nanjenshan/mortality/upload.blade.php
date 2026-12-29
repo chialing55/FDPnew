@@ -39,25 +39,8 @@
         <section class="text_box">
             <h2>目前資料筆數</h2>
             <hr>
-            <table class="tablesorter">
-                <thead>
-                    <tr><th>年度</th><th>Lan</th><th>NanI</th></tr>
-                </thead>
-                <tbody>
-                    @foreach ([2022, 2023, 2024, 2025, 2026] as $year)
-                        <tr>
-                            <td>{{ $year }}</td>
-                            <td>{{ number_format($counts['raw']["Lan_{$year}"]) }}</td>
-                            <td>{{ number_format($counts['raw']["NanI_{$year}"]) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-            <p>
-                修改後資料 {{ number_format($counts['cleaned']) }} 筆（修改紀錄 {{ number_format($counts['changes']) }} 筆）；
-                正式資料植株 {{ number_format($counts['trees']) }} 株、分枝 {{ number_format($counts['stems']) }} 個、年度記錄
-                {{ number_format($counts['records']) }} 筆。
-            </p>
+            @include('pages.nanjenshan.mortality.partials.count-table')
+            <p><a href="{{ route('admin.nanjenshan.mortality.cleaning') }}">查看清理規則與刪除、補上的資料列</a></p>
         </section>
     </div>
 </div>

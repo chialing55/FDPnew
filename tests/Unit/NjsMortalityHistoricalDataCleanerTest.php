@@ -96,6 +96,41 @@ it('moves values that do not fit the column type into the note and converts ROC 
     ]);
 });
 
+it('keeps up to two decimals for living length and break height', function () {
+    $result = njsClean([
+        njsRow(2026, '5', '0', ['living_length' => '3.65', 'break_height' => '1.35', 'stem_form' => 'B']),
+        njsRow(2026, '6', '0', ['living_length' => '4.50', 'break_height' => '1.355', 'stem_form' => 'B']),
+    ])['rows'];
+
+    expect($result['2026|5-0']['values'])->toMatchArray(['living_length' => '3.65', 'break_height' => '1.35', 'note' => null]);
+    expect($result['2026|6-0']['values'])->toMatchArray([
+        'living_length' => '4.5', 'break_height' => null, 'note' => '原主軸斷點離樹基距離記 1.355',
+    ]);
+});
+
+it('treats a note of only 0 as empty', function () {
+    $result = njsClean([
+        njsRow(2025, '5', '0', ['note' => '0', 'stem_form' => 'B', 'break_height' => '2/3']),
+        njsRow(2025, '6', '0', ['note' => '0']),
+        njsRow(2025, '7', '0', ['note' => '0']),
+        njsRow(2025, '8', '0', ['note' => '10']),
+    ], [
+        ['plot' => 'Lan', 'year' => 2025, 'tag' => '7', 'b' => '0', 'action' => 'set', 'field' => 'note',
+            'old' => '0', 'value' => '以 2023 年資料補', 'code' => 'xlsx_observation'],
+    ])['rows'];
+
+    expect($result['2025|5-0']['values']['note'])->toBe('原主軸斷點離樹基距離記 2/3')
+        ->and($result['2025|6-0']['values']['note'])->toBeNull()
+        ->and($result['2025|7-0']['values']['note'])->toBe('以 2023 年資料補')
+        ->and($result['2025|8-0']['values']['note'])->toBe('10');
+});
+
+it('shows stored lengths without trailing zeros', function () {
+    $record = (new App\Models\NjsMortality\StemRecord)->setRawAttributes(['living_length' => '4.50', 'break_height' => '1.35']);
+
+    expect((string) $record->living_length)->toBe('4.5')->and((string) $record->break_height)->toBe('1.35');
+});
+
 it('applies case corrections before rules and records them', function () {
     $result = njsClean([
         njsRow(2023, '6', '0', ['living_length' => '999']),

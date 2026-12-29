@@ -9,7 +9,7 @@
 2022 年樹冠被藤覆蓋度為空。
 xlsx 將原始 A 改為 D／M 者屬個案，先套用到原始資料再跑規則，避免誤判為復活。兩邊再做同樣的格式正規化後比對；
 已確認個案（build_base.CONFIRMED）兩邊都套用。備註、調查者、紀錄者、Tag-B 死狀、昆蟲不比對
-（備註原值為 999 者除外）。
+（備註原值為 999 者、原始檔無存活狀態而以 xlsx 補資料者除外）。
 """
 import collections
 import csv
@@ -152,7 +152,7 @@ def collect(src, xdir):
         orig = {y: {k: dict(r) for k, r in raw[y].items()} for y in YRS}
         pre = []  # xlsx 將 A 改為 D／M：先套用
         for y in YRS:
-            for k in set(raw[y]) & set(xl[y]):
+            for k in sorted(set(raw[y]) & set(xl[y])):
                 for f in ('whole', 'branch'):
                     if letter(raw[y][k][f]) == 'A' and letter(xl[y][k][f]) in ('D', 'M'):
                         pre.append((site, y, k, NAMES[f], raw[y][k][f], xl[y][k][f], '存活狀態 A 改 D／M', ''))
@@ -179,8 +179,8 @@ def collect(src, xdir):
                                 else '存活狀態')
                     elif f in BG:
                         kind = '背景資料'
-                    elif letter(a['branch']) != letter(b['branch']):
-                        continue  # 狀態差異已列於存活狀態，觀察欄差異隨之而來
+                    elif letter(a['branch']) != letter(b['branch']) and letter(a['branch']) in ('A', 'D', 'M'):
+                        continue  # 狀態差異已列於存活狀態，觀察欄差異隨之而來（原始檔未調查、無狀態者仍須補觀察值）
                     elif letter(o['branch']) in ('D', 'M') and letter(a['branch']) == 'A':
                         # xlsx 未補值：維持空值或原值（原值經同樣正規化，例：真菌 5 → 1）
                         ov = normalize(dict(o, branch='A'), y).get(f, '')
@@ -190,6 +190,9 @@ def collect(src, xdir):
                     cases.append((site, y, k, NAMES.get(f, f), o.get(f, ''), b.get(f, ''), kind, a.get(f, '')))
                 if o['note'] == '999':
                     cases.append((site, y, k, '備註', '999', xl[y][k]['note'], '999 實際值', ''))
+                elif letter(o['branch']) not in ('A', 'D', 'M') and xl[y][k]['note'] not in ('', '0', o['note']):
+                    # 未調查而補資料者：保留 xlsx 註明補值來源的備註
+                    cases.append((site, y, k, '備註', o['note'], xl[y][k]['note'], '觀察值', ''))
     return cases, added
 
 

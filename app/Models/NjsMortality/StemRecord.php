@@ -9,8 +9,8 @@ class StemRecord extends NjsMortalityModel
     protected $table = 'stem_records';
 
     protected $casts = [
-        'living_length' => 'decimal:1',
-        'break_height' => 'decimal:1',
+        'living_length' => 'float', // 至小數第二位，顯示時不補 0
+        'break_height' => 'float',
         'survey_date' => 'date',
     ];
 

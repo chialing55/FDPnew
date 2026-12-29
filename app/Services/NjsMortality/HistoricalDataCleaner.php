@@ -31,12 +31,12 @@ class HistoricalDataCleaner
         'insect', 'note', 'survey_date', 'surveyor', 'recorder', 'photographer',
     ];
 
-    /** 欄位型態：[型態, 最小, 最大]；字串為 [string, 長度]。 */
+    /** 欄位型態：[型態, 最小, 最大]；字串為 [string, 長度]；小數為 [decimal, 最小, 最大, 小數位數]。 */
     private const TYPES = [
         'x1' => ['int', 0, 65535], 'y1' => ['int', 0, 65535], 'x2' => ['int', 0, 255], 'y2' => ['int', 0, 255],
-        'name' => ['string', 50], 'pom19' => ['int', 0, 65535], 'dbh' => ['decimal', 0, 99999.9],
+        'name' => ['string', 50], 'pom19' => ['int', 0, 65535], 'dbh' => ['decimal', 0, 99999.9, 1],
         'whole_status' => ['string', 4], 'branch_status' => ['string', 4],
-        'living_length' => ['decimal', 0, 999.9], 'stem_form' => ['string', 5], 'break_height' => ['decimal', 0, 999.9],
+        'living_length' => ['decimal', 0, 999.99, 2], 'stem_form' => ['string', 5], 'break_height' => ['decimal', 0, 999.99, 2],
         'leaning' => ['int', 0, 65535], 'abnormal_growth' => ['int', 0, 255], 'branch_crown' => ['int', 0, 255],
         'leaf_crown' => ['int', 0, 255], 'light' => ['int', 0, 255], 'climber' => ['string', 10],
         'climber_cover' => ['int', 0, 255], 'crown_vine' => ['int', 0, 255], 'fungi' => ['int', 0, 1],
@@ -148,6 +148,9 @@ class HistoricalDataCleaner
             }
             $blank = in_array(strtoupper($value), self::BLANKS, true)
                 || ($field === 'break_height' && strtoupper($value) === 'N');
+            if ($field === 'note' && $value === '0') {
+                $value = ''; // 備註只記 0 代表無備註
+            }
             $out[$field] = $blank && ! in_array($field, ['note', 'surveyor', 'recorder', 'photographer'], true) ? null
                 : ($value === '' ? null : $value);
         }
@@ -457,7 +460,7 @@ class HistoricalDataCleaner
 
         return match ($type[0]) {
             'int' => [$value, preg_match('/^\d+$/', $value) === 1 && (int) $value >= $type[1] && (int) $value <= $type[2], null],
-            'decimal' => [$value, preg_match('/^\d+(\.\d)?$/', $value) === 1 && (float) $value <= $type[2], null],
+            'decimal' => [$value, preg_match('/^\d+(\.\d{1,'.$type[3].'})?$/', $value) === 1 && (float) $value <= $type[2], null],
             'string' => [$value, mb_strlen($value) <= $type[1], null],
             'date' => $this->convertDate($value),
             default => [$value, true, null],
@@ -544,7 +547,8 @@ class HistoricalDataCleaner
         $normalize = function (?string $value) use ($field): string {
             $value = strtoupper(str_replace(' ', '', self::norm($value)));
 
-            return in_array($value, self::BLANKS, true) || ($field === 'break_height' && $value === 'N') ? '' : $value;
+            return in_array($value, self::BLANKS, true) || ($field === 'break_height' && $value === 'N')
+                || ($field === 'note' && $value === '0') ? '' : $value;
         };
 
         return $normalize($current) === $normalize($expected);

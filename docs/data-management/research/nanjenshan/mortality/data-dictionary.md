@@ -127,9 +127,9 @@ NanI 2026 的「Note2025」是預印的前次備註，存入 `previous_note`，�
 | 觀察欄位 | 型態 | 說明 |
 | --- | --- | --- |
 | `whole_status`、`branch_status` | varchar(4) | `A`、`D1`…、`M1`… |
-| `living_length` | decimal(4,1) | m |
+| `living_length` | decimal(5,2) | m；顯示時不補 0 |
 | `stem_form` | varchar(5) | S、B、U、P、U/B、P/B |
-| `break_height` | decimal(4,1) | m；S、P、U 為 NULL（顯示 N） |
+| `break_height` | decimal(5,2) | m；顯示時不補 0；S、P、U 為 NULL（顯示 N） |
 | `leaning` | smallint unsigned | ° |
 | `abnormal_growth`、`branch_crown`、`leaf_crown`、`direct_light`、`climber_cover`、`crown_vine_cover` | tinyint unsigned | % |
 | `climber_type` | varchar(10) | L、V、S、N 及組合 |

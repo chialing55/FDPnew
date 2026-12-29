@@ -96,6 +96,10 @@ it('imports the ten raw files into raw, cleaned and formal tables', function () 
     expect($db->table('trees')->pluck('spcode')->all())->toBe(['SAPDIS', 'SAPDIS']);
     expect($db->table('stem_records')->where('created_by', 7)->count())->toBe(10);
 
+    expect(HistoricalImportService::counts())->toMatchArray(['cleaned' => 10])
+        ->and(HistoricalImportService::counts()['raw']['NanI_2023'])->toBe(1)
+        ->and(HistoricalImportService::counts()['cleaned_by_file']['NanI_2023'])->toBe(1);
+
     // 重新上傳會整批取代
     app(HistoricalImportService::class)->import(njsFiles(), 7);
     expect($db->table('stem_records')->count())->toBe(10);

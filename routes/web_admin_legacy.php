@@ -143,6 +143,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         Route::get('/documents', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'documents')->name('documents');
         Route::get('/upload', [NanjenshanMortalityUploadController::class, 'show'])->middleware('admin')->name('upload');
         Route::post('/upload', [NanjenshanMortalityUploadController::class, 'store'])->middleware('admin')->name('upload.store');
+        Route::get('/upload/cleaning', [NanjenshanMortalityUploadController::class, 'cleaning'])->middleware('admin')->name('cleaning');
         Route::get('/entry', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'entry')->name('entry');
         Route::get('/process', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'process')->middleware('admin')->name('process');
         Route::get('/viewer', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'viewer')->name('viewer');

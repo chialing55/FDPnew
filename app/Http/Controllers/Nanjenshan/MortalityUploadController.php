@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Nanjenshan;
 
 use App\Http\Controllers\Controller;
+use App\Services\NjsMortality\CleaningSummary;
 use App\Services\NjsMortality\HistoricalImportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -14,13 +15,25 @@ class MortalityUploadController extends Controller
 {
     public function show(): View
     {
-        return view('pages.nanjenshan.mortality.workspace', [
+        return $this->page('upload');
+    }
+
+    /** 清理規則說明：各規則處理筆數、刪除與補上的資料列。 */
+    public function cleaning(CleaningSummary $summary): View
+    {
+        return $this->page('cleaning', ['summary' => $summary->build()]);
+    }
+
+    private function page(string $uploadPage, array $data = []): View
+    {
+        return view('pages.nanjenshan.mortality.workspace', $data + [
             'site' => 'nanjenshan',
             'module' => 'mortality',
             'siteName' => '南仁山',
             'sitec' => '南仁山',
             'project' => '樹木健康',
             'page' => 'upload',
+            'uploadPage' => $uploadPage,
             'user' => auth()->user()?->name ?? '',
             'counts' => HistoricalImportService::counts(),
         ]);
@@ -49,7 +62,7 @@ class MortalityUploadController extends Controller
         }
 
         return back()->with('status', sprintf(
-            '匯入完成：原始資料 %s 筆；修改後資料 %s 筆（修改紀錄 %s 筆）；正式資料植株 %s 株、分枝 %s 個、年度記錄 %s 筆；新增研究物種連結 %s 筆。',
+            '匯入完成：原始資料 %s 筆；清理後資料 %s 筆（修改紀錄 %s 筆）；正式資料植株 %s 株、分枝 %s 個、年度記錄 %s 筆；新增研究物種連結 %s 筆。',
             ...array_map('number_format', [
                 $result['raw'], $result['cleaned'], $result['changes'], $result['trees'], $result['stems'],
                 $result['records'], $result['linked_species'],

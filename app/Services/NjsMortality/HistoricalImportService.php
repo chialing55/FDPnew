@@ -66,9 +66,15 @@ class HistoricalImportService
                 $raw["{$plot}_{$year}"] = $db->table(self::rawTable($plot, $year))->count();
             }
         }
+        $cleaned = array_fill_keys(array_keys($raw), 0);
+        foreach ($db->table('cleaned_rows')->selectRaw('plot_code, survey_year, COUNT(*) AS total')
+            ->groupBy('plot_code', 'survey_year')->get() as $row) {
+            $cleaned["{$row->plot_code}_{$row->survey_year}"] = (int) $row->total;
+        }
 
         return [
             'raw' => $raw,
+            'cleaned_by_file' => $cleaned,
             'cleaned' => $db->table('cleaned_rows')->count(),
             'changes' => $db->table('cleaning_changes')->count(),
             'trees' => $db->table('trees')->count(),

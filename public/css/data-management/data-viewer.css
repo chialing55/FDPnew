@@ -104,6 +104,10 @@
 	overflow-wrap: anywhere;
 }
 
+.data-table-cell--nowrap {
+	white-space: nowrap;
+}
+
 .data-table-cell--actions {
 	vertical-align: middle;
 }
@@ -165,6 +169,36 @@
 
 .dataviewer-note-column {
 	min-width: 220px;
+}
+
+.dataviewer-table--vertical-headings thead tr:first-child th {
+	height: 128px;
+	padding: 4px;
+	box-sizing: border-box;
+	font-size: 11px;
+	text-align: center;
+	vertical-align: bottom;
+}
+
+/* 中文欄名每行一字往下排；不使用 writing-mode，避免部分字型直排時字元重疊。 */
+.dataviewer-table .dataviewer-heading--vertical .sortable-heading {
+	width: 1.2em;
+	line-height: 1.15;
+	white-space: normal;
+	word-break: break-all;
+}
+
+/* 英文欄名旋轉直排。 */
+.dataviewer-heading--rotated {
+	display: inline-block;
+	line-height: 1.05;
+	white-space: nowrap;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+}
+
+.dataviewer-heading--rotated .sortable-heading {
+	writing-mode: inherit;
 }
 
 .dataviewer-filter--identifier {

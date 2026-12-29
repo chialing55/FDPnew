@@ -30,7 +30,8 @@
 2. 日期欄位依調查方式顯示調查期及實際調查日期。
 3. `NULL` 顯示空白，不自行轉成其他數值或狀態。
 4. 長文字欄（例如備註）保留足夠寬度；整張表格超過畫面時由內容區水平捲動，不壓縮到無法閱讀。
-5. 欄位名稱以使用者熟悉的調查表名稱為主，資料庫欄位只在工作項目的文件中對照。
+5. 欄位多且欄名長的資料表，在表格加上 `.dataviewer-table--vertical-headings`，中文欄名外層加上 `.dataviewer-heading--vertical`（一字一行）、英文欄名加上 `.dataviewer-heading--rotated`（旋轉直排），以縮小的直排欄名減少欄寬；`X1`、`DBH` 等短代碼與備註維持橫排。
+6. 欄位名稱以使用者熟悉的調查表名稱為主，資料庫欄位只在工作項目的文件中對照。
 
 ## 四、共用元件
 
@@ -42,7 +43,7 @@
 - `livewire.partials.dataviewer-styles`：資料檢視表格共通排序按鈕樣式。
 - `livewire.partials.select-filter`：下拉選項篩選。
 - `livewire.partials.datalist-filter`：可輸入文字的建議清單篩選。
-- `livewire.partials.numeric-filter`：比較運算子與數值篩選。
+- `livewire.partials.numeric-filter`：比較運算子與數值篩選；欄位多的資料表可傳入 `'stacked' => true`，改為上下兩排以縮小欄寬。
 
 新版資料檢視分頁使用 `<x-data-table.livewire-pagination>`，與一般 Controller 清單的 `<x-data-table.pagination>` 共用 `.data-table-pagination` 外觀。小苗實驗資料檢視已完成套用；小苗調查與死亡率仍使用舊 `livewire.partials.dataviewer-pagination`，待逐頁驗收時遷移，不得以此次新增元件為由連帶修改尚未排程的頁面。
 

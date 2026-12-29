@@ -1,6 +1,6 @@
 # 南仁山樹木健康資料上傳
 
-> 文件維護日期：2026-12-23
+> 文件維護日期：2026-12-29
 
 選配且限管理員。用於歷史資料（2022–2026）一次性匯入；2027 年起調查資料以[資料輸入](data-entry.md)登打，不再上傳檔案。資料表見[資料說明](data-spec.md)與[資料字典](data-dictionary.md)。
 
@@ -15,13 +15,25 @@
 
 ## 上傳頁操作
 
-- 位置：南仁山樹木健康 → 資料上傳（`/admin/nanjenshan/mortality/upload`）。頁面顯示各 raw 表、cleaned、修改紀錄與正式資料的目前筆數。
+- 位置：南仁山樹木健康 → 資料上傳（`/admin/nanjenshan/mortality/upload`）。頁面依年度並列兩樣區清理前（raw）與清理後（cleaned）的筆數，並顯示修改紀錄與正式資料的目前筆數。
 - 一次選取 10 個檔：`Lan_2022.csv`～`Lan_2026.csv`、`NanI_2022.csv`～`NanI_2026.csv`（檔名不分大小寫；UTF-8 或 Big5；單檔上限 20 MB）。少檔、多檔、檔名不符都不受理。
 - 表頭須與該檔 raw 資料表的欄位及順序一致（同義欄名見資料字典），各列 Year 須等於檔名年度，同一檔不得有重複 TAG-b。
 - 個案修正無法套用（找不到列、原值與預期不同）時整批中止並列出前 10 筆。
 - 2026 年檔案的 `Note2025`／`Note 2025` 存入 `previous_note`。
 - 以上檢查都在寫入資料庫前完成；通過後在同一個交易內取代全部 raw、重建 cleaned 與 `cleaning_changes`、重建正式資料，任何一步失敗即全部回復。
 - 完成後回報各階段筆數及新增的研究物種連結數。
+
+### 清理規則說明頁
+
+位置：資料上傳 → 清理規則說明（`/admin/nanjenshan/mortality/upload/cleaning`，限管理員）。依目前已匯入的資料顯示：
+
+- 頁首說明框列出處理原則：與管理者討論後比對原始資料處理，或依據 xlsx 整理檔（列出完整檔名）。
+- 各年度清理前後筆數。
+- 刪除的資料列（內容取自原始資料，並列出刪除原因）與補上的資料列（內容取自清理後資料，並列出補上原因與如何補）。
+- 每項個案修正與清理規則的處理方式、Lan／NanI 筆數與修改格數；一筆指一個分枝一個年度，同一筆可被多項規則處理。
+- 格式轉換說明；備註只記 0 的筆數由原始資料計算。
+
+規則說明寫在 `app/Services/NjsMortality/CleaningSummary.php`，清理規則變動時一併更新；未列說明的代碼以代碼顯示。
 
 ### 重建限制
 
@@ -43,6 +55,7 @@
 | 項目 | 處理 |
 | --- | --- |
 | 空值記號 | `-`、`NA`、空白，以及主軸斷點距離的 `N` 轉為 NULL，屬格式轉換，不列入修改紀錄 |
+| 備註只記 `0` | 代表無備註，轉為 NULL，屬格式轉換，不列入修改紀錄 |
 | 主軸形態組合 | 依規則轉換；`B->S`、`S->B` 的原寫法移入備註 |
 | 真菌 | 2022–2024 年感染度大於 0 記 1；2025 年起真菌、昆蟲記大於 1 的數字改為 1，備註註明原值 |
 | 纏繞植物類別 | 記數字且覆蓋度為 0 改為 N（D／M 分枝除外，依下方規則轉為 NULL） |
@@ -70,10 +83,12 @@
 - `app/Services/NjsMortality/HistoricalImportService.php`：檔案檢查、raw、cleaned 寫入及正式資料重建。
 - `app/Services/NjsMortality/HistoricalDataCleaner.php`：個案修正與清理規則（不讀寫資料庫）。
 - `app/Services/NjsMortality/CaseCorrections.php`：讀取個案修正資料檔。
-- 測試：`tests/Unit/NjsMortalityHistoricalDataCleanerTest.php`、`tests/Unit/NjsMortalityHistoricalImportTest.php`。
+- `app/Services/NjsMortality/CleaningSummary.php`：清理規則說明頁的內容與筆數。
+- 測試：`tests/Unit/NjsMortalityHistoricalDataCleanerTest.php`、`tests/Unit/NjsMortalityHistoricalImportTest.php`、`tests/Unit/NjsMortalityDataviewerTest.php`（含清理規則說明頁）。
 
 ## 待辦事項
 
 - [x] 產生個案修正資料檔，並以原始檔試跑清理（不寫資料庫），全部個案可套用（2026-12-23）。
-- [ ] 決定兩位小數值（例：斷點 1.35）的處理方式。
-- [ ] 本機上傳 10 個原始檔，核對 cleaned 與 xlsx 整理結果、各類修改筆數。
+- [x] 分枝存活長度、主軸斷點離樹基距離改存至小數第二位，保留原始值（2026-12-29）。
+- [x] 本機匯入 10 個原始檔，核對 cleaned 與 xlsx 整理結果、各類修改筆數（2026-12-29）。
+- [x] 補上 Lan 7513-0 2024、2025 年觀察值，並重新匯入核對（2026-12-29）。

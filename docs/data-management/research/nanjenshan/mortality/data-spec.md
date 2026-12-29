@@ -74,9 +74,9 @@
 | `stem_id`、`survey_year` | — | 唯一鍵 |
 | `whole_status` | 整株存活狀態 | `A`、`D1`… 、`M1`…，字串 |
 | `branch_status` | 分枝存活狀態 | 同上 |
-| `living_length` | 分枝存活長度 | 小數一位；分枝 D、M 為 NULL |
+| `living_length` | 分枝存活長度 | 可輸入至小數第二位，顯示時不補 0；分枝 D、M 為 NULL |
 | `stem_form` | 主軸形態 | `S`、`B`、`U`、`P`、`U/B`、`P/B` |
-| `break_height` | 主軸斷點離樹基距離 | 小數一位；形態為 S、P、U 時為 NULL，顯示為 N |
+| `break_height` | 主軸斷點離樹基距離 | 可輸入至小數第二位，顯示時不補 0；形態為 S、P、U 時為 NULL，顯示為 N |
 | `leaning` | 主軸偏斜 | 整數（度） |
 | `abnormal_growth` | 異常增生度 | 整數 % |
 | `branch_crown` | 枝冠完整度 | 整數 % |
