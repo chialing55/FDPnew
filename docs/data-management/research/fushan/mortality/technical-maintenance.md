@@ -50,12 +50,13 @@
 
 已使用的共用資料檢視 partial：
 
-- `livewire.partials.dataviewer-pagination`
+- `livewire.partials.dataviewer-summary`、`livewire.partials.dataviewer-sortable-heading`、`livewire.partials.dataviewer-styles`
+- `<x-data-table.livewire-pagination>`
 - `livewire.partials.select-filter`
 - `livewire.partials.datalist-filter`
 - `livewire.partials.numeric-filter`
 
-本頁目前未使用 `dataviewer-summary`、`dataviewer-sortable-heading` 與 `dataviewer-styles`；表頭不可點擊排序，排序順序固定在 `MortalityDataviewer::loadData()`。共用行為及其他採用項目見[資料檢視介面規範](../../../interface-specs/data-viewer.md)。
+排序欄位白名單為 `MortalityDataviewer::SORT_COLUMNS`；預設依 map 升冪，同值再依樣區座標、census 與 `stemid`。共用行為見[資料檢視介面規範](../../../interface-specs/data-viewer.md)。
 
 ## 資料匯入大表與資料修改
 

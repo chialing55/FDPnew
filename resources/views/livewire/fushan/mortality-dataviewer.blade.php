@@ -1,236 +1,91 @@
-<div class='flex text_outbox' style='flex-direction: column; align-items: center;'>
-    @once
-        <style>
-            #fs-mortality-dataviewer-table thead tr.mortality-dataviewer-label-row th {
-                height: 128px;
-                vertical-align: bottom;
-                padding: 0 4px;
-                box-sizing: border-box;
-            }
+<div class="workspace-content-body workspace-content-body--table-width">
+    @include('livewire.partials.dataviewer-styles')
+    @php
+        // 欄位 → [欄名, 篩選方式, 篩選屬性, 選項或數值屬性]
+        $columns = [
+            'map' => ['map', 'select', 'map', $maps],
+            'year' => ['year', 'select', 'year', $yearOptions],
+            'date' => ['date', null, null, null],
+            'stemid' => ['stemid', 'datalist', 'stemid', $stemidOptions],
+            'species' => ['csp', 'datalist', 'species', $speciesOptions],
+            'qx' => ['qx', 'select', 'qx', $qxOptions],
+            'qy' => ['qy', 'select', 'qy', $qyOptions],
+            'dbh' => ['DBH', 'numeric', 'dbhOperator', 'dbhValue'],
+            'status' => ['Status', 'select', 'status', $statusOptions],
+            'mode' => ['Mode', 'select', 'mode', $modeOptions],
+            'living_length' => ['Living length', null, null, null],
+            'branches' => ['Branches', 'numeric', 'branchesOperator', 'branchesValue'],
+            'illumination' => ['Illumination', 'select', 'illumination', $illuminationOptions],
+            'leaning' => ['Leaning', null, null, null],
+            'liana' => ['Liana', 'select', 'liana', $lianaOptions],
+            'fungi' => ['Fungi', 'select', 'fungi', $fungiOptions],
+            'wounded_stem' => ['Wounded stem', 'select', 'woundedStem', $woundedStemOptions],
+            'deformity' => ['Deformity', 'select', 'deformity', $deformityOptions],
+            'rotten' => ['Rotten', 'select', 'rotten', $rottenOptions],
+            'leaves' => ['Leaves', 'numeric', 'leavesOperator', 'leavesValue'],
+            'leaf_damage' => ['Leaf damage', 'select', 'leafDamage', $leafDamageOptions],
+            'comments' => ['comments', null, null, null],
+        ];
+    @endphp
 
-            #fs-mortality-dataviewer-table .mortality-dataviewer-header {
-                height: 128px;
-                display: flex;
-                align-items: flex-end;
-                justify-content: center;
-                overflow: hidden;
-                padding: 0;
-                box-sizing: border-box;
-            }
-
-            #fs-mortality-dataviewer-table .mortality-dataviewer-header-text {
-                writing-mode: vertical-rl;
-                transform: rotate(180deg);
-                white-space: nowrap;
-                line-height: 1.05;
-                display: inline-block;
-                font-weight: 500;
-                font-size: 11px;
-            }
-
-            #fs-mortality-dataviewer-table thead tr.mortality-dataviewer-filter-row td {
-                vertical-align: top;
-            }
-        </style>
-    @endonce
-    <div class='text_box' style='margin: 0 auto;'>
-        <div class="loading-container" wire:loading.class="visible">
-            <div class="loading-spinner"></div>
-        </div>
-        <h2>死亡率調查資料檢視<span style="margin-left: 20px ; font-weight: 500; font-size: 70%;">最新調查年份：{{ $latestSurveyYear }}</span><span style="margin-left: 20px ; font-weight: 500; font-size: 70%;">共 {{ $total }} 筆</span></h2>
+    <section class="text_box workspace-grid-panel--table-width">
+        <div class="loading-container" wire:loading.class="visible"><div class="loading-spinner"></div></div>
+        @include('livewire.partials.dataviewer-summary', [
+            'title' => '死亡率調查資料檢視',
+            'latestLabel' => '最新調查年度', 'latestValue' => $latestSurveyYear, 'total' => $total,
+        ])
         <hr>
-        @include('livewire.partials.dataviewer-pagination')
-        <table
-            id='fs-mortality-dataviewer-table'
-            class='tablesorter'
-            wire:key="fs-mortality-dataviewer-{{ md5($map) }}-{{ $year }}-{{ md5($stemid) }}-{{ md5($species) }}-{{ $status }}-{{ $mode }}-{{ $page }}-{{ count($data) }}"
-        >
-            <thead>
-                @php
-                    $headers = [
-                        'map',
-                        'year',
-                        'date',
-                        'stemid',
-                        'csp',
-                        'qx',
-                        'qy',
-                        'DBH',
-                        'Status',
-                        'Mode',
-                        'Living length',
-                        'Branches',
-                        'Illumination',
-                        'Leaning',
-                        'Liana',
-                        'Fungi',
-                        'Wounded stem',
-                        'Deformity',
-                        'Rotten',
-                        'Leaves',
-                        'Leaf damage',
-                        'comments',
-                    ];
-                @endphp
-                <tr class="mortality-dataviewer-label-row">
-                    @foreach($headers as $header)
-                        <th @if($header === 'comments') style='width: 240px;' @endif>
-                            <div class="mortality-dataviewer-header">
-                                <span class="mortality-dataviewer-header-text">{{ $header }}</span>
-                            </div>
-                        </th>
-                    @endforeach
-                </tr>
-                <tr class="mortality-dataviewer-filter-row">
-                    <td>
-                        @include('livewire.partials.select-filter', ['model' => 'map', 'options' => $maps])
-                    </td>
-                    <td>
-                        @include('livewire.partials.select-filter', ['model' => 'year', 'options' => $yearOptions])
-                    </td>
-                    <td></td>
-                    <td>
-                        @include('livewire.partials.datalist-filter', [
-                            'model' => 'stemid',
-                            'options' => $stemidOptions,
-                            'listId' => 'mortality-stemid-options',
-                            'width' => '92px',
-                        ])
-                    </td>
-                    <td>
-                        @include('livewire.partials.datalist-filter', [
-                            'model' => 'species',
-                            'options' => $speciesOptions,
-                            'listId' => 'mortality-species-options',
-                            'width' => '120px',
-                        ])
-                    </td>
-                    <td>
-                        @include('livewire.partials.select-filter', ['model' => 'qx', 'options' => $qxOptions])
-                    </td>
-                    <td>
-                        @include('livewire.partials.select-filter', ['model' => 'qy', 'options' => $qyOptions])
-                    </td>
-                    <td>
-                        @include('livewire.partials.numeric-filter', ['operatorModel' => 'dbhOperator', 'valueModel' => 'dbhValue'])
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='status' wire:change="setFilter('status', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($statusOptions as $statusOption)
-                                <option value="{{ $statusOption }}">{{ $statusOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='mode' wire:change="setFilter('mode', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($modeOptions as $modeOption)
-                                <option value="{{ $modeOption }}">{{ $modeOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td></td>
-                    <td>
-                        @include('livewire.partials.numeric-filter', ['operatorModel' => 'branchesOperator', 'valueModel' => 'branchesValue'])
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='illumination' wire:change="setFilter('illumination', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($illuminationOptions as $illuminationOption)
-                                <option value="{{ $illuminationOption }}">{{ $illuminationOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td></td>
-                    <td>
-                        <select class="fs100" wire:model='liana' wire:change="setFilter('liana', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($lianaOptions as $lianaOption)
-                                <option value="{{ $lianaOption }}">{{ $lianaOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='fungi' wire:change="setFilter('fungi', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($fungiOptions as $fungiOption)
-                                <option value="{{ $fungiOption }}">{{ $fungiOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='woundedStem' wire:change="setFilter('woundedStem', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($woundedStemOptions as $woundedStemOption)
-                                <option value="{{ $woundedStemOption }}">{{ $woundedStemOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='deformity' wire:change="setFilter('deformity', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($deformityOptions as $deformityOption)
-                                <option value="{{ $deformityOption }}">{{ $deformityOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='rotten' wire:change="setFilter('rotten', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($rottenOptions as $rottenOption)
-                                <option value="{{ $rottenOption }}">{{ $rottenOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td>
-                        @include('livewire.partials.numeric-filter', ['operatorModel' => 'leavesOperator', 'valueModel' => 'leavesValue'])
-                    </td>
-                    <td>
-                        <select class="fs100" wire:model='leafDamage' wire:change="setFilter('leafDamage', $event.target.value)">
-                            <option value="all">all</option>
-                            @foreach($leafDamageOptions as $leafDamageOption)
-                                <option value="{{ $leafDamageOption }}">{{ $leafDamageOption }}</option>
-                            @endforeach
-                        </select>
-                    </td>
-                    <td></td>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($data as $row)
-                    @php
-                        $isNewMap = !$loop->first && ($row['map'] !== $data[$loop->index - 1]['map']);
-                    @endphp
-                    <tr
-                        wire:key="fs-mortality-row-{{ $row['id'] }}"
-                        @if($isNewMap) style="border-top: 3px solid #6f7f18;" @endif
-                    >
-                        <td>{{ $row['map'] }}</td>
-                        <td>{{ $row['year'] }}</td>
-                        <td>{{ $row['date'] }}</td>
-                        <td>{{ $row['stemid'] }}</td>
-                        <td>{{ $row['species'] }}</td>
-                        <td>{{ $row['qx'] }}</td>
-                        <td>{{ $row['qy'] }}</td>
-                        <td>{{ $row['dbh'] }}</td>
-                        <td>{{ $row['status'] }}</td>
-                        <td>{{ $row['mode'] }}</td>
-                        <td>{{ $row['living_length'] }}</td>
-                        <td>{{ $row['branches'] }}</td>
-                        <td>{{ $row['illumination'] }}</td>
-                        <td>{{ $row['leaning'] }}</td>
-                        <td>{{ $row['liana'] }}</td>
-                        <td>{{ $row['fungi'] }}</td>
-                        <td>{{ $row['wounded_stem'] }}</td>
-                        <td>{{ $row['deformity'] }}</td>
-                        <td>{{ $row['rotten'] }}</td>
-                        <td>{{ $row['leaves'] }}</td>
-                        <td>{{ $row['leaf_damage'] }}</td>
-                        <td>{{ $row['comments'] }}</td>
+        <div class="dataviewer-help">stemid 與種類可輸入部分文字查詢；點選欄名可排序，csp 與 comments 除外。</div>
+        <x-data-table.livewire-pagination :per-page="$perPage" :total="$total" :page="$page" :total-pages="$totalPages" />
+
+        <div class="data-table-wrap">
+            <table id="fs-mortality-dataviewer-table" class="tablesorter dataviewer-table dataviewer-table--vertical-headings">
+                <thead>
+                    <tr>
+                        @foreach ($columns as $field => [$label])
+                            <th @class(['dataviewer-note-column' => $field === 'comments'])>
+                                @if (in_array($field, ['species', 'comments'], true))
+                                    {{ $label }}
+                                @else
+                                    <span @class(['dataviewer-heading--rotated' => strlen($label) > 4 && $field !== 'stemid'])>
+                                        @include('livewire.partials.dataviewer-sortable-heading', ['field' => $field, 'label' => $label])
+                                    </span>
+                                @endif
+                            </th>
+                        @endforeach
                     </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+                    <tr>
+                        @foreach ($columns as $field => [$label, $filter, $model, $source])
+                            <td>
+                                @if ($filter === 'select')
+                                    @include('livewire.partials.select-filter', ['model' => $model, 'options' => $source])
+                                @elseif ($filter === 'datalist')
+                                    @include('livewire.partials.datalist-filter', ['model' => $model, 'options' => $source, 'listId' => 'mortality-'.$field.'-options'])
+                                @elseif ($filter === 'numeric')
+                                    @include('livewire.partials.numeric-filter', ['operatorModel' => $model, 'valueModel' => $source, 'stacked' => true])
+                                @endif
+                            </td>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($data as $row)
+                        @php
+                            $isNewMap = !$loop->first && $sortField === 'map' && $row['map'] !== $data[$loop->index - 1]['map'];
+                        @endphp
+                        <tr wire:key="fs-mortality-row-{{ $row['id'] }}" @class(['dataviewer-period-start' => $isNewMap])>
+                            @foreach ($columns as $field => $definition)
+                                <td @class([
+                                    'data-table-cell--note' => $field === 'comments',
+                                    'data-table-cell--nowrap' => in_array($field, ['date', 'stemid', 'species'], true),
+                                ])>{{ $row[$field] }}</td>
+                            @endforeach
+                        </tr>
+                    @empty
+                        <tr><td class="data-table-empty" colspan="{{ count($columns) }}">目前沒有符合條件的資料。</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>

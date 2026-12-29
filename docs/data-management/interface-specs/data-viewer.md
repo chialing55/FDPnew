@@ -45,7 +45,7 @@
 - `livewire.partials.datalist-filter`：可輸入文字的建議清單篩選。
 - `livewire.partials.numeric-filter`：比較運算子與數值篩選；欄位多的資料表可傳入 `'stacked' => true`，改為上下兩排以縮小欄寬。
 
-新版資料檢視分頁使用 `<x-data-table.livewire-pagination>`，與一般 Controller 清單的 `<x-data-table.pagination>` 共用 `.data-table-pagination` 外觀。小苗實驗資料檢視已完成套用；小苗調查與死亡率仍使用舊 `livewire.partials.dataviewer-pagination`，待逐頁驗收時遷移，不得以此次新增元件為由連帶修改尚未排程的頁面。
+新版資料檢視分頁使用 `<x-data-table.livewire-pagination>`，與一般 Controller 清單的 `<x-data-table.pagination>` 共用 `.data-table-pagination` 外觀。小苗實驗與死亡率資料檢視已完成套用；小苗調查仍使用舊 `livewire.partials.dataviewer-pagination`，待逐頁驗收時遷移，不得以此次新增元件為由連帶修改尚未排程的頁面。
 
 資料表的 join、欄位與業務規則仍放在各自 Livewire Component；只有可跨工作項目穩定共用的畫面行為才抽成 partial，避免形成包含大量條件判斷的單一元件。
 

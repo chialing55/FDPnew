@@ -8,6 +8,10 @@
 - 資料上傳頁的筆數表改為清理前後並列；新增「清理規則說明」頁（限管理員），列出處理原則與依據檔案、各規則處理筆數，以及刪除與補上的資料列及其原因。見[資料上傳](research/nanjenshan/mortality/data-upload.md#清理規則說明頁)。
 - 新增資料檢視：以樣區分頁籤檢視清理後資料，可依年度、編號、座標等篩選，也可只看單一年度或單一編號。見[資料檢視](research/nanjenshan/mortality/data-viewer.md)。
 
+### 福山死亡率
+
+- 資料檢視改用公版：寬表格在卡片內水平捲動，不再超出畫面；較長的欄名直排，除 csp 與 comments 外點選欄名可排序，分頁改用共用元件。見[資料檢視](research/fushan/mortality/data-viewer.md)。
+
 ### 資料檢視共用介面
 
 - 新增直排縮小欄名、短文字不折行樣式，數值篩選可改為上下兩排，供欄位多的資料表縮小欄寬。見[資料檢視介面規範](interface-specs/data-viewer.md)。

@@ -8,6 +8,30 @@ use Livewire\Component;
 
 class MortalityDataviewer extends Component
 {
+    /** 可排序欄位 → 資料庫欄位；中文種名來自另一資料庫，comments 為合併文字，不提供排序。 */
+    private const SORT_COLUMNS = [
+        'map' => 'cr.map',
+        'year' => 'c.survey_year',
+        'date' => 'cr.date',
+        'stemid' => 'cr.stemid',
+        'qx' => 'b.qx',
+        'qy' => 'b.qy',
+        'dbh' => 'cr.dbh',
+        'status' => 'cr.status',
+        'mode' => 'cr.mode',
+        'living_length' => 'cr.living_length',
+        'branches' => 'cr.branches',
+        'illumination' => 'cr.illumination',
+        'leaning' => 'cr.leaning',
+        'liana' => 'cr.liana',
+        'fungi' => 'cr.fungi',
+        'wounded_stem' => 'cr.wounded_stem',
+        'deformity' => 'cr.deformity',
+        'rotten' => 'cr.rotten',
+        'leaves' => 'cr.leaves',
+        'leaf_damage' => 'cr.leaf_damage',
+    ];
+
     public $user;
     public $site;
     public array $data = [];
@@ -53,6 +77,8 @@ class MortalityDataviewer extends Component
     public int $total = 0;
     public int $totalPages = 1;
     public string $latestSurveyYear = "尚無資料";
+    public string $sortField = 'map';
+    public string $sortDirection = 'asc';
 
     public function mount($user = null, $site = null): void
     {
@@ -61,44 +87,6 @@ class MortalityDataviewer extends Component
 
         $this->latestSurveyYear = $this->loadLatestSurveyYear();
         $this->search();
-    }
-
-
-    public function setFilter(string $property, $value): void
-    {
-        if (!in_array($property, $this->filterProperties(), true) || !property_exists($this, $property)) {
-            return;
-        }
-
-        $this->{$property} = trim((string) $value);
-        $this->search();
-    }
-
-    private function filterProperties(): array
-    {
-        return [
-            'map',
-            'year',
-            'stemid',
-            'species',
-            'qx',
-            'qy',
-            'status',
-            'mode',
-            'illumination',
-            'liana',
-            'fungi',
-            'woundedStem',
-            'deformity',
-            'rotten',
-            'leafDamage',
-            'dbhOperator',
-            'dbhValue',
-            'branchesOperator',
-            'branchesValue',
-            'leavesOperator',
-            'leavesValue',
-        ];
     }
 
     public function search(): void
@@ -131,6 +119,23 @@ class MortalityDataviewer extends Component
         $this->loadData();
     }
 
+    public function sortBy(string $field): void
+    {
+        if (!array_key_exists($field, self::SORT_COLUMNS)) {
+            return;
+        }
+
+        $this->sortDirection = $this->sortField === $field && $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        $this->sortField = $field;
+        $this->page = 1;
+        $this->loadData();
+    }
+
+    public function sortIndicator(string $field): string
+    {
+        return $this->sortField === $field ? ($this->sortDirection === 'asc' ? ' ▲' : ' ▼') : '';
+    }
+
     private function loadLatestSurveyYear(): string
     {
         $latestCensus = DB::connection("fs_mortality")
@@ -159,8 +164,12 @@ class MortalityDataviewer extends Component
         $this->totalPages = max(1, (int) ceil($this->total / $this->perPage));
         $this->page = max(1, min($this->page, $this->totalPages));
 
+        $sortColumn = self::SORT_COLUMNS[$this->sortField] ?? 'cr.map';
+
+        // 未指定排序時為 map 升冪，同值再依樣區座標、census 與 stemid
         $rows = $query
-            ->orderBy('cr.map')
+            ->orderBy($sortColumn, $this->sortDirection === 'desc' ? 'desc' : 'asc')
+            ->when($sortColumn !== 'cr.map', fn ($query) => $query->orderBy('cr.map'))
             ->orderBy('b.qx')
             ->orderBy('b.qy')
             ->orderBy('b.subqx')
