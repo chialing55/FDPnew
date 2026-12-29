@@ -177,7 +177,7 @@ class RecordEditService
 
         return match ($field) {
             'stem_form' => in_array($value, RecordIssueDetector::STEM_FORMS, true) ? null : '只能填 '.implode('、', RecordIssueDetector::STEM_FORMS),
-            'climber_type' => preg_match(RecordIssueDetector::CLIMBER_PATTERN, $value) === 1 && strlen($value) <= 10 ? null : '只能填 N，或 L、V、S 及以 / 分隔的組合',
+            'climber_type' => in_array($value, RecordIssueDetector::CLIMBER_TYPES, true) ? null : '只能填 N，或 L、V、S 及以 / 分隔、不重複的組合',
             'note' => mb_strlen($value) <= 2000 ? null : '不可超過 2000 字',
             default => null,
         };

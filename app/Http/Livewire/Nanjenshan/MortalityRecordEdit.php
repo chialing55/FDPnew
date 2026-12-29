@@ -174,12 +174,12 @@ class MortalityRecordEdit extends Component
 
         return array_map(function (array $item) use ($rows, $byId, $current): array {
             $row = $byId[$item['stem_record_id']];
-            $values = array_map(fn (string $field): string => RecordEditService::FIELDS[$field].'：'.($row[$field] ?? '空白'), explode(',', $item['fields']));
+            $values = array_map(fn (string $field): string => RecordEditService::FIELDS[$field].'：'.($row[$field] ?? '空白'), $item['issue'] === RecordIssueDetector::FILLED ? ['branch_status'] : explode(',', $item['fields']));
             $conflicts = $this->conflicts($item, $rows);
 
             return $item + [
                 'values' => $conflicts === [] ? implode('，', $values) : $this->describeConflicts($row['whole_status'], $conflicts),
-                'resolved' => $item['issue'] !== RecordIssueDetector::INVALID_VALUE && ! isset($current[$item['stem_record_id'].'|'.$item['issue']]),
+                'resolved' => ! in_array($item['issue'], RecordIssueDetector::FROM_CLEANING, true) && ! isset($current[$item['stem_record_id'].'|'.$item['issue']]),
             ];
         }, app(ReviewListService::class)->itemsOfTree($this->treeId));
     }
@@ -239,9 +239,10 @@ class MortalityRecordEdit extends Component
             'whole_status' => ['整株<br>狀態', 54], 'branch_status' => ['分枝<br>狀態', 54], 'living_length' => ['存活<br>長度', 54],
             'stem_form' => ['主軸<br>形態', 70], 'break_height' => ['斷點<br>距離', 54], 'leaning' => ['主軸<br>偏斜', 54],
             'abnormal_growth' => ['異常<br>增生', 54], 'branch_crown' => ['枝冠<br>完整', 54], 'leaf_crown' => ['葉冠<br>完整', 54],
-            'direct_light' => ['直射<br>光照', 54], 'climber_type' => ['纏繞<br>類別', 54], 'climber_cover' => ['纏繞<br>覆蓋', 54],
+            'direct_light' => ['直射<br>光照', 54], 'climber_type' => ['纏繞<br>類別', 78], 'climber_cover' => ['纏繞<br>覆蓋', 54],
             'crown_vine_cover' => ['樹冠<br>被藤', 54], 'fungi' => ['真菌', 46], 'insect' => ['昆蟲', 46], 'note' => ['備註', 330],
         ];
+        $options = ['stem_form' => RecordIssueDetector::STEM_FORMS, 'climber_type' => RecordIssueDetector::CLIMBER_TYPES];
         $columns = [
             ['data' => 'branch_no', 'header' => 'b', 'width' => 40, 'readOnly' => true],
             ['data' => 'survey_year', 'header' => '年度', 'width' => 52, 'readOnly' => true],
@@ -249,7 +250,7 @@ class MortalityRecordEdit extends Component
         ];
         foreach ($headers as $field => [$header, $width]) {
             $columns[] = ['data' => $field, 'header' => $header, 'width' => $width]
-                + ($field === 'stem_form' ? ['type' => 'autocomplete', 'source' => RecordIssueDetector::STEM_FORMS, 'strict' => false, 'filter' => false] : []);
+                + (isset($options[$field]) ? ['type' => 'autocomplete', 'source' => $options[$field], 'strict' => false, 'filter' => false, 'visibleRows' => 16] : []);
         }
 
         return $columns;

@@ -11,6 +11,11 @@ class RecordIssueDetector
 
     public const INVALID_VALUE = 'invalid_value';
 
+    public const FILLED = 'filled_values';
+
+    /** 由清理紀錄列出、無法由目前資料重新檢核的問題。 */
+    public const FROM_CLEANING = [self::INVALID_VALUE, self::FILLED];
+
     public const S_BREAK_ZERO = 's_break_zero';
 
     /** 問題代碼 → 顯示名稱，依清單順序排列。 */
@@ -25,11 +30,16 @@ class RecordIssueDetector
         'climber_mismatch' => '纏繞植物類別與覆蓋度不符',
         'leaf_over_branch' => '葉冠完整度大於枝冠完整度',
         'missing_observation' => '存活分枝的主要觀察欄空白',
+        self::FILLED => '以其他年度資料補值，待確認',
     ];
 
     public const STEM_FORMS = ['S', 'B', 'U', 'P', 'U/B', 'P/B'];
 
-    public const CLIMBER_PATTERN = '/^(N|[LVS](\/[LVS])*)$/';
+    /** 纏繞植物類別的全部組合；比例高的在前，順序不同視為不同記錄。 */
+    public const CLIMBER_TYPES = [
+        'N', 'L', 'V', 'S', 'L/V', 'V/L', 'L/S', 'S/L', 'V/S', 'S/V',
+        'L/V/S', 'L/S/V', 'V/L/S', 'V/S/L', 'S/L/V', 'S/V/L',
+    ];
 
     private const REQUIRED = ['living_length', 'leaning', 'branch_crown', 'leaf_crown', 'direct_light'];
 
@@ -120,7 +130,7 @@ class RecordIssueDetector
 
         $climber = $row['climber_type'];
         $covered = $row['climber_cover'] !== null && (int) $row['climber_cover'] > 0;
-        $validClimber = $climber !== null && preg_match(self::CLIMBER_PATTERN, $climber) === 1;
+        $validClimber = in_array($climber, self::CLIMBER_TYPES, true);
         if (! $validClimber || ($climber === 'N') === $covered) {
             $issues['climber_mismatch'] = ['climber_type', 'climber_cover'];
         }

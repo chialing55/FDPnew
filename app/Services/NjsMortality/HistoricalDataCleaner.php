@@ -557,9 +557,11 @@ class HistoricalDataCleaner
         $this->log($key, $field, $old, $value, $type, $code, $reason);
     }
 
+    /** 系統加上的備註以 [] 括住，與調查者的備註區分。 */
     private function appendNote(string $key, string $text, string $type, string $code, ?string $reason): void
     {
         $old = $this->rows[$key]['values']['note'];
+        $text = "[{$text}]";
         $this->set($key, 'note', $old === null || $old === '' ? $text : "{$old}；{$text}", $type, $code, $reason);
     }
 

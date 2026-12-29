@@ -96,6 +96,28 @@ it('builds the review list once from detected issues', function () {
     expect($reviews->progress()[2026])->toBe(['items' => 5, 'pending' => 5, 'tags' => 3]);
 });
 
+it('lists rows filled with data of another year for confirmation', function () {
+    $tree = njsEditTree('1', [0 => [2022 => [], 2023 => []], 1 => [2023 => []], 2 => [2022 => []]]);
+    $db = DB::connection('njs_mortality');
+    $change = ['plot_code' => 'Lan', 'survey_year' => 2022, 'tag' => '1', 'change_type' => 'rule'];
+    foreach ([
+        [0, 'branch_status', 'revival', 'M4', '依 2023 年存活改為 A'], [0, 'living_length', 'revival_fill', null, '以 2023 年觀察值補值'],
+        [0, 'crown_vine_cover', 'revival_fill', null, '以 2023 年觀察值補值'], [2, 'whole_status', 'revival', 'D1', '依 2023 年存活改為 A'],
+    ] as [$branch, $field, $code, $old, $reason]) {
+        $db->table('cleaning_changes')->insert($change + ['branch_no' => $branch, 'field' => $field, 'code' => $code, 'old_value' => $old, 'reason' => $reason]);
+    }
+    $db->table('cleaning_changes')->insert(['survey_year' => 2023, 'branch_no' => 1, 'field' => 'row', 'code' => 'xlsx_insert', 'change_type' => 'case'] + $change);
+
+    app(ReviewListService::class)->ensureBuilt();
+    $items = $db->table('review_items')->where('issue', RecordIssueDetector::FILLED)->orderBy('id')->get();
+    expect($items->pluck('detail')->all())->toBe(['原分枝存活狀態記 M4，以 2023 年資料補', '原始檔沒有這一列，參考前後年度補上'])
+        ->and($items[0]->fields)->toBe('branch_status,living_length');
+
+    $this->actingAs((new User)->forceFill(['id' => 5, 'is_admin' => 1]));
+    Livewire::test(MortalityRecordEdit::class)->set('filterYear', '')->call('openHistorical')->assertSet('treeId', $tree)
+        ->assertSee('分枝存活狀態：A（原分枝存活狀態記 M4，以 2023 年資料補）')->assertDontSee('（已排除）');
+});
+
 it('lists stems that were broken in another year first for S with zero break height', function () {
     njsEditTree('1', [0 => [2022 => ['break_height' => 0], 2023 => []]]);
     njsEditTree('2', [0 => [2022 => ['break_height' => 0], 2023 => ['stem_form' => 'B', 'break_height' => 2]]], 'NanI');
@@ -187,6 +209,15 @@ it('validates edited cells only, rejects stale versions and other trees', functi
         ->toMatchArray(['ok' => true, 'changed' => 2]);
     expect(app(RecordEditService::class)->rows($tree)[1])->toMatchArray(['living_length' => '2.5', 'climber_type' => 'L/V']);
     expect(njsEditSave($tree, [])['changed'])->toBe(0);
+
+    // 纏繞植物類別：選單所列組合都可存，重複或其他寫法擋下
+    foreach (RecordIssueDetector::CLIMBER_TYPES as $type) {
+        expect(njsEditSave($tree, [[0, 2026, 'climber_type', $type]])['ok'])->toBeTrue();
+    }
+    foreach (['L/L', 'LV', 'N/L', '/V'] as $type) {
+        expect(njsEditSave($tree, [[0, 2026, 'climber_type', $type]])['errors'][0]['field'])->toBe('climber_type');
+    }
+    expect(RecordIssueDetector::CLIMBER_TYPES)->toHaveCount(16)->and(array_unique(RecordIssueDetector::CLIMBER_TYPES))->toHaveCount(16);
 
     $service = app(RecordEditService::class);
     expect($service->save($tree, $service->rows($tree), 'stale', 'tag', true, 1)['message'])->toContain('已被其他人修改');

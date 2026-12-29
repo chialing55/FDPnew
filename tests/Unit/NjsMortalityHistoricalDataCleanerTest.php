@@ -45,7 +45,7 @@ it('revives earlier dead records, fills observations and recounts statuses', fun
     expect($result['2022|1-0']['values'])->toMatchArray([
         'branch_status' => 'A', 'whole_status' => 'A', 'branch_crown' => '80', 'living_length' => '4',
     ]);
-    expect($result['2022|1-0']['values']['note'])->toContain('原分枝存活狀態記 D，依 2024 年存活改為 A');
+    expect($result['2022|1-0']['values']['note'])->toContain('[原分枝存活狀態記 D，依 2024 年存活改為 A]');
     expect($result['2025|1-0']['values']['branch_status'])->toBe('D1');
     expect($result['2026|1-0']['values']['branch_status'])->toBe('M2');
     expect(collect($result['2022|1-0']['changes'])->pluck('code')->unique()->values()->all())
@@ -86,13 +86,13 @@ it('applies format rules for stem form, fungi, 2022 crown vine and dead branches
     ])['rows'];
 
     expect($result['2022|4-0']['values'])->toMatchArray([
-        'stem_form' => 'S', 'fungi' => '1', 'crown_vine_cover' => null, 'note' => '舊備註；原主軸形態記 B->S',
+        'stem_form' => 'S', 'fungi' => '1', 'crown_vine_cover' => null, 'note' => '舊備註；[原主軸形態記 B->S]',
     ]);
     expect($result['2023|4-0']['values']['break_height'])->toBeNull();
-    expect($result['2024|4-0']['values'])->toMatchArray(['stem_form' => 'S', 'note' => '根露出']);
+    expect($result['2024|4-0']['values'])->toMatchArray(['stem_form' => 'S', 'note' => '[根露出]']);
     expect($result['2025|4-0']['values'])->toMatchArray(['branch_crown' => '0', 'leaf_crown' => '30']);
     expect($result['2026|4-0']['values'])->toMatchArray(['insect' => '1', 'climber_type' => 'N', 'climber_cover' => '0', 'branch_status' => 'D2']);
-    expect($result['2026|4-0']['values']['note'])->toBe('原昆蟲感染有無記 10');
+    expect($result['2026|4-0']['values']['note'])->toBe('[原昆蟲感染有無記 10]');
 });
 
 it('blanks dead branches only when the whole row has no actual record', function () {
@@ -135,7 +135,7 @@ it('moves values that do not fit the column type into the note and converts ROC 
 
     expect($result['2026|5-0']['values'])->toMatchArray([
         'break_height' => null, 'leaning' => null, 'survey_date' => '2026-03-02',
-        'note' => '原主軸斷點離樹基距離記 2.5/4；原主軸偏斜記 N',
+        'note' => '[原主軸斷點離樹基距離記 2.5/4]；[原主軸偏斜記 N]',
     ]);
 });
 
@@ -147,7 +147,7 @@ it('keeps up to two decimals for living length and break height', function () {
 
     expect($result['2026|5-0']['values'])->toMatchArray(['living_length' => '3.65', 'break_height' => '1.35', 'note' => null]);
     expect($result['2026|6-0']['values'])->toMatchArray([
-        'living_length' => '4.5', 'break_height' => null, 'note' => '原主軸斷點離樹基距離記 1.355',
+        'living_length' => '4.5', 'break_height' => null, 'note' => '[原主軸斷點離樹基距離記 1.355]',
     ]);
 });
 
@@ -162,7 +162,7 @@ it('treats a note of only 0 as empty', function () {
             'old' => '0', 'value' => '以 2023 年資料補', 'code' => 'xlsx_observation'],
     ])['rows'];
 
-    expect($result['2025|5-0']['values']['note'])->toBe('原主軸斷點離樹基距離記 2/3')
+    expect($result['2025|5-0']['values']['note'])->toBe('[原主軸斷點離樹基距離記 2/3]')
         ->and($result['2025|6-0']['values']['note'])->toBeNull()
         ->and($result['2025|7-0']['values']['note'])->toBe('以 2023 年資料補')
         ->and($result['2025|8-0']['values']['note'])->toBe('10');

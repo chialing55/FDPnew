@@ -58,7 +58,7 @@ def main(src, xdir, out):
             values = {FIELDS[c]: v for c, v in row.items() if c in FIELDS and v != ''}
             values['note'] = row.get('note', '')
             if values['note'] == '未紀錄':  # xlsx 以後一年資料補值的列，備註註明來源
-                values['note'] += f'；以 {y + 1} 年資料補'
+                values['note'] += f'；[以 {y + 1} 年資料補]'
             items.append(base | {'action': 'insert', 'values': values})
         else:
             items.append(base | {'action': 'set', 'field': field(label), 'old': old, 'value': new})

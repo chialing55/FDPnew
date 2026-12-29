@@ -43,6 +43,11 @@ class ReviewListService
                     ], implode('；', $values));
                 }
             }
+            foreach ($this->filledRows($db) as $key => [$fields, $detail]) {
+                if (isset($ids[$key])) {
+                    $items[] = self::itemValues(['record_id' => $ids[$key], 'issue' => RecordIssueDetector::FILLED, 'fields' => $fields], $detail);
+                }
+            }
             foreach (array_chunk($items, 500) as $chunk) {
                 $db->table('review_items')->insert($chunk);
             }
@@ -142,6 +147,39 @@ class ReviewListService
             ->join('stems as s', 's.id', '=', 'r.stem_id')
             ->join('trees as t', 't.id', '=', 's.tree_id')
             ->join('plots as p', 'p.id', '=', 't.plot_id');
+    }
+
+    /**
+     * 以其他年度資料補值的年度記錄：復活補值、補建列，以及備註註明補值者（Lan 7513-0、NanI 102-0256-1）。
+     *
+     * @return array<string, array{0: list<string>, 1: string}> 樣區|年度|TAG|分枝 → [補值欄位, 說明]
+     */
+    private function filledRows(Connection $db): array
+    {
+        $key = fn (object $r): string => "{$r->plot_code}|{$r->survey_year}|{$r->tag}|{$r->branch_no}";
+        $rows = [];
+        $changes = $db->table('cleaning_changes')->orderBy('id')
+            ->whereIn('code', ['revival', 'revival_fill'])->where('field', '!=', 'note')
+            ->get();
+        foreach ($changes as $change) {
+            if ($change->survey_year == 2022 && $change->field === 'crown_vine_cover') {
+                continue; // 2022 年無此欄，補值後已清空
+            }
+            $rows[$key($change)][0][] = $change->field;
+            if ($change->field === 'branch_status') {
+                $year = preg_replace('/\D+/', '', (string) $change->reason);
+                $rows[$key($change)][1] = "原分枝存活狀態記 {$change->old_value}，以 {$year} 年資料補";
+            }
+        }
+        $rows = array_filter($rows, fn (array $row): bool => isset($row[1])); // 只改整株狀態者沒有補值
+
+        $columns = array_keys(array_diff_key(RecordEditService::FIELDS, ['note' => true]));
+        $inserted = $db->table('cleaning_changes')->where('code', 'xlsx_insert')->get()->keyBy($key);
+        foreach ($db->table('cleaned_rows')->where('note', 'like', '%資料補%')->get()->keyBy($key)->union($inserted) as $k => $row) {
+            $rows[$k] ??= [$columns, $inserted->has($k) ? '原始檔沒有這一列，參考前後年度補上' : '備註註明以其他年度資料補'];
+        }
+
+        return $rows;
     }
 
     /** @return array<string, array<string, string>> 樣區|年度|TAG|分枝 → [欄位 → 原記值說明] */
