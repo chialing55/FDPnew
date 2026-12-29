@@ -14,9 +14,10 @@ class ResearchWorkspaceController extends Controller
             ->with('entryPage', $entryPage);
     }
 
-    public function nanjenshanMortality(string $page = 'documents'): View
+    public function nanjenshanMortality(string $page = 'documents', string $processPage = 'modify'): View
     {
-        return $this->workspace('nanjenshan', 'mortality', '南仁山', '樹木健康', 'pages.nanjenshan.mortality.workspace', $page);
+        return $this->workspace('nanjenshan', 'mortality', '南仁山', '樹木健康', 'pages.nanjenshan.mortality.workspace', $page)
+            ->with('processPage', $processPage);
     }
 
     public function peitungyenTree(string $page = 'documents'): View

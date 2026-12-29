@@ -15,7 +15,7 @@
 7. [調查欄位說明](field-definitions.md)
 8. [資料說明](data-spec.md)
 9. [資料字典](data-dictionary.md)
-10. [資料清理規則與人工判斷說明](data-manager-guide.md)（給資料管理員）
+10. [資料清理規則與人工判斷說明](data-manager-guide.md)（給資料管理員；系統「資料處理 → 資料修改注意事項」直接呈現此文件）
 
 ## 資料範圍
 

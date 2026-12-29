@@ -16,9 +16,9 @@ class CleaningSummary
 
     /** 個案修正：代碼 → [名稱, 說明]。先於規則套用。 */
     private const CASES = [
-        'confirmed' => ['已確認個案', '前期與管理者討論，比對原始資料後修正。'],
-        'xlsx_delete' => ['刪除資料列', 'xlsx 整理檔已刪除的資料列，明細見上方。'],
-        'xlsx_insert' => ['補上資料列', '原始檔缺少、xlsx 整理檔補上的資料列，明細見上方。'],
+        'confirmed' => ['已確認個案', '前期與管理者討論，比對原始資料後修正，明細見下方。'],
+        'xlsx_delete' => ['刪除資料列', 'xlsx 整理檔已刪除的資料列，明細見下方。'],
+        'xlsx_insert' => ['補上資料列', '原始檔缺少、xlsx 整理檔補上的資料列，明細見下方。'],
         'xlsx_status_dead' => ['存活狀態由 A 改為 D／M', '採用 xlsx 整理檔的存活狀態。'],
         'xlsx_status' => ['存活狀態', '原始檔的存活狀態空白或須人工判斷，採用 xlsx 整理檔的值。'],
         'xlsx_999' => ['999 改為實際值', '原始檔以 999 標示待查的值，採用 xlsx 整理檔的實際值。'],
@@ -75,7 +75,7 @@ class CleaningSummary
     ];
 
     /**
-     * @return array{cases: list<array>, rules: list<array>, note_zero: array<string, int>, deleted: list<array>, inserted: list<array>}
+     * @return array{cases: list<array>, rules: list<array>, note_zero: array<string, int>, confirmed: list<array>, deleted: list<array>, inserted: list<array>}
      */
     public function build(): array
     {
@@ -86,6 +86,7 @@ class CleaningSummary
             'cases' => $this->describe(self::CASES, $counts['case'] ?? []),
             'rules' => $this->describe(self::RULES, $counts['rule'] ?? []),
             'note_zero' => $this->noteZeroCounts($db),
+            'confirmed' => $this->confirmedChanges($db),
             'deleted' => $this->deletedRows($db),
             'inserted' => $this->insertedRows($db),
         ];
@@ -145,6 +146,18 @@ class CleaningSummary
         }
 
         return $counts;
+    }
+
+    /** 已確認個案的修正明細，一格一列。 */
+    private function confirmedChanges(Connection $db): array
+    {
+        return $db->table('cleaning_changes')->where('code', 'confirmed')
+            ->orderBy('plot_code')->orderBy('survey_year')->orderBy('tag')->orderBy('branch_no')->orderBy('id')->get()
+            ->map(fn (object $change): array => [
+                'plot' => $change->plot_code, 'stem' => "{$change->tag}-{$change->branch_no}", 'year' => $change->survey_year,
+                'field' => RecordEditService::FIELDS[$change->field] ?? $change->field,
+                'old' => $change->old_value ?? '空白', 'new' => $change->new_value ?? '空白',
+            ])->all();
     }
 
     /** 刪除的資料列，內容取自原始資料。 */

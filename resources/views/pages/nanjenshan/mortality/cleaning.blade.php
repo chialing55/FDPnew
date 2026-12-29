@@ -13,7 +13,7 @@
                     </ul>
                 </li>
             </ol>
-            <p>上傳時先套用個案修正，再依序執行清理規則；兩者衝突時以規則結果為準。原始資料另外逐列保存，不受清理影響。</p>
+            <p>上傳時依序處理：1. 格式轉換；2. 個案修正（修改、刪除、補上）；3. 清理規則。個案修正後的資料也會再經過清理規則，兩者衝突時以規則結果為準。原始資料另外逐列保存，不受清理影響。</p>
             <p>筆數為目前已匯入資料的處理結果。一筆指一個分枝一個年度的資料列，同一筆可能被多項規則處理。</p>
         </section>
     </x-workspace-page-header>
@@ -29,7 +29,47 @@
             @include('pages.nanjenshan.mortality.partials.count-table')
         </section>
 
-        @foreach (['deleted' => '刪除的資料列', 'inserted' => '補上的資料列'] as $key => $title)
+        <section class="text_box workspace-card-grid__item--full">
+            <h2>1. 格式轉換</h2>
+            <hr>
+            <p>只統一寫法、不改變內容，不列入修改紀錄。</p>
+            <ul>
+                <li><code>-</code>、<code>NA</code> 及主軸斷點距離的 <code>N</code> 改為空白。</li>
+                <li>備註只記 <code>0</code> 代表無備註，改為空白：Lan {{ number_format($summary['note_zero']['Lan']) }} 筆、NanI {{ number_format($summary['note_zero']['NanI']) }} 筆。</li>
+                <li>去除前後空白與小數末尾多餘的 0。</li>
+            </ul>
+        </section>
+
+        @include('pages.nanjenshan.mortality.partials.cleaning-items', ['title' => '2. 個案修正', 'items' => $summary['cases']])
+
+        <section class="text_box workspace-card-grid__item--full">
+            <h2>2-1. 已確認個案明細（{{ collect($summary['confirmed'])->unique(fn ($row) => $row['plot'].$row['stem'].$row['year'])->count() }} 筆）</h2>
+            <hr>
+            <p>前期與管理者討論，比對原始資料後修正，一格一列。修正後仍無法存入欄位的值（例：斷點 <code>2.5/4</code>），另依清理規則移入備註，於資料修改逐筆處理。</p>
+            <div class="data-table-wrap">
+                <table class="tablesorter">
+                    <thead>
+                        <tr><th>樣區</th><th>編號</th><th>年度</th><th>欄位</th><th>原值</th><th>修正後</th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($summary['confirmed'] as $row)
+                            <tr>
+                                <td>{{ $row['plot'] }}</td>
+                                <td>{{ $row['stem'] }}</td>
+                                <td>{{ $row['year'] }}</td>
+                                <td>{{ $row['field'] }}</td>
+                                <td>{{ $row['old'] }}</td>
+                                <td>{{ $row['new'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td class="data-table-empty" colspan="6">目前沒有資料。</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        @foreach (['deleted' => '2-2. 刪除的資料列', 'inserted' => '2-3. 補上的資料列'] as $key => $title)
             <section class="text_box workspace-card-grid__item--full">
                 <h2>{{ $title }}（{{ count($summary[$key]) }} 筆）</h2>
                 <hr>
@@ -69,40 +109,6 @@
             </section>
         @endforeach
 
-        @foreach (['cases' => '個案修正', 'rules' => '清理規則（依執行順序）'] as $key => $title)
-            <section class="text_box workspace-card-grid__item--full">
-                <h2>{{ $title }}</h2>
-                <hr>
-                <div class="data-table-wrap">
-                    <table class="tablesorter">
-                        <thead>
-                            <tr><th>項目</th><th>處理方式</th><th>Lan 筆數</th><th>NanI 筆數</th><th>修改格數</th></tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($summary[$key] as $item)
-                                <tr>
-                                    <td>{{ $item['title'] }}</td>
-                                    <td>{{ $item['description'] }}</td>
-                                    <td>{{ number_format($item['rows']['Lan']) }}</td>
-                                    <td>{{ number_format($item['rows']['NanI']) }}</td>
-                                    <td>{{ in_array($item['code'], ['xlsx_delete', 'xlsx_insert'], true) ? '整列' : number_format($item['cells']) }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        @endforeach
-
-        <section class="text_box workspace-card-grid__item--full">
-            <h2>格式轉換</h2>
-            <hr>
-            <p>只統一寫法、不改變內容，不列入修改紀錄。</p>
-            <ul>
-                <li><code>-</code>、<code>NA</code> 及主軸斷點距離的 <code>N</code> 改為空白。</li>
-                <li>備註只記 <code>0</code> 代表無備註，改為空白：Lan {{ number_format($summary['note_zero']['Lan']) }} 筆、NanI {{ number_format($summary['note_zero']['NanI']) }} 筆。</li>
-                <li>去除前後空白與小數末尾多餘的 0。</li>
-            </ul>
-        </section>
+        @include('pages.nanjenshan.mortality.partials.cleaning-items', ['title' => '3. 清理規則（依執行順序）', 'items' => $summary['rules']])
     </div>
 </div>

@@ -100,6 +100,7 @@ it('summarises cleaning counts with deleted and inserted rows', function () {
         $db->table('cleaning_changes')->insert($change + ['cleaned_row_id' => $cleanedId, 'field' => $field, 'change_type' => 'rule', 'code' => 'dead_obs_zero']);
     }
     $db->table('cleaning_changes')->insert($change + ['cleaned_row_id' => $cleanedId, 'field' => 'note', 'change_type' => 'rule', 'code' => 'new_rule']);
+    $db->table('cleaning_changes')->insert($change + ['cleaned_row_id' => $cleanedId, 'field' => 'climber_type', 'old_value' => null, 'new_value' => 'N', 'change_type' => 'case', 'code' => 'confirmed']);
 
     $summary = app(CleaningSummary::class)->build();
     $rules = array_column($summary['rules'], null, 'code');
@@ -107,6 +108,8 @@ it('summarises cleaning counts with deleted and inserted rows', function () {
         ->and($rules['revival']['cells'])->toBe(0)
         ->and($rules)->toHaveKey('new_rule')
         ->and($summary['note_zero'])->toBe(['Lan' => 1, 'NanI' => 0])
+        ->and($summary['confirmed'])->toHaveCount(1)
+        ->and($summary['confirmed'][0])->toMatchArray(['field' => '纏繞植物類別', 'old' => '空白', 'new' => 'N'])
         ->and($summary['deleted'])->toHaveCount(1)
         ->and($summary['deleted'][0])->toMatchArray(['stem' => '53145-2', 'year' => 2022, 'species' => '島榕', 'note' => '支柱根', 'reason' => '支柱根，不是分枝'])
         ->and($summary['inserted'][0])->toMatchArray(['stem' => '96122-0', 'branch' => 'D2', 'note' => '見綁標無牌'])

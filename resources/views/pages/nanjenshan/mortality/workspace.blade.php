@@ -10,13 +10,14 @@
     ];
     $entryPage = 'note';
     $processNavItems = [
-        ['key' => 'modify', 'label' => '資料修改', 'class' => 'list41', 'url' => route('admin.nanjenshan.mortality.process'), 'admin' => true],
+        ['key' => 'note', 'label' => '資料修改注意事項', 'class' => 'list41', 'url' => route('admin.nanjenshan.mortality.process.note'), 'admin' => true],
+        ['key' => 'modify', 'label' => '資料修改', 'class' => 'list42', 'url' => route('admin.nanjenshan.mortality.process'), 'admin' => true],
     ];
-    $processPage = 'modify';
+    $processPage = $processPage ?? 'modify';
 @endphp
 
 @section('js')
-    @if ($page === 'process')
+    @if ($page === 'process' && $processPage === 'modify')
         <script src="{{ asset('/js/data-entry-grid.js') }}?v={{ filemtime(public_path('js/data-entry-grid.js')) }}"></script>
         <script src="{{ asset('/js/nanjenshan-mortality-edit.js') }}?v={{ filemtime(public_path('js/nanjenshan-mortality-edit.js')) }}"></script>
     @endif
@@ -34,6 +35,8 @@
         @include('pages.nanjenshan.mortality.upload')
     @elseif ($page === 'entry')
         @include('pages.nanjenshan.mortality.entry-note')
+    @elseif ($page === 'process' && $processPage === 'note')
+        @include('pages.nanjenshan.mortality.process-note')
     @elseif ($page === 'process')
         @livewire(\App\Http\Livewire\Nanjenshan\MortalityRecordEdit::class)
     @elseif ($page === 'viewer')

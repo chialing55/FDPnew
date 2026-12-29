@@ -282,3 +282,30 @@ select {
 	box-sizing: border-box;
 	height: 28px;
 }
+
+/* 由 Markdown 文件產生的內容：覆寫特殊展示用途的全域 h3、h4 樣式。 */
+.workspace-document h3,
+.workspace-document h4 {
+	margin: 24px 0 8px;
+	font-family: inherit;
+	font-size: 1.1em;
+	font-weight: 700;
+	font-variant: normal;
+	text-decoration: none;
+	text-transform: none;
+}
+
+.workspace-document h4 {
+	margin-top: 18px;
+	font-size: 1em;
+}
+
+.workspace-document h2,
+.workspace-document h3,
+.workspace-document h4 {
+	scroll-margin-top: 16px;
+}
+
+.workspace-document .data-table-wrap {
+	margin: 10px 0;
+}

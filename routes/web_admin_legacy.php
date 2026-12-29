@@ -146,6 +146,7 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
         Route::get('/upload/cleaning', [NanjenshanMortalityUploadController::class, 'cleaning'])->middleware('admin')->name('cleaning');
         Route::get('/entry', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'entry')->name('entry');
         Route::get('/process', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'process')->middleware('admin')->name('process');
+        Route::get('/process/note', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'process')->defaults('processPage', 'note')->middleware('admin')->name('process.note');
         Route::get('/viewer', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'viewer')->name('viewer');
         Route::get('/download', [ResearchWorkspaceController::class, 'nanjenshanMortality'])->defaults('page', 'download')->middleware('project-feature:nanjenshan,mortality,download')->name('download');
     });
