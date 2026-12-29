@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
  */
 class HistoricalDataCleaner
 {
-    /** 分枝觀察欄位（raw 欄名）；復活時以復活當年補值，D／M 分枝的 0 轉為 NULL。 */
+    /** 分枝觀察欄位（raw 欄名）；復活時以復活當年補值，D／M 分枝未調查者轉為 NULL。 */
     public const OBSERVATIONS = [
         'living_length', 'stem_form', 'break_height', 'leaning', 'abnormal_growth', 'branch_crown',
         'leaf_crown', 'light', 'climber', 'climber_cover', 'crown_vine', 'fungi',
@@ -114,10 +114,11 @@ class HistoricalDataCleaner
         $this->reviveEarlierRecords();
         $this->unifyWholeStatus();
         $this->recountStatuses();
-        $this->clearZeroObservationsOfDeadBranches();
         $this->clear2022CrownVine();
+        $this->clearUnsurveyedDeadBranches();
         $this->clearUprootedBreakHeight();
         $this->convertProstrateWithSmallLeaning();
+        $this->clear2022StandingBreakHeight();
 
         $rows = [];
         foreach ($this->rows as $key => $row) {
@@ -263,7 +264,7 @@ class HistoricalDataCleaner
         foreach ($this->rows as $key => $row) {
             $values = $row['values'];
             if (in_array($this->letter($values['branch_status']), ['D', 'M'], true)) {
-                continue; // D／M 分枝的 0 由 clearZeroObservationsOfDeadBranches 轉為 NULL
+                continue; // D／M 分枝的 0 由 clearUnsurveyedDeadBranches 依整列判斷
             }
             if (is_numeric($values['climber']) && is_numeric($values['climber_cover']) && (float) $values['climber_cover'] == 0) {
                 $this->set($key, 'climber', 'N', 'rule', 'climber_numeric', '纏繞植物類別記數字且覆蓋度為 0');
@@ -314,7 +315,7 @@ class HistoricalDataCleaner
         }
     }
 
-    /** 有分枝為 A 者整株為 A；同 TAG 同年度整株狀態不一致時依分枝統一。 */
+    /** 有分枝為 A 者整株為 A；同 TAG 同年度整株狀態不一致時依分枝統一。各列一致者不修改：D 與 M 視為相同；都記 A 而分枝全為 D／M 者留待逐筆判斷。 */
     private function unifyWholeStatus(): void
     {
         $groups = [];
@@ -363,19 +364,44 @@ class HistoricalDataCleaner
         }
     }
 
-    private function clearZeroObservationsOfDeadBranches(): void
+    /**
+     * D／M 分枝看整列判斷：觀察欄只有 0、空值、待查記號 999 或纏繞植物類別 N 者視為未調查，整列（含昆蟲）轉為 NULL；
+     * 有任何其他記錄者整列保留原值，包含 0 與 N。
+     */
+    private function clearUnsurveyedDeadBranches(): void
     {
         foreach ($this->rows as $key => $row) {
-            if (! in_array($this->letter($row['values']['branch_status']), ['D', 'M'], true)) {
+            $values = $row['values'];
+            if (! in_array($this->letter($values['branch_status']), ['D', 'M'], true)) {
                 continue;
             }
-            foreach (self::OBSERVATIONS as $field) {
-                $value = $row['values'][$field];
-                if (is_numeric($value) && (float) $value == 0) {
-                    $this->set($key, $field, null, 'rule', 'dead_obs_zero', '分枝 D／M 不調查觀察欄');
+            if ($this->hasObservation($values)) {
+                if (is_numeric($values['climber']) && is_numeric($values['climber_cover']) && (float) $values['climber_cover'] == 0) {
+                    $this->set($key, 'climber', 'N', 'rule', 'climber_numeric', '纏繞植物類別記數字且覆蓋度為 0');
+                }
+
+                continue;
+            }
+            foreach ([...self::OBSERVATIONS, 'insect'] as $field) {
+                if ($values[$field] !== null) {
+                    $this->set($key, $field, null, 'rule', 'dead_obs_zero', '分枝 D／M 且整列無實際記錄，視為未調查');
                 }
             }
         }
+    }
+
+    private function hasObservation(array $values): bool
+    {
+        foreach ([...self::OBSERVATIONS, 'insect'] as $field) {
+            $value = $values[$field];
+            if ($value === null || ($field === 'climber' && $value === 'N') || (is_numeric($value) && in_array((float) $value, [0.0, 999.0], true))) {
+                continue; // 999 為待查記號，不算實際記錄
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private function clear2022CrownVine(): void
@@ -407,6 +433,24 @@ class HistoricalDataCleaner
             }
             $this->set($key, 'stem_form', $form === 'P' ? 'S' : 'B', 'rule', 'prostrate_leaning', '倒伏而偏斜小於 50°');
             $this->appendNote($key, '根露出', 'rule', 'prostrate_leaning', null);
+        }
+    }
+
+    /** 2022 年 S 的斷點記 0 多為「沒有斷點」的寫法：該分枝歷年都沒有斷折（B、U/B、P/B）者改為空白，其餘逐筆判斷。 */
+    private function clear2022StandingBreakHeight(): void
+    {
+        foreach ($this->stemSequences() as $keys) {
+            $values = $this->rows[$keys[0]]['values'];
+            if ($this->rows[$keys[0]]['survey_year'] !== 2022 || $this->letter($values['branch_status']) !== 'A'
+                || $values['stem_form'] !== 'S' || ! is_numeric($values['break_height']) || (float) $values['break_height'] != 0) {
+                continue;
+            }
+            foreach ($keys as $key) {
+                if (str_contains((string) $this->rows[$key]['values']['stem_form'], 'B')) {
+                    continue 2;
+                }
+            }
+            $this->set($keys[0], 'break_height', null, 'rule', 's_break_none_2022', '2022 年主軸形態 S 的斷點記 0，歷年無斷折');
         }
     }
 

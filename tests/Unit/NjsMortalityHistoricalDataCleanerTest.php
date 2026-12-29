@@ -66,6 +66,16 @@ it('unifies whole status by branches of the same tag', function () {
     expect($result['2024|3-1']['values']['whole_status'])->toBe('M1');
 });
 
+it('keeps a consistent whole status whether D or M differs from the branches', function () {
+    $result = njsClean([
+        njsRow(2024, '1', '0', ['whole_status' => 'D1', 'branch_status' => 'M1']),
+        njsRow(2024, '2', '0', ['whole_status' => 'M1', 'branch_status' => 'D1']),
+    ])['rows'];
+
+    expect($result['2024|1-0']['values']['whole_status'])->toBe('D1');
+    expect($result['2024|2-0']['values']['whole_status'])->toBe('M1');
+});
+
 it('applies format rules for stem form, fungi, 2022 crown vine and dead branches', function () {
     $result = njsClean([
         njsRow(2022, '4', '0', ['stem_form' => 'B->S', 'fungi' => '5', 'crown_vine' => '30', 'note' => '舊備註']),
@@ -80,9 +90,42 @@ it('applies format rules for stem form, fungi, 2022 crown vine and dead branches
     ]);
     expect($result['2023|4-0']['values']['break_height'])->toBeNull();
     expect($result['2024|4-0']['values'])->toMatchArray(['stem_form' => 'S', 'note' => '根露出']);
-    expect($result['2025|4-0']['values'])->toMatchArray(['branch_crown' => null, 'leaf_crown' => '30']);
-    expect($result['2026|4-0']['values'])->toMatchArray(['insect' => '1', 'climber_type' => null, 'branch_status' => 'D2']);
+    expect($result['2025|4-0']['values'])->toMatchArray(['branch_crown' => '0', 'leaf_crown' => '30']);
+    expect($result['2026|4-0']['values'])->toMatchArray(['insect' => '1', 'climber_type' => 'N', 'climber_cover' => '0', 'branch_status' => 'D2']);
     expect($result['2026|4-0']['values']['note'])->toBe('原昆蟲感染有無記 10');
+});
+
+it('blanks dead branches only when the whole row has no actual record', function () {
+    $dead = ['branch_status' => 'D', 'whole_status' => 'D'];
+    $result = njsClean([
+        njsRow(2025, '5', '0', $dead + ['branch_crown' => '0', 'crown_vine' => '999', 'climber' => '0', 'climber_cover' => '0', 'fungi' => '0', 'insect' => '0']),
+        njsRow(2025, '5', '1', $dead + ['climber' => 'N', 'climber_cover' => '0', 'fungi' => '0', 'branch_crown' => 'NA']),
+        njsRow(2025, '5', '2', $dead + ['stem_form' => 'B', 'climber' => 'N', 'climber_cover' => '0', 'insect' => '0']),
+        njsRow(2022, '5', '3', $dead + ['crown_vine' => '30', 'climber' => 'N', 'fungi' => '0']),
+    ])['rows'];
+
+    foreach (['2025|5-0', '2025|5-1', '2022|5-3'] as $key) {
+        expect($result[$key]['values'])->toMatchArray([
+            'branch_crown' => null, 'climber_type' => null, 'climber_cover' => null, 'fungi' => null, 'insect' => null,
+        ]);
+    }
+    expect($result['2025|5-2']['values'])->toMatchArray([
+        'stem_form' => 'B', 'climber_type' => 'N', 'climber_cover' => '0', 'insect' => '0',
+    ]);
+});
+
+it('blanks a 2022 break of 0 on standing stems that never broke', function () {
+    $standing = ['stem_form' => 'S', 'break_height' => '0'];
+    $result = njsClean([
+        njsRow(2022, '1', '0', $standing), njsRow(2023, '1', '0', ['stem_form' => 'S', 'break_height' => 'N']),
+        njsRow(2022, '2', '0', $standing), njsRow(2023, '2', '0', ['stem_form' => 'S']), njsRow(2024, '2', '0', ['stem_form' => 'B/P', 'break_height' => '2', 'leaning' => '60']),
+        njsRow(2022, '3', '0', ['stem_form' => 'S']), njsRow(2025, '3', '0', $standing),
+    ])['rows'];
+
+    expect($result['2022|1-0']['values'])->toMatchArray(['stem_form' => 'S', 'break_height' => null]);
+    expect(array_column($result['2022|1-0']['changes'], 'code'))->toBe(['s_break_none_2022']);
+    expect($result['2022|2-0']['values']['break_height'])->toBe('0');
+    expect($result['2025|3-0']['values']['break_height'])->toBe('0');
 });
 
 it('moves values that do not fit the column type into the note and converts ROC dates', function () {
