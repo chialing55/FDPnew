@@ -27,8 +27,11 @@ class SeedsWorkflowController extends Controller
 {
     use ResolvesActorAccount;
 
-    private const EDITABLE_FIELDS = [
-        'trap', 'csp', 'code', 'count', 'seeds', 'viability', 'fragments', 'sex', 'identifier', 'note',
+    private const EDITABLE_FIELDS = SeedsReviewService::RECORD_FIELDS;
+
+    private const DELETE_MESSAGES = [
+        'reason.required_if_accepted' => '請填寫刪除原因。',
+        'reason.max' => '刪除原因不可超過 200 字。',
     ];
 
     public function check(Request $request, int $census, SeedsReviewService $reviews)
@@ -167,6 +170,7 @@ class SeedsWorkflowController extends Controller
         $items = FsSeedsReviewItem::query()->where('census', $census)->with('files')->orderBy('trap')->orderBy('id')->get();
         $recordRows = FsSeedsRecord1::query()->where('census', $census)->get()->keyBy('row_uuid');
         $scan = $this->surveyScan($census);
+        $species = $dateinfo->status === 'pending_review' ? (new FushanSeedSpeciesService)->cspList() : [];
         $importBlockers = $this->importBlockers($dateinfo);
         $closeBlockers = $this->closeBlockers($dateinfo);
         // 上一週／下一週僅在尚未結案的期次間切換。
@@ -175,7 +179,7 @@ class SeedsWorkflowController extends Controller
         $nextCensus = (clone $openCensuses)->where('census', '>', $census)->min('census');
 
         return $this->view('pages.fushan.seeds_review_items', compact(
-            'dateinfo', 'items', 'recordRows', 'scan', 'importBlockers', 'closeBlockers', 'previousCensus', 'nextCensus'
+            'dateinfo', 'items', 'recordRows', 'scan', 'importBlockers', 'closeBlockers', 'previousCensus', 'nextCensus', 'species'
         ));
     }
 
@@ -193,9 +197,15 @@ class SeedsWorkflowController extends Controller
                 || ! empty($row['id']);
         })->values();
 
+        // 刪除與復原只能由各自的操作執行（須填原因）；已標記刪除的列不接受整表修改。
+        $deletedIds = FsSeedsRecord1::query()->where('census', $census)->where('admin_deleted', true)
+            ->pluck('id')->mapWithKeys(fn ($id): array => [(int) $id => true]);
         $normalized = [];
         $errors = [];
         foreach ($inputRows as $index => $row) {
+            if ($deletedIds->has((int) ($row['id'] ?? 0))) {
+                continue;
+            }
             $candidate = collect(self::EDITABLE_FIELDS)->mapWithKeys(
                 fn (string $field): array => [$field => $row[$field] ?? '']
             )->all();
@@ -210,14 +220,13 @@ class SeedsWorkflowController extends Controller
             $candidate = $validator->validated();
             $candidate['trap'] = SeedTrap::normalize($candidate['trap']);
             $candidate['id'] = isset($row['id']) && $row['id'] !== '' ? (int) $row['id'] : null;
-            $candidate['admin_deleted'] = filter_var($row['admin_deleted'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $candidate['request_sample_photo'] = filter_var($row['request_sample_photo'] ?? false, FILTER_VALIDATE_BOOLEAN);
             $normalized[] = $candidate;
         }
 
         $signs = array_count_values(array_map(
             fn (array $row): string => $this->recordSign(array_merge($row, ['census' => $census])),
-            array_filter($normalized, fn (array $row): bool => ! $row['admin_deleted'])
+            $normalized
         ));
         foreach ($signs as $sign => $count) {
             if ($count > 1) {
@@ -236,16 +245,16 @@ class SeedsWorkflowController extends Controller
             $spinfo = (new FushanSeedSpeciesService)->keyedByCsp();
             $signs = array_count_values(array_map(
                 fn (array $row): string => $this->recordSign(array_merge($row, ['census' => $census])),
-                array_filter($normalized, fn (array $row): bool => ! $row['admin_deleted'])
+                $normalized
             ));
 
             foreach ($normalized as $data) {
                 $id = $data['id'];
-                $deleted = $data['admin_deleted'];
                 $requestSamplePhoto = $data['request_sample_photo'];
-                unset($data['id'], $data['admin_deleted'], $data['request_sample_photo']);
+                unset($data['id'], $data['request_sample_photo']);
                 $row = $id ? $existing->get($id) : null;
                 abort_if($id && ! $row, 422, '包含不屬於本 census 的資料列。');
+                abort_if((bool) $row?->admin_deleted, 409, '有資料列剛被標記刪除，請重新整理頁面。');
                 $candidate = array_merge($data, ['census' => $census]);
                 $check = (new FsSeedsCheck)->check(
                     $candidate,
@@ -259,7 +268,7 @@ class SeedsWorkflowController extends Controller
                 $attributes = array_merge($checkedData, [
                     'census' => $census,
                     'checknote' => $check['checknote'],
-                    'admin_deleted' => $deleted,
+                    'admin_deleted' => false,
                 ]);
 
                 if (! $row) {
@@ -274,16 +283,7 @@ class SeedsWorkflowController extends Controller
                     $requiresScanUpdate = true;
                     continue;
                 }
-                $before = collect($row->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
-                $isChanged = collect(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->contains(
-                    fn (string $field): bool => (string) $row->{$field} !== (string) ($attributes[$field] ?? '')
-                );
-                if ($isChanged) {
-                    $row->forceFill(array_merge($attributes, [
-                        'admin_modified' => true, 'updated_id' => $actor, 'updated_at' => now(),
-                    ]))->save();
-                    $after = collect($row->fresh()->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
-                    $reviews->recordAdminChange($row, $before, $after, $actor);
+                if ($reviews->updateRow($row, $attributes, $actor)) {
                     $changed = true;
                     $requiresScanUpdate = true;
                 }
@@ -311,6 +311,71 @@ class SeedsWorkflowController extends Controller
         ]);
     }
 
+    /** 管理員審核表的「修改資料」：修改單筆工作資料，未通過基本檢查時不儲存。 */
+    public function updateRow(Request $request, int $census, int $id, SeedsReviewService $reviews)
+    {
+        $this->admin($request);
+        $dateinfo = $this->pendingDateinfo($census);
+        $input = collect(self::EDITABLE_FIELDS)->mapWithKeys(
+            fn (string $field): array => [$field => $request->input($field) ?? '']
+        )->all();
+        $input['trap'] = SeedTrap::validationValue($input['trap']);
+        $data = Validator::make($input, $this->rowRules(), [
+            'required' => '請填寫:attribute。',
+            'max.string' => ':attribute不可超過 :max 字。',
+            'trap.*' => 'Trap 不正確。',
+            'code.in' => 'Code 只能為 1 至 6。',
+            'sex.in' => '性別只能為 F、M 或 MF。',
+        ], [
+            'trap' => 'Trap', 'csp' => '種類', 'code' => 'Code', 'count' => '數量', 'seeds' => '種子數',
+            'viability' => '活性', 'fragments' => '碎片', 'sex' => '性別', 'identifier' => '鑑定者', 'note' => '備註',
+        ])->validate();
+        $data['trap'] = SeedTrap::normalize($data['trap']);
+        $data['census'] = $census;
+        $inputError = $request->boolean('input_error');
+        $actor = $this->actorAccount($request);
+
+        $changed = DB::connection('mysql2')->transaction(function () use ($id, $census, $data, $inputError, $actor, $reviews, $dateinfo): bool {
+            $rows = FsSeedsRecord1::query()->where('census', $census)->lockForUpdate()->get()->keyBy('id');
+            $row = $rows->get($id);
+            abort_unless((bool) $row, 404);
+            abort_if($row->admin_deleted, 409, '此筆資料已標記刪除，請先復原資料。');
+
+            $sign = $this->recordSign($data);
+            if ($rows->except($id)->contains(fn ($other): bool => ! $other->admin_deleted && $this->recordSign($other->toArray()) === $sign)) {
+                throw ValidationException::withMessages(['duplicates' => '同期已有相同 Trap、種類與 Code 的資料。']);
+            }
+            $check = (new FsSeedsCheck)->check($data, (new FushanSeedSpeciesService)->keyedByCsp());
+            if ($check['checknote'] !== '') {
+                throw ValidationException::withMessages(['check' => $check['checknote']]);
+            }
+
+            $attributes = collect(self::EDITABLE_FIELDS)->mapWithKeys(
+                fn (string $field): array => [$field => $check['result'][$field] ?? '']
+            )->all();
+            $item = $reviews->updateRow($row, $attributes + ['checknote' => ''], $actor);
+            if (! $item) {
+                return false;
+            }
+            $dateinfo->update(['review_started' => true]);
+            if ($inputError) {
+                $reviews->setInputError($item, true, $actor);
+            } else {
+                $dateinfo->update(['scan_status' => 'update_required']);
+            }
+
+            return true;
+        });
+        if ($changed) {
+            $reviews->syncAutomaticItems($census, $actor);
+        }
+        $message = $changed ? '已修改此筆資料。' : '資料沒有變更。';
+        // 前端成功後重新載入頁面，由頁首顯示結果。
+        $request->session()->flash('status', $message);
+
+        return response()->json(['message' => $message]);
+    }
+
     public function createRowReview(Request $request, int $census, int $id, SeedsReviewService $reviews)
     {
         $this->admin($request);
@@ -318,98 +383,63 @@ class SeedsWorkflowController extends Controller
         $data = $request->validate([
             'requires_sample_photo' => ['nullable', 'boolean'],
             'delete_record' => ['nullable', 'boolean'],
-        ]);
+        ] + $this->deleteRules('delete_record'), self::DELETE_MESSAGES);
         $actor = $this->actorAccount($request);
+        $deleteRecord = (bool) ($data['delete_record'] ?? false);
 
-        DB::connection('mysql2')->transaction(function () use ($id, $census, $data, $actor, $reviews, $dateinfo): void {
+        DB::connection('mysql2')->transaction(function () use ($id, $census, $data, $actor, $reviews, $dateinfo, $deleteRecord): void {
             $row = FsSeedsRecord1::query()->where('census', $census)->lockForUpdate()->findOrFail($id);
-            $requiresSample = (bool) ($data['requires_sample_photo'] ?? false);
-            $deleteRecord = (bool) ($data['delete_record'] ?? false);
+            abort_if($row->admin_deleted, 409, '此筆資料已標記刪除，請先復原資料。');
 
-            if ($deleteRecord && ! $row->admin_deleted) {
-                $before = collect($row->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
-                $row->forceFill([
-                    'admin_deleted' => true,
-                    'admin_modified' => true,
-                    'updated_id' => $actor,
-                    'updated_at' => now(),
-                ])->save();
-                $after = collect($row->fresh()->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
-                $reviews->recordAdminChange($row, $before, $after, $actor);
-                $dateinfo->update(['review_started' => true, 'scan_status' => 'update_required']);
-            }
-
-            if ($requiresSample) {
+            if ($deleteRecord) {
+                $reviews->deleteRow($row, $data['reason'], (bool) ($data['input_error'] ?? false), $actor);
+            } elseif ((bool) ($data['requires_sample_photo'] ?? false)) {
                 $reviews->requestSamplePhoto($row, $actor);
-            }
-
-            if (! $requiresSample && ! $deleteRecord) {
+            } else {
                 $reviews->createAdminReview($row, $actor);
             }
 
             $dateinfo->update(['review_started' => true]);
         });
-        if ((bool) ($data['delete_record'] ?? false)) {
-            // 刪除後原自動檢查條件不再成立者由系統自動確認。
+        if ($deleteRecord) {
+            // 刪除後不需再處理的檢查與待辦由系統自動確認。
             $reviews->syncAutomaticItems($census, $actor);
         }
 
-        return response()->json(['message' => '管理員審核已新增。']);
+        return response()->json(['message' => $deleteRecord ? '已標記刪除此筆資料。' : '管理員審核已新增。']);
     }
 
+    /** 標記刪除（須填原因）或復原一筆工作資料。 */
     public function toggleDelete(Request $request, int $census, int $id, SeedsReviewService $reviews): RedirectResponse
     {
         $this->admin($request);
         $dateinfo = $this->pendingDateinfo($census);
-        $row = FsSeedsRecord1::query()->where('census', $census)->findOrFail($id);
-        $restoring = $row->admin_deleted;
+        $data = $request->validate([
+            'deleted' => ['required', 'boolean'],
+        ] + $this->deleteRules('deleted'), self::DELETE_MESSAGES);
+        $deleting = (bool) $data['deleted'];
         $actor = $this->actorAccount($request);
 
-        DB::connection('mysql2')->transaction(function () use ($row, $restoring, $actor, $reviews, $census): void {
-            $before = collect($row->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all();
-            $row->update([
-                'admin_deleted' => ! $restoring,
-                'admin_modified' => true,
-                'updated_id' => $actor,
-                'updated_at' => now(),
-            ]);
-
-            if ($restoring) {
-                FsSeedsReviewItem::query()
-                    ->where('census', $census)
-                    ->where('row_uuid', $row->row_uuid)
-                    ->where('event_type', 'admin_delete')
-                    ->delete();
-
-                $hasOtherAdminChanges = FsSeedsReviewItem::query()
-                    ->where('census', $census)
-                    ->where('row_uuid', $row->row_uuid)
-                    ->where('source', 'admin')
-                    ->whereIn('event_type', ['admin_add', 'admin_change'])
-                    ->exists();
-                $row->forceFill(['admin_modified' => $hasOtherAdminChanges])->save();
-
-                return;
+        $changed = DB::connection('mysql2')->transaction(function () use ($id, $census, $data, $deleting, $actor, $reviews, $dateinfo): bool {
+            $row = FsSeedsRecord1::query()->where('census', $census)->lockForUpdate()->findOrFail($id);
+            // 其他分頁已先處理時不重複建立事件。
+            if ((bool) $row->admin_deleted === $deleting) {
+                return false;
             }
-
-            $reviews->recordAdminChange(
-                $row,
-                $before,
-                collect($row->fresh()->toArray())->only(array_merge(self::EDITABLE_FIELDS, ['admin_deleted']))->all(),
-                $actor
-            );
-        });
-        // 刪除時自動確認不再成立的檢查；復原時條件再度成立者改回待確認。
-        $reviews->syncAutomaticItems($census, $actor);
-        if ($restoring) {
-            // 復原刪除會移除刪除事件；依剩餘需更正紙本的修改重新判斷掃描檔要求。
             $dateinfo->update(['review_started' => true]);
-            $reviews->syncScanRequirement($census);
-        } else {
-            $dateinfo->update(['review_started' => true, 'scan_status' => 'update_required']);
-        }
+            $deleting
+                ? $reviews->deleteRow($row, $data['reason'], (bool) ($data['input_error'] ?? false), $actor)
+                : $reviews->restoreRow($row, $actor);
 
-        return back()->with('status', $restoring ? '已復原此筆資料，並移除原刪除審核紀錄。' : '已標記刪除。');
+            return true;
+        });
+        if (! $changed) {
+            return back()->with('status', $deleting ? '此筆資料先前已標記刪除。' : '此筆資料先前已復原。');
+        }
+        // 刪除時自動確認不需再處理的項目；復原時條件再度成立者改回待處理。
+        $reviews->syncAutomaticItems($census, $actor);
+
+        return back()->with('status', $deleting ? '已標記刪除此筆資料。' : '已復原此筆資料，並移除原刪除審核紀錄。');
     }
 
     public function requestSupplement(Request $request, int $item): RedirectResponse
@@ -713,6 +743,15 @@ class SeedsWorkflowController extends Controller
 
             return $dateinfo;
         });
+    }
+
+    /** 標記刪除時的共用欄位；$flag 為表示要刪除的欄位名稱。 */
+    private function deleteRules(string $flag): array
+    {
+        return [
+            'reason' => ["required_if_accepted:{$flag}", 'nullable', 'string', 'max:200'],
+            'input_error' => ['nullable', 'boolean'],
+        ];
     }
 
     private function rowRules(): array

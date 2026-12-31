@@ -18,7 +18,7 @@
                 @if ($readOnly)
                     <li><strong>已將資料匯入大表，故不再開放此處資料修改。</strong>若要修改資料，請至<a class="line" href="{{ route('admin.fushan.seeds.update-back-data') }}">資料修改</a>頁面。</li>
                 @endif
-                <li>淺藍色資料列為管理員已修改；紅色刪除線資料列不會匯入正式資料。</li>
+                <li>淺藍色資料列為管理員已修改；紅色刪除線資料列不會匯入正式資料@unless($readOnly)，須先復原才能修改@endunless。</li>
                 @unless ($readOnly)
                     <li>儲存時會重新執行基本欄位與種子雨資料檢查。</li>
                 @endunless
@@ -48,12 +48,14 @@
             <hr>
             @foreach($reviewItems->groupBy('row_uuid') as $rowUuid => $items)
                 @continue(!$rowUuid)
+                @php($currentRow = $rows->firstWhere('row_uuid', $rowUuid) ?? $items->first())
                 <section id="seeds-admin-review-hot-review-{{ $rowUuid }}" class="seeds-review-row-detail" hidden>
-                    <h6 class="seeds-review-row-title">Trap {{ $items->first()->trap }}｜{{ $items->first()->csp }}</h6>
+                    <h6 class="seeds-review-row-title">Trap {{ $currentRow->trap }}｜{{ $currentRow->csp }}</h6>
                     <x-fushan.seeds-review-items-table :items="$items" :census="$items->first()->census" mode="admin" :record-rows="$rows->keyBy('row_uuid')" :census-status="$dateinfo->status" />
                 </section>
             @endforeach
         </section>
+        <x-fushan.seeds-review-delete-dialog />
     @endif
 </div>
 @endsection

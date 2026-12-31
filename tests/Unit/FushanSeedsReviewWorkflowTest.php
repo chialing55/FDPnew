@@ -1020,6 +1020,50 @@ class FushanSeedsReviewWorkflowTest extends TestCase
         $this->assertStringContainsString("route('admin.fushan.seeds.reviews.items.input-error', \$item)", $table);
     }
 
+    public function test_review_table_groups_events_of_the_same_record_and_shows_delete_reason(): void
+    {
+        $make = function (int $id, string $uuid, array $attributes): FsSeedsReviewItem {
+            $item = (new FsSeedsReviewItem)->forceFill(array_merge([
+                'id' => $id, 'census' => 1, 'row_uuid' => $uuid, 'trap' => '012', 'code' => '1',
+                'source' => 'admin', 'status' => 'confirmed', 'confirmed_by' => 'tester',
+            ], $attributes));
+
+            return $item->setRelation('files', collect());
+        };
+        $row = fn (int $id, string $uuid, string $csp, bool $deleted) => (new \App\Models\FsSeedsRecord1)->forceFill([
+            'id' => $id, 'row_uuid' => $uuid, 'trap' => '012', 'csp' => $csp, 'code' => '1', 'admin_deleted' => $deleted,
+        ]);
+        $items = collect([
+            $make(3, 'a', ['csp' => '樹杞', 'event_type' => 'admin_delete', 'description' => '刪除原因：非收集樣本；照片可見',
+                'before_data' => ['admin_deleted' => false], 'after_data' => ['admin_deleted' => true]]),
+            $make(1, 'a', ['csp' => 'UNK01', 'source' => 'automatic', 'event_type' => 'automatic_check',
+                'description' => 'UNK 或不在種子雨種類名單', 'confirmed_by' => FsSeedsReviewItem::AUTO_CONFIRMER]),
+            $make(2, 'b', ['csp' => '香楠', 'source' => 'automatic', 'event_type' => 'automatic_check', 'status' => 'pending']),
+        ]);
+        $records = collect([$row(10, 'a', '樹杞', true), $row(11, 'b', '香楠', false)])->keyBy('row_uuid');
+        $render = fn (string $mode, string $status): string => view('components.fushan.seeds-review-items-table', [
+            'items' => $items, 'census' => 1, 'mode' => $mode, 'recordRows' => $records, 'censusStatus' => $status, 'allowEdit' => true,
+        ])->render();
+
+        $html = $render('admin', 'pending_review');
+        $this->assertSame(2, substr_count($html, '<tbody'));
+        $this->assertStringNotContainsString('UNK01', $html);
+        $this->assertStringContainsString('<li>刪除原因：非收集樣本；照片可見</li>', $html);
+        $this->assertLessThan(strpos($html, '刪除原因：'), strpos($html, 'UNK 或不在種子雨種類名單'));
+        $this->assertSame(1, substr_count($html, '復原資料</button>'));
+        $this->assertSame(1, substr_count($html, 'data-seeds-delete-row'));
+        $this->assertSame(1, substr_count($html, 'data-seeds-edit-row'));
+        $this->assertTrue(Route::has('admin.fushan.seeds.reviews.rows.update'));
+
+        // 匯入大表後及調查者端不提供刪除與復原，但仍可看到原因。
+        foreach ([$render('admin', 'imported_pending'), $render('supplement', 'pending_review')] as $html) {
+            $this->assertStringContainsString('刪除原因：', $html);
+            $this->assertStringNotContainsString('復原資料</button>', $html);
+            $this->assertStringNotContainsString('data-seeds-delete-row', $html);
+            $this->assertStringNotContainsString('data-seeds-edit-row', $html);
+        }
+    }
+
     public function test_scan_list_shows_dash_for_not_surveyed_censuses(): void
     {
         $view = file_get_contents(resource_path('views/pages/fushan/seeds_scans.blade.php'));

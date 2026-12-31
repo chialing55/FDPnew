@@ -10,7 +10,7 @@ class FsSeedsReviewItem extends Model
     protected $table = 'review_items';
     protected $guarded = [];
 
-    /** 管理員修改或刪除後原檢查條件不再成立，由系統自動確認的 confirmed_by 標記。 */
+    /** 不需再處理（條件不再成立、資料已刪除、標籤照片由較新修改取代），由系統自動確認的 confirmed_by 標記。 */
     public const AUTO_CONFIRMER = 'system';
 
     protected $casts = [
@@ -110,6 +110,11 @@ class FsSeedsReviewItem extends Model
 
     public function reasonList(): array
     {
+        // 刪除原因為管理員自由填寫，不依分號拆成多項。
+        if ($this->event_type === 'admin_delete') {
+            return array_values(array_filter([trim((string) $this->description)]));
+        }
+
         return array_values(array_filter(
             preg_split('/；\s*/u', trim((string) $this->description)) ?: []
         ));

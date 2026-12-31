@@ -27,6 +27,12 @@
         <p id="{{ $id }}-new-review-row"></p>
         <label><input id="{{ $id }}-request-sample" type="checkbox"> 要求補樣本照片</label>
         <label><input id="{{ $id }}-mark-delete" type="checkbox"> 標記刪除此筆資料</label>
+        <div id="{{ $id }}-delete-fields" class="seeds-review-delete-fields" hidden>
+            <label for="{{ $id }}-delete-reason">刪除原因（必填）</label>
+            <textarea id="{{ $id }}-delete-reason" rows="3" maxlength="200"></textarea>
+            <label><input id="{{ $id }}-delete-input-error" type="checkbox"> 輸入錯誤，紙本無需更正</label>
+        </div>
+        <p id="{{ $id }}-new-review-error" class="workspace-text--danger" hidden></p>
         <p class="seeds-review-dialog-actions">
             <button id="{{ $id }}-apply-review" type="button">新增</button>
             <button type="button" onclick="this.closest('dialog').close()">取消</button>

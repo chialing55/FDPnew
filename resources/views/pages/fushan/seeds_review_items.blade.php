@@ -44,7 +44,7 @@
     </x-workspace-page-header>
 
     <section class="text_box workspace-grid-panel--table-width">
-        <x-fushan.seeds-review-items-table :items="$items" :census="$dateinfo->census" mode="admin" :record-rows="$recordRows" :census-status="$dateinfo->status" />
+        <x-fushan.seeds-review-items-table :items="$items" :census="$dateinfo->census" mode="admin" :record-rows="$recordRows" :census-status="$dateinfo->status" allow-edit />
 
         @php($imported = $dateinfo->status !== 'pending_review')
         @php($canImport = $importBlockers === [])
@@ -68,6 +68,10 @@
             @endunless
         </div>
     </section>
+    @if ($dateinfo->status === 'pending_review')
+        <x-fushan.seeds-review-edit-dialog :species="$species" />
+        <x-fushan.seeds-review-delete-dialog />
+    @endif
 </div>
 <script>
 // 審核表內按鈕送出後回到原捲動位置，避免審核項目多時每次跳回頁首。
@@ -79,7 +83,7 @@
         window.addEventListener('load', () => window.scrollTo({ top: Number(saved) || 0, behavior: 'auto' }), { once: true });
     }
     document.addEventListener('submit', (event) => {
-        if (event.target.closest('.seeds-review-photo-table') && !event.defaultPrevented) {
+        if (event.target.closest('.seeds-review-photo-table, [data-seeds-delete-form]') && !event.defaultPrevented) {
             sessionStorage.setItem(key, String(window.scrollY));
         }
     });

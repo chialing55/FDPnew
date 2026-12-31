@@ -207,6 +207,26 @@ border: 1px solid  #A568FF;
 	background-color: #fffbe0;
 }
 
+.seeds-review-photo-table td.seeds-review-record-cell--deleted {
+	background-color: #f8d7da;
+	color: #a31515;
+	text-decoration: line-through;
+}
+
+/* 同一筆資料的多列紀錄視為一組：底色一致，組間以較深的細線分隔。 */
+.seeds-review-photo-table > tbody.seeds-review-row-group > tr {
+	background-color: #fff;
+}
+
+.seeds-review-photo-table > tbody.seeds-review-row-group > tr:first-child > td {
+	border-top: 1px solid #999;
+}
+
+.seeds-review-photo-table > tbody.seeds-review-row-group > tr:last-child > td,
+.seeds-review-photo-table > tbody.seeds-review-row-group > tr > td[rowspan] {
+	border-bottom: 1px solid #999;
+}
+
 .seeds-review-photo-table .seeds-review-reason-cell {
 	width: 160px;
 	min-width: 140px;
@@ -375,6 +395,77 @@ border: 1px solid  #A568FF;
 
 .seeds-review-dialog-panel p {
 	margin: 0;
+}
+
+.seeds-review-dialog-panel textarea {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 6px 8px;
+	font: inherit;
+}
+
+/* 修改資料視窗：單列表格，比照資料輸入表格。 */
+.seeds-review-edit-dialog {
+	width: min(922px, calc(100vw - 32px));
+}
+
+.seeds-review-edit-scroll {
+	overflow-x: auto;
+}
+
+.seeds-review-edit-row {
+	width: 874px;
+	margin: 0;
+	table-layout: fixed;
+	border-collapse: collapse;
+}
+
+.seeds-review-edit-row th,
+.seeds-review-edit-row td {
+	padding: 0;
+	border: 1px solid #ccc;
+}
+
+.seeds-review-edit-row th {
+	height: 26px;
+	background: #dbe279;
+	font-size: 0.8em;
+	font-weight: 400;
+	text-align: center;
+}
+
+.seeds-review-edit-row input,
+.seeds-review-edit-row select {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: 34px;
+	margin: 0;
+	padding: 0 4px;
+	border: 0;
+	border-radius: 0;
+	background: #fff;
+	font: inherit;
+}
+
+.seeds-review-edit-row input:focus,
+.seeds-review-edit-row select:focus {
+	outline: 2px solid #5292f7;
+	outline-offset: -2px;
+}
+
+.seeds-review-edit-row .seeds-review-edit-number {
+	text-align: right;
+}
+
+.seeds-review-delete-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.seeds-review-delete-fields[hidden] {
+	display: none;
 }
 
 .seeds-review-dialog-panel hr {

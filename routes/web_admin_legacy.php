@@ -636,6 +636,8 @@ Route::middleware(['auth', 'approved'])->prefix('admin')->name('admin.')->group(
                 ->middleware('admin')->whereNumber('census')->name('reviews.items');
             Route::post('/reviews/{census}/rows/{id}/review', [SeedsWorkflowController::class, 'createRowReview'])
                 ->middleware('admin')->whereNumber('census')->whereNumber('id')->name('reviews.rows.review');
+            Route::put('/reviews/{census}/rows/{id}', [SeedsWorkflowController::class, 'updateRow'])
+                ->middleware('admin')->whereNumber('census')->whereNumber('id')->name('reviews.rows.update');
             Route::patch('/reviews/{census}/rows/{id}/delete', [SeedsWorkflowController::class, 'toggleDelete'])
                 ->middleware('admin')->whereNumber('census')->whereNumber('id')->name('reviews.rows.delete');
             Route::post('/reviews/items/{item}/request', [SeedsWorkflowController::class, 'requestSupplement'])

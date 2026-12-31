@@ -91,6 +91,18 @@
       const reviewRowText = document.getElementById(`${id}-new-review-row`);
       const requestSample = document.getElementById(`${id}-request-sample`);
       const markDelete = document.getElementById(`${id}-mark-delete`);
+      const deleteFields = document.getElementById(`${id}-delete-fields`);
+      const deleteReason = document.getElementById(`${id}-delete-reason`);
+      const deleteInputError = document.getElementById(`${id}-delete-input-error`);
+      const reviewError = document.getElementById(`${id}-new-review-error`);
+      const syncDeleteFields = () => {
+        deleteFields.hidden = !markDelete.checked;
+        // 刪除的資料不需再補樣本照片。
+        requestSample.disabled = markDelete.checked;
+        if (markDelete.checked) requestSample.checked = false;
+        reviewError.hidden = true;
+      };
+      markDelete?.addEventListener('change', syncDeleteFields);
       const applyReview = document.getElementById(`${id}-apply-review`);
       let reviewRowIndex = null;
       if (!container || saveButtons.length === 0 || feedback.every(element => !element) || typeof Handsontable === 'undefined') return;
@@ -127,6 +139,8 @@
             existing.textContent = `內容 ${value}`;
             td.appendChild(existing);
           }
+          // 已刪除的資料須先由審核內容復原，才能新增審核。
+          if (source.admin_deleted) return td;
           const add = document.createElement('button');
           add.type = 'button';
           add.className = 'seeds-review-cell-action';
@@ -180,8 +194,11 @@
         renderAllRows: layout.renderAllRows,
         viewportRowRenderingOffset: layout.viewportRowRenderingOffset,
         cells(row, col, prop) {
-          const source = typeof this.getSourceDataAtRow === 'function' ? (this.getSourceDataAtRow(row) || {}) : {};
-          const properties = {};
+          // 此處的 this 為儲存格設定，表格實例在 this.instance。
+          const source = this.instance?.getSourceDataAtRow(row) || {};
+          const properties = {
+            readOnly: Boolean(source.admin_deleted) || Boolean(definitions[col]?.readOnly),
+          };
           const classes = [];
           const noteClass = window.HandsontableEntryLayout.noteCellClass(definitions[col] || prop);
           if (noteClass) classes.push(noteClass);
@@ -222,7 +239,10 @@
             reviewRowIndex = coords.row;
             reviewRowText.textContent = `Trap ${row.trap}｜${row.csp}｜Code ${row.code}`;
             requestSample.checked = Boolean(row.request_sample_photo);
-            markDelete.checked = Boolean(row.admin_deleted);
+            markDelete.checked = false;
+            deleteReason.value = '';
+            deleteInputError.checked = false;
+            syncDeleteFields();
             reviewDialog.showModal();
           }
         },
@@ -254,6 +274,12 @@
         if (reviewRowIndex === null) return;
         const row = hot.getSourceDataAtRow(reviewRowIndex) || {};
         if (!row.id) return;
+        if (markDelete.checked && deleteReason.value.trim() === '') {
+          reviewError.textContent = '請填寫刪除原因。';
+          reviewError.hidden = false;
+          deleteReason.focus();
+          return;
+        }
         if (!window.HandsontableUnsavedGuard.allow(id, {
           message: '目前審核表格有尚未儲存的修改，請先按儲存再新增審核。',
         })) return;
@@ -270,6 +296,8 @@
             body: JSON.stringify({
               requires_sample_photo: requestSample.checked,
               delete_record: markDelete.checked,
+              reason: markDelete.checked ? deleteReason.value.trim() : null,
+              input_error: markDelete.checked && deleteInputError.checked,
             }),
           });
           const payload = await response.json();
@@ -280,6 +308,8 @@
           window.setTimeout(() => window.location.reload(), 400);
         } catch (error) {
           sessionStorage.removeItem(positionKey(id));
+          reviewError.textContent = messageText(error);
+          reviewError.hidden = false;
           showFeedback(feedback, messageText(error), 'error');
         } finally {
           applyReview.disabled = false;

@@ -36,7 +36,9 @@
 | `SeedsWorkflowController` | 整期檢查、送審、補件、檔案、送審資料檢視、Handsontable 批次審核儲存、審核明細、匯入大表（`importData()`）與結案（`close()`）。審核中與待結案期次共用 `openDateinfo()`；完整資料檢查、表格儲存與標記刪除仍以 `pendingDateinfo()` 限定 `pending_review`。 |
 | `components/fushan/seeds-review-handsontable.blade.php`、`public/js/seeds-review-grid.js` | 管理員完整資料檢查的共用 Handsontable 介面與整表儲存。 |
 | `public/js/seeds/data-grid.js` | 一般資料輸入、正式資料修改與 UNKNOWN 正式資料使用的原生 Handsontable 共用元件。 |
-| `components/fushan/seeds-review-items-table.blade.php` | 輸入完成檢查、調查者補件及管理員審核共用表格。 |
+| `components/fushan/seeds-review-items-table.blade.php` | 輸入完成檢查、調查者補件及管理員審核共用表格；依 `row_uuid` 將同一筆資料併為一組。 |
+| `components/fushan/seeds-review-edit-dialog.blade.php` | 管理員審核表「修改資料」小視窗。 |
+| `components/fushan/seeds-review-delete-dialog.blade.php` | 檢查事項表「刪除資料」的原因小視窗；每頁放一個，不可置於隱藏區塊內。 |
 | `public/js/seeds/save-adapter.js` | 種子雨各輸入介面共用的儲存狀態、後端資料同步與 `checknote` 錯誤處理。 |
 | `SeedsReviewService` | 整期基本驗證與歷史資料檢查事項清單同步。 |
 | `FsSeedsCheck` | census、Trap、重複鍵及 Code 1–6 欄位驗證。 |
@@ -94,6 +96,10 @@ Grid id 及儲存關聯已收斂為公版契約：
 碎片 3 數量的紀錄制度以 census 404（2010-06-02）為界。census 403 以前的非 Code 3 資料可能保留 `fragments = NA`；儲存歷史正式資料時，`FsSeedsCheck` 不套用現行「空白或 0」限制，也不改寫原值。census 404 起則維持現行規則。Code 3 仍依其專屬碎片數驗證，不受此例外影響；`viability` 規則亦不變。
 
 送審後的自動確認在 `syncAutomaticItems()` 處理：只對 `record1.admin_modified` 或 `admin_deleted` 的資料，將已不符合任何檢查條件的未確認自動項目設為 `confirmed`、`confirmed_by = FsSeedsReviewItem::AUTO_CONFIRMER`（`system`）；條件再度成立時只重開 `isAutoConfirmed()` 的項目。`createRowReview()` 標記刪除與 `toggleDelete()` 刪除／復原後都會呼叫 `syncAutomaticItems()`，與儲存完整表格相同。
+
+修改既有工作資料由 `SeedsReviewService::updateRow()` 寫入並記錄，整表儲存（`saveTable()`）與單筆修改（`updateRow()`）共用；整表儲存將 `FsSeedsCheck` 訊息存入 `checknote`，單筆修改未通過則直接拒絕。
+
+標記刪除與復原由 `SeedsReviewService::deleteRow()`、`restoreRow()` 處理，管理員審核（`toggleDelete()`，以 `deleted` 指定刪除或復原）與完整資料檢查（`createRowReview()`）共用；`saveTable()` 忽略已刪除的列，也不接受 `admin_deleted`，避免產生沒有原因的刪除。管理員建立的待辦由 `syncAdminItems()` 同步：資料已刪除，或標籤照片要求已由較新的種類／Code 修改取代時設為系統自動確認，條件解除時恢復。
 
 種子活性檢查事項由 `SeedsReviewService::historicViabilityRates()`、`rowViabilityRate()` 與 `isViabilityOutlier()` 處理。歷史基準以物種分組，取 `fulldata` Code 1／2 數值型資料的總 `viability ÷ 總 seeds`（依種子數加權），`seeds <= 0`、非數值及 `NA` 不參與計算。本期逐筆檢查 Code 1／2 且 `seeds ≥ 10`（`VIABILITY_MIN_SEEDS`）、`viability` 為數值的資料，該筆 `viability ÷ seeds` 與歷史基準差值必須 `> 0.15`（`VIABILITY_RATE_TOLERANCE`）才標記 `viability_outlier`，剛好 15 個百分點不標記；沒有歷史資料的物種不建立提醒。改版時由 migration `2026_12_28_000001_resync_fs_seeds_pending_viability_review_items` 只重算 `pending_review` 期次的活性項目（其他自動檢查原因不重算）：已確認的舊活性項目不動；未確認者依新判斷改寫原因、移除活性原因，或在只有活性原因且無照片與補件紀錄時刪除；新判定異常的資料加入活性原因，該筆既有自動項目已確認時改回待確認。送審前及管理員修改後都會執行 `syncAutomaticItems()`；只有 `uncertain_species`（`UNK` 或不在種類名單）自動要求樣本照片，其他自動項目由管理員決定是否補件。送審不檢查照片或掃描檔；未確認的資料確認項目由匯入大表擋下，未確認的標籤照片項目與缺少掃描檔由結案擋下。
 

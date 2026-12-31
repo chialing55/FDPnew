@@ -15,6 +15,11 @@ use App\Support\Fushan\SeedTrap;
 
 class SeedsReviewService
 {
+    /** 審核時可修改、並記入修改前後內容的工作資料欄位。 */
+    public const RECORD_FIELDS = [
+        'trap', 'csp', 'code', 'count', 'seeds', 'viability', 'fragments', 'sex', 'identifier', 'note',
+    ];
+
     /** 逐筆活性率與歷史加權活性率相差超過 15 個百分點才提醒。 */
     private const VIABILITY_RATE_TOLERANCE = 0.15;
 
@@ -199,6 +204,7 @@ class SeedsReviewService
                     'confirmed_by' => FsSeedsReviewItem::AUTO_CONFIRMER,
                     'confirmed_at' => now(),
                 ]));
+            $this->syncAdminItems($census);
         }
 
         if ($dateinfo->status === 'in_progress') {
@@ -225,11 +231,103 @@ class SeedsReviewService
             ->get();
     }
 
+    /** 更新一筆工作資料並記錄修改前後內容；沒有變更時不寫入並回傳 null。 */
+    public function updateRow(FsSeedsRecord1 $row, array $attributes, string $actor): ?FsSeedsReviewItem
+    {
+        $isChanged = collect(self::RECORD_FIELDS)->contains(
+            fn (string $field): bool => (string) $row->{$field} !== (string) ($attributes[$field] ?? '')
+        );
+        if (! $isChanged) {
+            return null;
+        }
+        $fields = array_merge(self::RECORD_FIELDS, ['admin_deleted']);
+        $before = collect($row->toArray())->only($fields)->all();
+        $row->forceFill(array_merge($attributes, [
+            'admin_modified' => true, 'updated_id' => $actor, 'updated_at' => now(),
+        ]))->save();
+
+        return $this->recordAdminChange($row, $before, collect($row->fresh()->toArray())->only($fields)->all(), $actor);
+    }
+
+    /**
+     * 標記刪除一筆工作資料並記錄原因；管理員審核與完整資料檢查共用。
+     * 呼叫端須在交易內鎖定資料列，並於之後執行 syncAutomaticItems()。
+     */
+    public function deleteRow(FsSeedsRecord1 $row, string $reason, bool $inputError, string $actor): void
+    {
+        $fields = array_merge(self::RECORD_FIELDS, ['admin_deleted']);
+        $before = collect($row->toArray())->only($fields)->all();
+        $row->forceFill([
+            'admin_deleted' => true,
+            'admin_modified' => true,
+            'updated_id' => $actor,
+            'updated_at' => now(),
+        ])->save();
+        $after = collect($row->fresh()->toArray())->only($fields)->all();
+
+        $this->recordAdminChange($row, $before, $after, $actor)->update([
+            'description' => '刪除原因：'.$reason,
+            'requires_paper_update' => ! $inputError,
+        ]);
+        if (! $inputError) {
+            FsSeedsDateinfo::query()->where('census', $row->census)->update(['scan_status' => 'update_required']);
+        }
+    }
+
+    /** 復原標記刪除，並移除刪除事件（含原因）。 */
+    public function restoreRow(FsSeedsRecord1 $row, string $actor): void
+    {
+        $events = FsSeedsReviewItem::query()->where('census', $row->census)->where('row_uuid', $row->row_uuid);
+        (clone $events)->where('event_type', 'admin_delete')->delete();
+        $row->forceFill([
+            'admin_deleted' => false,
+            'admin_modified' => (clone $events)->whereIn('event_type', ['admin_add', 'admin_change'])->exists(),
+            'updated_id' => $actor,
+            'updated_at' => now(),
+        ])->save();
+        // 依剩餘需更正紙本的修改重新判斷掃描檔要求。
+        $this->syncScanRequirement((int) $row->census);
+    }
+
+    /**
+     * 同步管理員建立的待辦：資料已刪除，或標籤照片要求已被同一筆較新的種類／Code 修改取代時，
+     * 由系統自動確認；條件解除（如復原刪除）時恢復待辦。管理員親手確認的項目不變。
+     */
+    public function syncAdminItems(int $census): void
+    {
+        $deletedRowUuids = FsSeedsRecord1::query()->where('census', $census)->where('admin_deleted', true)
+            ->pluck('row_uuid')->mapWithKeys(fn ($uuid): array => [(string) $uuid => true]);
+
+        FsSeedsReviewItem::query()->where('census', $census)->where('source', 'admin')
+            ->whereNotNull('row_uuid')->orderBy('id')->get()
+            ->groupBy('row_uuid')
+            ->each(function (Collection $items, string $rowUuid) use ($deletedRowUuids): void {
+                $latestLabelId = $items->filter(fn (FsSeedsReviewItem $item): bool => $item->changesLabel())->max('id');
+                foreach ($items as $item) {
+                    $settled = $deletedRowUuids->has($rowUuid)
+                        || ($item->isPostChange() && $item->id < $latestLabelId);
+                    if ($settled && $item->status !== 'confirmed') {
+                        $item->update([
+                            'status' => 'confirmed',
+                            'confirmed_by' => FsSeedsReviewItem::AUTO_CONFIRMER,
+                            'confirmed_at' => now(),
+                        ]);
+                    } elseif (! $settled && $item->isAutoConfirmed()) {
+                        $item->update([
+                            'status' => $item->requires_label_photo || $item->requires_species_photo ? 'needs_supplement' : 'pending',
+                            'confirmed_by' => null,
+                            'confirmed_at' => null,
+                        ]);
+                    }
+                }
+            });
+    }
+
     public function recordAdminChange(FsSeedsRecord1 $row, array $before, array $after, string $actor): FsSeedsReviewItem
     {
         $changedFields = collect(array_unique(array_merge(array_keys($before), array_keys($after))))
             ->filter(fn (string $field): bool => (string) ($before[$field] ?? '') !== (string) ($after[$field] ?? ''));
-        $deleted = ! empty($after['admin_deleted']);
+        $deleted = ! empty($after['admin_deleted']) && empty($before['admin_deleted']);
         $added = empty($before);
         $labelChanged = ! $added && ! $deleted
             && $changedFields->contains(fn (string $field): bool => in_array($field, ['csp', 'code'], true));
@@ -291,6 +389,8 @@ class SeedsReviewService
                 ));
             }
 
+            // 復原時若資料已刪除或已有較新的種類／Code 修改，標籤照片維持不需補。
+            $this->syncAdminItems((int) $item->census);
             $this->syncScanRequirement((int) $item->census);
         });
     }

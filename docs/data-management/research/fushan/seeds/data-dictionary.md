@@ -128,7 +128,7 @@ census＋trap＋csp＋code 依規則不可重複，由程式驗證，資料表�
 | `out_of_season` | tinyint(1) | NN，預設 0 | | 歷年同月份無花或果實／種子紀錄 |
 | `uncertain_species` | tinyint(1) | NN，預設 0 | | `UNK` 開頭或不在種類名單 |
 | `viability_outlier` | tinyint(1) | NN，預設 0 | | 此筆活性率（種子數 ≥ 10）偏離物種歷史加權活性率 |
-| `description` | text | N | | 檢查原因或事件說明 |
+| `description` | text | N | | 檢查原因或事件說明；`admin_delete` 為「刪除原因：」加管理員填寫的原因 |
 | `before_data`、`after_data` | json | N | | 管理員異動前、後的列內容 |
 | `status` | varchar(32) | NN，預設 `pending` | 複合索引 | 處理狀態，如 `pending`、`needs_supplement`、`confirmed`；匯入大表前，標籤照片項目以外須全部 `confirmed`；結案前須全部 `confirmed` |
 | `response` | text | N | | 回覆內容 |
